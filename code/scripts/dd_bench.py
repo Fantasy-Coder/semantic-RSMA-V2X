@@ -52,6 +52,16 @@ def parse_args():
 def main() -> int:
     args = parse_args()
     cfg = build_cfg_from_args(args)
+    # 分解实验（2026-12-18）：κ 均值钉住的 checkpoint 必须在评测时同口径钉住，
+    # 否则"训练时不学 κ、评测时让随机的 κ 维起作用"就是自欺。答案写在该次
+    # 训练目录的 fixed_kappa.txt 里（train.py 落盘），bench 自动读取。
+    for spec in args.ckpt:
+        path = spec.partition("::")[0]
+        kp = os.path.join(os.path.dirname(path), "fixed_kappa.txt")
+        if os.path.exists(kp):
+            with open(kp, "r", encoding="utf-8") as fh:
+                cfg["rl"]["fixed_kappa"] = float(fh.read().strip())
+            print(f"[bench] {path} 训练时钉住 κ={cfg['rl']['fixed_kappa']}，评测同口径钉住")
 
     pols = [EvenPolicy(rho_mid=0.4, kappa_mid=0.6, g_mid=float(g))
             for g in args.g_grid.split(",")]

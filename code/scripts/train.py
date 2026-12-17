@@ -126,6 +126,13 @@ def main() -> int:
     # ---------------- 存档：权重 + 学习曲线 ----------------
     ckpt_dir = os.path.join(CODE_DIR, "checkpoints", tag)
     agent.save(os.path.join(ckpt_dir, "agent.pt"))
+    # 分解实验：把"训练时钉住哪一维"写在 checkpoint 旁边，
+    # dd_bench.py 读它做同口径评测（钉住 κ 若不写下来，评测会静默放开）。
+    kp = cfg["rl"].get("fixed_kappa", None)
+    if kp is not None:
+        with open(os.path.join(ckpt_dir, "fixed_kappa.txt"), "w",
+                  encoding="utf-8") as fh:
+            fh.write(f"{float(kp)}")
 
     out_dir = results_dir(cfg, tag)
     n_ep = len(hist["ep_ret"])

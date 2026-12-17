@@ -35,8 +35,9 @@ def _apply_overrides(env: RSMAV2XEnv, a: np.ndarray, rl: Dict,
     是 17 维**都**学不会，还是某一维（ρ 或 κ 或 g）把整体拖住。把一维钉住、
     只让其余维学，能把问题定位到具体维度，而不改算法本体。
 
-    · `fixed_kappa`：ρ（第 0 维）与 κ 均值（第 1 维）是 raw logit，
+    · `fixed_kappa`：κ 均值维（第 1 维，raw logit）钉住，
       raw = logit((v − min) / (max − min))，与 EvenPolicy 的反解一致；
+      ★ 只动第 1 维，绝不动 ρ（第 0 维）：首版误把 ρ 也截到 [−3,3]，
     · `g_override_frac`：训练前 `frac` 比例的步数把 g 那一位（下标 1+3K）
       钉到 `g_override`（课程式地先跑通、再放开）。**训练与评测必须同口径**，
       所以评测时按 `frac=1.0`（课程已结束）不加覆盖，只保留 fixed_kappa。
@@ -44,7 +45,6 @@ def _apply_overrides(env: RSMAV2XEnv, a: np.ndarray, rl: Dict,
     a = np.array(a, dtype=np.float64, copy=True)
     k = rl.get("fixed_kappa", None)
     if k is not None:
-        a[0] = np.clip(a[0], -3.0, 3.0)
         a[1] = _inv_kappa(float(k), env.kappa_min, env.kappa_max)
     g = rl.get("g_override", None)
     gf = rl.get("g_override_frac", None)
