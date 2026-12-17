@@ -178,6 +178,8 @@ class RSMAV2XEnv:
         self.speed_kmh: float | None = None
         self.prev_satisfaction = 0.0
         self._frozen = False
+        self._traj_pos: np.ndarray | None = None
+        self._traj_shadow: np.ndarray | None = None
 
     # ------------------------------------------------------------------
     # 维度
@@ -216,21 +218,63 @@ class RSMAV2XEnv:
         self.sem.num_units = self.num_units
         self.channel.reset(K, speed_kmh, override=override)
         self.speed_kmh = self.channel.target_speed
+        self._build_traj()
         return self._obs()
 
     def step(self, action: np.ndarray, method: str = METHOD_RSMA_SEM) -> Tuple[np.ndarray, float, bool, StepInfo]:
         a = self._repair(action)
         info = self.evaluate(a, method=method)
-        if not self._frozen:
-            self.channel.step(self.slot_s)
         self.t += 1
+        if self._traj_pos is not None:
+            self._apply_traj(self.t)
+        else:
+            self.channel.step(self.slot_s)
         self.prev_satisfaction = float(np.mean(info.satisfaction))
         done = self.t >= self.episode_len
         return self._obs(), info.reward, done, info
 
     def freeze(self, flag: bool = True) -> None:
-        """冻结车辆位置/阴影，让不同方法在完全相同的信道上比。"""
+        """兼容旧接口：冻结与否**都不再影响**信道演化。
+
+        2026-12 之前，freeze=True 会整段跳过 channel.step()，而
+        evaluate_policy() 默认 freeze=True，于是"车速"在**所有**评估里
+        完全不生效（v=20/50/100 km/h 结果逐位相同）。现在信道由 reset()
+        时按 seed 预生成的整段轨迹驱动（见 _build_traj），撒点与轨迹只由
+        seed 决定、与动作无关，所以所有方法天然在同一串信道上比，时变
+        随车速保留，结果完全可复现。本函数保留为空操作，仅为不破坏现有
+        调用方。
+        """
         self._frozen = bool(flag)
+
+    def _build_traj(self) -> None:
+        """预生成整段 episode 的信道轨迹（只依赖 seed 与场景参数）。
+
+        为什么预生成：位置/阴影的演化只由撒点、车速、dt 和 RNG 决定，
+        与策略动作**无关**。把它一次性算出来，之后每个时隙按 t 索引，
+        就天然满足"所有方法在同一信道上比"，也避免了"freeze 时整段跳过
+        channel.step 导致车速失效"的老 bug（见 freeze() 注释）。
+        """
+        n = self.episode_len + 1
+        pos = np.empty((n,) + self.channel.pos.shape)
+        shadow = np.empty((n,) + self.channel.shadow_db.shape)
+        pos[0] = self.channel.pos
+        shadow[0] = self.channel.shadow_db
+        snap0 = self.channel.snapshot()
+        for i in range(1, n):
+            self.channel.step(self.slot_s)
+            pos[i] = self.channel.pos
+            shadow[i] = self.channel.shadow_db
+        # 轨迹算完把信道拨回 t=0 的状态，保证 reset 后的观测/信道一致
+        self.channel.restore(snap0)
+        self.channel.rng.bit_generator.state = snap0["rng_state"]
+        self._traj_pos, self._traj_shadow = pos, shadow
+
+    def _apply_traj(self, t: int) -> None:
+        """把信道切到轨迹第 t 个时隙。"""
+        i = min(int(t), len(self._traj_pos) - 1)
+        self.channel.pos = self._traj_pos[i].copy()
+        self.channel.shadow_db = self._traj_shadow[i].copy()
+        self.channel.time = i
 
     # ------------------------------------------------------------------
     # 动作解析 / 校验

@@ -93,8 +93,11 @@ def main() -> int:
                     r = evaluate_policy(pol, cfg, K, v, method,
                                         steps=args.steps, seed=s, freeze=True)
                     rows.append(r)
-                acc = {x["policy"]: [] for x in rows}
-                for x in rows:
+                # ★ 只统计本轮 (K,v) 的行：此前写成遍历全部 rows 且每次
+                #   重算，打印值随历史累计漂移，容易误读。
+                cur = [x for x in rows if x["K"] == K and x["speed_kmh"] == v]
+                acc = {x["policy"]: [] for x in cur}
+                for x in cur:
                     acc[x["policy"]].append(x["reward"])
                 print(f"  K={K:2d} v={v:5.0f} " + "  ".join(
                     f"{n}={np.mean(acc[n]):.3f}" for n in acc if acc[n]),

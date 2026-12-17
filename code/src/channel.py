@@ -103,6 +103,26 @@ class V2XChannel:
         self.time = 0
 
     # ------------------------------------------------------------------
+    # 快照 / 恢复（用于 freeze 下的"同信道对照"重放）
+    # ------------------------------------------------------------------
+    def snapshot(self) -> Dict:
+        """记录当前信道状态（位置/速度/阴影/时间/RNG 状态）。"""
+        return {
+            "pos": None if self.pos is None else self.pos.copy(),
+            "vel": None if self.vel is None else self.vel.copy(),
+            "shadow_db": None if self.shadow_db is None else self.shadow_db.copy(),
+            "time": self.time,
+            "rng_state": self.rng.bit_generator.state,
+        }
+
+    def restore(self, snap: Dict) -> None:
+        """把信道恢复到快照状态（位置/速度/阴影/时间；RNG 由调用方决定）。"""
+        self.pos = None if snap["pos"] is None else snap["pos"].copy()
+        self.vel = None if snap["vel"] is None else snap["vel"].copy()
+        self.shadow_db = None if snap["shadow_db"] is None else snap["shadow_db"].copy()
+        self.time = snap["time"]
+
+    # ------------------------------------------------------------------
     # 时隙推进
     # ------------------------------------------------------------------
     def step(self, dt_s: float) -> None:
