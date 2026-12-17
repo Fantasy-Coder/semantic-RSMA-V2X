@@ -682,7 +682,7 @@ class RSMAV2XEnv:
             #    编码（min κ → 包最小、最稳传）；速率 R_c = min_k C_c,k
             #    （逐用户全带宽公共谱效，含自有块与外块两份贡献）。
             if rsma_on:
-                kappa_c = float(np.min(kappa))
+                kappa_c = float(self.sem.aggregate_kappa_c(kappa))
                 # 公共流铺满全带宽 B（功率域叠加、不占额外频谱），用户 k
                 # 在每个频块上都收得到这同一个码字：
                 #   自有块 k：信号 p_c·w_k·g_k，受自己私有流干扰 →

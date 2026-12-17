@@ -83,6 +83,11 @@ class SemanticParams:
     # 公共流至少给知识库更新留的速率份额（与 c_k、R_c 相乘，再与私有
     # 速率取 min 投影），对应 Yang 2023 式 (6)、Zeng 2024 式 (8) 的 r₀>0。
     kb_rate_share: float = 0.5
+    # 公共流压缩比 κ_c 的汇聚规则：逐用户 κ_k 如何折成"组播码字这一个 κ_c"。
+    #   · "min"（缺省）：最坏成员约束，与 R_c = min_k C_c,k 的最弱成员口径同构；
+    #     没有文献把"压缩比也取 min"写出来，是本文自定假设，故留开关做敏感性对照。
+    #   · "mean" / "max"：仅用于 zz_kappa_agg.py 的消融，不进任何主结果。
+    kappa_c_agg: str = "min"
 
     @classmethod
     def from_cfg(cls, cfg: Dict) -> "SemanticParams":
@@ -106,6 +111,7 @@ class SemanticParams:
             fid_exp_snr_width_db=float(s.get("fid_exp_snr_width_db", 6.0)),
             enc_delay_min_ms=float(s.get("enc_delay_min_ms", 1.0)),
             enc_delay_max_ms=float(s.get("enc_delay_max_ms", 4.0)),
+            kappa_c_agg=str(s.get("kappa_c_agg", "min")).lower(),
         )
 
 
@@ -189,6 +195,18 @@ class SemanticModel:
         g = self.p.shared_ratio if shared_ratio is None else float(shared_ratio)
         g = float(np.clip(g, 0.0, 1.0))
         return float(np.round(g * float(num_units)))
+
+    def aggregate_kappa_c(self, kappa: np.ndarray) -> float:
+        """把逐用户 κ_k 折成公共流的单个压缩比 κ_c（缺省取 min，见 kappa_c_agg）。"""
+        k = np.asarray(kappa, dtype=float).ravel()
+        if k.size == 0:
+            return float(self.p.kappa_max)
+        rule = self.p.kappa_c_agg
+        if rule == "mean":
+            return float(np.mean(k))
+        if rule == "max":
+            return float(np.max(k))
+        return float(np.min(k))
 
     def kb_fidelity(self, r0_bps_hz: float) -> float:
         """ρ_kb(r₀) = 1 − exp(−r₀/r₀_ref)：知识库更新速率不足时的对齐折扣。"""
