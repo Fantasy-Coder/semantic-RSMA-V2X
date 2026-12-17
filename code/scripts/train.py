@@ -61,6 +61,8 @@ def parse_args() -> argparse.Namespace:
                         help="DDPG-BC 正则系数（覆盖 rl.ddpg_bc_alpha）")
     parser.add_argument("--diag", action="store_true",
                         help="每 1000 步打印 ρ 维 Q 对照（角落诊断）")
+    parser.add_argument("--actor", default=None, choices=["plain", "struct"],
+                        help="actor 结构（覆盖 rl.actor）：plain=TanhActor, struct=分块电流头")
     return parser.parse_args()
 
 
@@ -72,6 +74,8 @@ def main() -> int:
         cfg["rl"]["ddpg_bc_alpha"] = float(args.bc_alpha)
     if args.diag:
         cfg["rl"]["diag"] = True
+    if args.actor:
+        cfg["rl"]["actor"] = args.actor
     algo = (args.algo or cfg["rl"]["algo"]).lower()
     tag = args.tag or f"{algo}_K{args.K}_s{args.seed}"
 

@@ -89,6 +89,59 @@ class TanhActor(nn.Module):
         return torch.tanh(self.body(x)) * self.out_scale * self.scale
 
 
+class StructActor(nn.Module):
+    """按动作**语义分块**输出的 actor：a = a_base + tanh(body(x)) * scale，逐维。
+
+    动机（2026-12-18，见 docs/实验记录 §6.7.3）：单层 Linear 输出 3+3K 维时，
+    训练后实测 actor 在 ρ/κ/β/w 上近似**常数**（对观测的逐维敏感度 < 0.01），
+    只有 g 维真的随 SNR 变。原因有两层：
+      1. 17 个输出"共享一个隐层读出"，只要一条维（g）梯度大，其余维就被
+         一起推向"输出均值附近"，等价于隐式正则掉了状态依赖；
+      2. DDPG 目标 −Q(s,π(s)) 在 Q 尚未收敛时靠外推推动，常数值只要够好
+         就不会被推开 —— 局部最优。
+    对策是结构上的，而不是把动作删掉（删动作 = 削弱系统，不允许）：
+      每个语义块（ρ / κ均值 / κ逐用户偏差 / β / w / g）从一个**独立的电流头**
+      读取同一隐层表示 → 每条维都有自己的梯度通道，无法互相"抹平"；
+      再加一个可学习偏置 a_base（初值 0），使网络可以从"恒等"起步慢慢
+      学出状态依赖，而不是一上来就被 tanh 挤到饱和。
+
+    保持动作维度与 decode_action 完全一致，评测与其他智能体接口不变。
+    """
+
+    # 块边界：(起始下标, 结束下标) 对应 env.ACT_LAYOUT 的 3+3K 布局
+    def __init__(self, in_dim: int, out_dim: int, hidden: int, out_scale: float,
+                 per_dim_scale: np.ndarray | None = None, n_heads: int | None = None):
+        super().__init__()
+        self.body = MLP(in_dim, hidden, hidden)
+        self.out_scale = float(out_scale)
+        s = np.ones(out_dim, dtype=np.float32) if per_dim_scale is None \
+            else np.asarray(per_dim_scale, dtype=np.float32).reshape(-1)
+        if s.size != out_dim:
+            raise ValueError(f"per_dim_scale 长度 {s.size} ≠ out_dim {out_dim}")
+        self.register_buffer("scale", torch.tensor(s))
+        self.register_buffer("base", torch.zeros(out_dim))
+        # 块划分：rho(1) | kappa_mu(1) | kappa_dev(K) | beta(K) | w(K) | share(1)
+        k = (out_dim - 3) // 3 if out_dim >= 6 else 0
+        if k > 0 and out_dim == 3 + 3 * k:
+            spans = [(0, 1), (1, 2), (2, 2 + k), (2 + k, 2 + 2 * k),
+                     (2 + 2 * k, 2 + 3 * k), (1 + 3 * k, 2 + 3 * k)]
+            # κ 均值与 κ 偏差合成一头（它们本来就是"均值+偏差"的同一物理量），
+            # 其余各块一头；6 块里合并 2 块 ⇒ 5 个头
+            spans = [(0, 1), (1, 2 + k), (2 + k, 2 + 2 * k),
+                     (2 + 2 * k, 2 + 3 * k), (1 + 3 * k, 2 + 3 * k)]
+        else:
+            spans = [(0, out_dim)]
+        self.spans = spans
+        self.heads = nn.ModuleList(
+            [nn.Linear(hidden, b - a) for a, b in spans])
+
+    def forward(self, x):
+        h = self.body(x)
+        outs = [head(h) for head in self.heads]
+        z = torch.tanh(torch.cat(outs, dim=-1))
+        return z * self.out_scale * self.scale + self.base
+
+
 def _per_dim_scale(act_dim: int, cfg_rl: Dict) -> np.ndarray:
     """按 env.ACT_LAYOUT（rho | κ均值 | κ逐用户偏差 | β | w | g_s）给出逐维输出缩放。
 
@@ -303,13 +356,16 @@ class DDPGAgent:
 
     def __init__(self, obs_dim: int, act_dim: int, cfg: Dict, seed: int = 0):
         c = cfg["rl"]
-        torch.manual_seed(seed)
         self.rng = np.random.default_rng(seed)
         h = int(c["hidden"])
         self.out_scale = float(c.get("out_scale", 1.0))
         self.per_dim_scale = _per_dim_scale(act_dim, c)
-        self.actor = TanhActor(obs_dim, act_dim, h, self.out_scale, self.per_dim_scale)
-        self.actor_t = TanhActor(obs_dim, act_dim, h, self.out_scale, self.per_dim_scale)
+        # actor 结构：plain = TanhActor（原版，整体 linear 读出）；
+        #             struct = StructActor（分块电流头 + 可学习偏置，见类文档）
+        self.actor_kind = str(c.get("actor", "plain")).lower()
+        ActorCls = StructActor if self.actor_kind.startswith("s") else TanhActor
+        self.actor = ActorCls(obs_dim, act_dim, h, self.out_scale, self.per_dim_scale)
+        self.actor_t = ActorCls(obs_dim, act_dim, h, self.out_scale, self.per_dim_scale)
         self.actor_t.load_state_dict(self.actor.state_dict())
         self.critic = TwinCritic(obs_dim + act_dim, h)
         self.critic_t = TwinCritic(obs_dim + act_dim, h)
@@ -338,6 +394,7 @@ class DDPGAgent:
         self._ov = np.ones(obs_dim, dtype=np.float64)
         self._oseen = 0
         self.obs_dim, self.act_dim = obs_dim, act_dim
+        self.h = int(c.get("hidden", 64))
         # BC 正则系数（Fujimoto 2018 DDPG-BC）；0 即关闭
         self.bc_alpha = float(c.get("ddpg_bc_alpha", 0.0))
         # 角落诊断：把固定场景的一小批 (obs, act) 注册进来，定期打印
@@ -439,6 +496,9 @@ class DDPGAgent:
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         torch.save({"actor": self.actor.state_dict(), "obs_dim": self.obs_dim,
                     "act_dim": self.act_dim,
+                    # 记录 actor 结构，载入时按它重建（plain/struct 的权重不通用）；
+                    # 旧 checkpoint 无此键 ⇒ 缺省 plain。
+                    "actor_kind": self.actor_kind,
                     # 归一化统计量必须一起存，否则评测时相同的 obs 会被
                     # 映射成与训练时不同的输入，等于换了个策略
                     "obs_mean": self._on, "obs_var": self._ov}, path)
@@ -448,6 +508,15 @@ class DDPGAgent:
         #   里还存了 numpy 数组（观测归一化的均值/方差），会被"安全反序列化"
         #   拒收。文件是本机自己训练产出的，显式关掉即可（其余键仍是纯权重）。
         ckpt = torch.load(path, map_location="cpu", weights_only=False)
+        # 结构与权重必须配对：struct checkpoint 载进 plain actor 会报
+        # "Unexpected key(s) … heads.*"；这里按存档里记的结构重建 actor
+        # （critic 不参与推理，照旧丢弃即可）。
+        kind = str(ckpt.get("actor_kind", "plain")).lower()
+        if kind != self.actor_kind:
+            ActorCls = StructActor if kind.startswith("s") else TanhActor
+            self.actor_kind = kind
+            self.actor = ActorCls(self.obs_dim, self.act_dim, self.h,
+                                  self.out_scale, self.per_dim_scale)
         self.actor.load_state_dict(ckpt["actor"])
         if "obs_mean" in ckpt:
             self._on = np.asarray(ckpt["obs_mean"], dtype=np.float64)

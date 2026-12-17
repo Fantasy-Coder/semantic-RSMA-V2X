@@ -115,6 +115,24 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
     utd = int(rl.get("ddpg_utd", 2))
     hist: Dict[str, List] = {"step": [], "ep_ret": [], "sem_rate": [], "violation": [], "loss": []}
     buf_o, buf_a, buf_r, buf_o2, buf_d = [], [], [], [], []
+    # ★ 演员-批评家热启动（2026-12-18，rl.ddpg_seed_replay 指定 npz）：
+    #   把启发式策略在**同一环境**里采到的 (s,a,r,s') 先灌进经验池。
+    #   它不改算法，也不改评测口径（基线在评测时照旧单独跑），只是把
+    #   "1.2 万步内 actor 能找到的动作空间"从"高斯噪声能抖到的邻域"
+    #   扩到"Even/Tilted/Random 实际覆盖的区域"。动机见实验记录 §6.7.6：
+    #   全程扰动半径 σ=0.5 的探索对 17 维动作来说是散点，critic 无从收敛。
+    seed_path = str(rl.get("ddpg_seed_replay", "") or "")
+    if seed_path:
+        try:
+            z = np.load(seed_path)
+            buf_o = list(np.asarray(z["obs"], dtype=np.float32))
+            buf_a = list(np.asarray(z["act"], dtype=np.float32))
+            buf_r = list(np.asarray(z["rew"], dtype=np.float64))
+            buf_o2 = list(np.asarray(z["obs2"], dtype=np.float32))
+            buf_d = list(np.asarray(z["done"], dtype=np.float64))
+            print(f"  [DDPG] 热启动经验池 n={len(buf_o)}（{seed_path}）", flush=True)
+        except Exception as exc:      # noqa: BLE001
+            print(f"  [DDPG] 热启动失败（{exc}），退回空池", flush=True)
     # ★ 经验池存"归一化后的观测"：DDPG 的观测标准化统计量随时间漂移，
     #   若存原始 obs、更新时再统一归一化，早先的样本会被后来的统计量
     #   反复重映射，Q 的回归目标跟着漂 —— 表现为 q_loss 长期不降。

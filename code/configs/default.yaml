@@ -176,6 +176,12 @@ rl:
   #   2026-12-19 起 dd_v7_s0 开关它为 0.5，作 A/B。
   ddpg_bc_alpha: 0.0
   diag: false          # true ⇒ 每 1000 步打印 ρ 维的 Q 对照（角落诊断）
+  # ★ actor 结构（2026-12-18）：plain=TanhActor（整块 linear 读出），
+  #   struct=StructActor（按 ρ/κ/β/w/g 分块电流头 + 可学习偏置）。
+  #   起因：dbg_dist2 实测 plain actor 在 ρ/κ/β/w 上近似常数（逐维敏感度
+  #   <0.01），只在 g 维随 SNR 变，输给 Even 基线 0.07（实验记录 §6.7.3）。
+  #   struct 不删任何动作维，只改"输出通路"。
+  actor: plain
   action_space: grouped  # grouped（按流分组输出，仿真默认） / joint（整体输出）
   # 动作校验层：DRL 输出不合约束时按比例投影回可行域
   use_action_repair: true
