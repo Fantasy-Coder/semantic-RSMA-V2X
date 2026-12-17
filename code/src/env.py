@@ -7,14 +7,15 @@
   环境算 SINR → 语义保真度 → 语义速率 → 时延/可靠性 → 奖励。
 
   ┌─────────────────────────────────────────────────────────────────┐
-  │ 状态 s_t（每用户 3 维 + 全局 3 维）                             │
+  │ 状态 s_t（每用户 3 维 + 全局 4 维）                             │
   │   per-user : 归一化距离、阴影、速度                             │
-  │   global   : 上一步满足率、时隙进度、平均单位功率 SNR            │
+  │   global   : 上一步满足率、时隙进度、平均单位功率 SNR、上一拍的 g_s │
   │ 动作 a_t（先经 sigmoid/softmax 压到合法区间）                   │
   │   a[0]        → rho    公共流占总发射功率比例 ∈ [0.05,0.9]      │
   │   a[1:1+K]    → kappa  每用户语义压缩比 ∈ [κ_min,1]             │
   │   a[1+K:1+2K] → beta   私有功率分配（softmax）                  │
   │   a[1+2K:1+3K]→ w      带宽分配（softmax，含 w_floor 下界）      │
+  │   a[1+3K:1+4K]→ g̃      每用户共享候选，取 g_s = min_k g̃_k       │
   │ 奖励 r_t = 平均满足率(达标用户上) − 违约惩罚 − 超功率惩罚        │
   └─────────────────────────────────────────────────────────────────┘
 
@@ -94,6 +95,7 @@ class StepInfo:
     sinr_db: np.ndarray = field(default_factory=lambda: np.zeros(0))
     kappa: np.ndarray = field(default_factory=lambda: np.zeros(0))
     rho: float = 0.0
+    g_s: float = 0.0              # 本时隙生效的共享比例（基座覆盖率 G/N）
     p_private: np.ndarray = field(default_factory=lambda: np.zeros(0))
     p_public: float = 0.0
     comp_power: np.ndarray = field(default_factory=lambda: np.zeros(0))
@@ -104,11 +106,14 @@ class StepInfo:
     rate_sem: np.ndarray = field(default_factory=lambda: np.zeros(0))  # 约束④口径谱效
     owed_units: np.ndarray = field(default_factory=lambda: np.zeros(0))
     fidelity: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    fidelity_common: float = 0.0  # 公共码字保真度 ρ_c（已乘 psuc_c）；G=0 时为 0
+    owed_common: float = 0.0      # 公共流本拍送达的基座单元数（≤G）
     semantic_rate: np.ndarray = field(default_factory=lambda: np.zeros(0))
     s_se: np.ndarray = field(default_factory=lambda: np.zeros(0))
     s_se_net: float = 0.0
     s_se_ok: float = 0.0          # 达标用户人均 S-SE（横向比较用，避免 K 维放大）
-    ok_rate: float = 0.0          # 达标率 = 1 − violation
+    ok_rate: float = 0.0          # 逐用户达标率 = mean(user_ok)（四条硬约束全过）
+    mean_sat: float = 0.0         # 平均饱和率 = 1 − violation（平均搬完了多少，≠达标率）
     satisfaction: np.ndarray = field(default_factory=lambda: np.zeros(0))
     delay_ms: np.ndarray = field(default_factory=lambda: np.zeros(0))
     success_prob: np.ndarray = field(default_factory=lambda: np.zeros(0))
@@ -116,6 +121,13 @@ class StepInfo:
     violation: float = 0.0
     reward: float = 0.0
     method: str = "RSMA-Sem"
+    # 发射码率诊断（每 Hz）：私有流 R_lo/R_hi、公共流 R_c（组播可达）与
+    # R_hi（整包服务码率，可靠性按它判）。论文写"码率 vs 容量"时直接引用。
+    rate_tx_lo: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    rate_tx_hi: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    rate_common_tx: float = 0.0
+    rate_common_hi: float = 0.0
+    common_capacity_db: float = 0.0   # 最弱成员 γ_eff（dB），公共流能跑多快的上限
 
 
 class RSMAV2XEnv:
@@ -148,6 +160,11 @@ class RSMAV2XEnv:
         self.deadline_s = float(res["deadline_ms"]) / 1e3
         self.slot_s = float(res["slot_ms"]) / 1e3
         self.stop_prob = float(res.get("stop_prob", res.get("target_success", 0.90)))
+        # ★ 交付口径（写论文时必须明说）：sat/合格判定用"每用户 N 个单元"，
+        #   因为业务模型就是"每时隙给每辆车 N 个原始语义单元"；公共流送来
+        #   的基座算作该用户**已交付的一部分**（不重复计数、不凭空多给），
+        #   私有流因此只搬增量、时延与功率省在前一维。见 evaluate() 的 S-SE 段。
+        self.sat = True
         self.num_units = self.sem.num_units
         self.bits_per_unit = self.sem.bits_per_unit
         self.penalty_viol = float(res.get("penalty_violation", 1.0))
@@ -175,22 +192,34 @@ class RSMAV2XEnv:
 
         self.K = 0
         self.t = 0
+        # 共享基座 / 私有增量的单元数（reset 后按当次 K 下的 N 重算）
+        self.shared_ratio = float(self.sem.p.shared_ratio)
+        self.G_shared = float(self.sem.shared_units(self.num_units, self.shared_ratio))
+        self.N_private = max(self.num_units - self.G_shared, 0.0)
         self.speed_kmh: float | None = None
         self.prev_satisfaction = 0.0
         self._frozen = False
         self._traj_pos: np.ndarray | None = None
         self._traj_shadow: np.ndarray | None = None
+        # 上一时隙生效的共享比例（进观测，见 _obs）
+        self._last_gs = 0.0
+        # 可靠性诊断钩子：置为 dict 时由 _block 写入 (r_emit, 块长, 包长)
+        self._dbg_psuc: dict | None = None
 
     # ------------------------------------------------------------------
     # 维度
     # ------------------------------------------------------------------
     @property
     def obs_dim(self) -> int:
-        return 3 * self.K + 3
+        # 逐用户 3 维（速度/距离/阴影 或信道特征）+ 全局 3 维 + 共享比例 1 维：
+        # 上一时隙生效的 g_s 反馈给智能体——公共流的"基座覆盖率"是自己
+        # 上一拍做的决定，若不进观测，策略就无法判断"我正处在分流还是不分流"。
+        return 3 * self.K + 4
 
     @property
     def act_dim(self) -> int:
-        return 1 + 3 * self.K
+        # 1(ρ) + K(κ) + K(β) + K(w) + K(共享候选 g̃)
+        return 1 + 4 * self.K
 
     # ------------------------------------------------------------------
     # 重置 / 推进
@@ -199,6 +228,9 @@ class RSMAV2XEnv:
               override: Dict | None = None) -> np.ndarray:
         K = int(num_users if num_users is not None else self.cfg["experiment"]["num_users_default"])
         self.K = K
+        # 每次 reset 清掉"ρ 外生"的诊断钩子，避免上一次扫描的残留
+        self.public_weight = None
+        self._last_gs = 0.0
         self.t = 0
         self.prev_satisfaction = 0.0
         # 每个用户每时隙的业务量随用户数增大（V2X 拥塞场景）
@@ -208,14 +240,45 @@ class RSMAV2XEnv:
         # 公共流开关默认置"开"（1/K > 0，数值无物理含义，仅表启用）；
         # 消融时 override common_block_share=0 关闭（RSMA 退化成 OMA 式）
         self.b_c_share = 1.0 / float(K)
+        # 共享语义基座比例 g_s（**策略决策变量**，见 decode_action）：
+        #   公共流只广播 G = round(g_s·N) 个"基座"单元，私有流只搬 N−G 个
+        #   "增量"单元，见 env._partition()。g_s 从策略输出的 g̃_k 取 min；
+        #   g_s=0 时退化成"人人自扫门前雪"的旧模型（公共流无内容可播）。
+        #   fixed_share（None=可学；给定值=外生消融，如 g∈{0,0.25,0.5,0.75}）。
+        self.g_min = float(self.sem.p.shared_ratio_min)
+        self.g_max = float(self.sem.p.shared_ratio_max)
+        self.fixed_share: float | None = None
+        self.shared_ratio = float(np.clip(self.sem.p.shared_ratio,
+                                          self.g_min, self.g_max))
+        # 公共流功率名义占比：None ⇒ 由策略输出的 ρ 决定（训练/评估的正常口径）。
+        # 诊断脚本可设成固定值做"ρ 外生"扫描；reset() 会复位成 None，
+        # 必须**在 reset 之后**赋值。
+        self.public_weight: float | None = None
+        # 诊断钩子：把 w 按"组播最弱成员"加权拉宽的强度 λ（None=不动）。
+        #   w ∝ softmax_original · exp(λ·relu(−snr_db + 阈值))，再归一化。
+        self.dbg_tilt_weak: float | None = None   # 已废弃（见 evaluate 中的注释），保留字段防旧脚本引用
+        # ★ 公共流一旦分走功率、就得真的搬基座——否则切过去的功率纯属扔掉。
+        #   因此生产路径**不允许**"G_s>0 但公共流关闭"这种组合：关公共流
+        #   （common_block_share=0）只会让 g_s 的实际生效值回到 0，模型退化为
+        #   "人人自扫门前雪"的旧形态，三方法仍可同口径比较。
+        self.no_split_fail = False
         if override:
-            if "num_units" in override:
+            if override.get("common_block_share") is not None:
+                self.b_c_share = float(override["common_block_share"])
+            if override.get("fixed_share") is not None:
+                self.fixed_share = float(override["fixed_share"])
+        # 公共流关闭 ⇒ 基座无处承载，g_s 实际生效值归零（见上）
+        if self.b_c_share <= 1e-12:
+            self.fixed_share = 0.0
+        if override:
+            if override.get("num_units") is not None:
                 self.num_units = float(override["num_units"])
             if "speed_kmh" in override:
                 speed_kmh = override["speed_kmh"]
-            if "common_block_share" in override:
-                self.b_c_share = float(override["common_block_share"])
+        if self.fixed_share is not None:
+            self.shared_ratio = float(np.clip(self.fixed_share, 0.0, 1.0))
         self.sem.num_units = self.num_units
+        self.G_shared, self.N_private = self._partition()
         self.channel.reset(K, speed_kmh, override=override)
         self.speed_kmh = self.channel.target_speed
         self._build_traj()
@@ -277,15 +340,44 @@ class RSMAV2XEnv:
         self.channel.time = i
 
     # ------------------------------------------------------------------
+    # 共享基座 / 私有增量 的拆分（docs/文献考证-语义分流耦合.md §2.1、§2.2）
+    #
+    #   语义消息 = 共享语义基座 S（G 个单元，全体用户轮流共有：同一幅地图、
+    #   同一段交通事件上下文……）+ 用户专属增量 I_k（N−G 个单元：本车航向、
+    #   局部障碍物细节……）。
+    #     · 公共流：一次广播 S（组播码字），G 个单元只算一次组播开销，
+    #       但每个用户都白白得到 G 个单位的语义量 ⇒ 这是 RSMA 的结构收益。
+    #     · 私有流：k 只传自己的 N−G 个增量，包长随之缩短 ⇒ 私有流更易传完；
+    #       代价是 S 必须靠公共流，公共流弱（p_c 小 / 最弱用户差）时全体
+    #       用户的还原质量一起掉（条件解码，见 semantic.conditional_fidelity）。
+    #   两流**并行发射**（功率域叠加），各自被 N−G / G 截断。
+    # ------------------------------------------------------------------
+    def _partition(self) -> Tuple[float, float]:
+        g = self.sem.shared_units(self.num_units, self.shared_ratio)
+        g = float(np.clip(g, 0.0, self.num_units))
+        return g, float(max(self.num_units - g, 0.0))
+
+    # ------------------------------------------------------------------
     # 动作解析 / 校验
     # ------------------------------------------------------------------
+    # ★ 动作空间设计（中期重构，动作维 1+4K）：
+    #   语义分流里"公共流要承载多少共享语义"本身就是决策变量：共享单元
+    #   越多，公共流越省私有流带宽，但组播由最弱成员决定 → 共享部分传
+    #   不动就成了所有人的知识空洞（见文档 §2.4）。故每个用户给一个策略
+    #   输出的共享候选 g̃_k，取 g_s = min_k g̃_k —— 与 1-layer RSMA 把
+    #   公共码字速率取 min_k C_{c,k}（Yang 2023 式 (5)）同一逻辑：
+    #   公共部分必须**所有接收者都能解出来**，否则该用户还原不了。
+    ACT_LAYOUT = "rho|kappa(K)|beta(K)|w(K)|share(K)"
+
     def decode_action(self, a_raw: np.ndarray) -> Dict[str, np.ndarray]:
         """把动作向量解包成物理参数。使用 sigmoid / softmax，天然有界。
 
-        · rho  = rho_min + (rho_max−rho_min)·sigmoid(a[0])       ∈ [0.05,0.90]
-        · κ_k  = κ_min   + (κ_max−κ_min)  ·sigmoid(a[1+k])       ∈ [0.25,1.0]
-        · β    = softmax(a[1+K : 1+2K])                           Σβ=1
-        · w    = w_floor/K + (1−w_floor)·softmax(a[1+2K : 1+3K])  Σw=1，w_k≥w_floor/K
+        · rho     = rho_min + (rho_max−rho_min)·sigmoid(a[0])      ∈ [0.05,0.90]
+        · κ_k     = κ_min   + (κ_max−κ_min)  ·sigmoid(a[1+k])      ∈ [0.25,1.0]
+        · β       = softmax(a[1+K : 1+2K])                         Σβ=1
+        · w       = w_floor/K + (1−w_floor)·softmax(a[1+2K : 1+3K]) Σw=1，w_k≥w_floor/K
+        · g̃_k     = g_s_min+(g_s_max−g_s_min)·sigmoid(a[1+3K+k])  ∈ [g_s_min, g_s_max]
+        · g_s     = min_k g̃_k（组播门槛：最弱成员能承载的共享量）
           带宽下界的物理意义：任何用户至少分到均分份额的 w_floor 倍，
           防止"把带宽压到近乎 0、却因分母极小而抬高 S-SE"的退化解。
         """
@@ -296,7 +388,10 @@ class RSMAV2XEnv:
         beta = _softmax(a[1 + K:1 + 2 * K])
         w_raw = _softmax(a[1 + 2 * K:1 + 3 * K])
         w = self.w_floor / K + (1.0 - self.w_floor) * w_raw
-        return {"rho": float(rho), "kappa": kappa, "beta": beta, "w": w}
+        g_raw = _sigmoid(a[1 + 3 * K:1 + 4 * K])
+        g_each = self.g_min + (self.g_max - self.g_min) * g_raw
+        return {"rho": float(rho), "kappa": kappa, "beta": beta, "w": w,
+                "share": g_each, "g_s": float(np.min(g_each))}
 
     def _repair(self, a_raw: np.ndarray) -> np.ndarray:
         """动作校验层：数值卫生 + 软边界压缩。"""
@@ -312,35 +407,107 @@ class RSMAV2XEnv:
         return np.maximum(np.asarray(sinr, dtype=float), 1e-12) / np.maximum(np.asarray(w, dtype=float), 1e-6)
 
     # ------------------------------------------------------------------
+    # 私有工具：语义层耦合（用户级合成保真度）
+    #   ρ_k = ρ_p · [ g_s·Λ_k + (1−g_s) ]
+    #     ρ_p = f(γ_p,k)·κ_k^γ          —— 私有流独立解码（只跟自身 SNR 有关）
+    #     Λ_k = [ω + (1−ω)·ρ_c]·ρ_kb    —— 被共享基座覆盖的那部分吃条件解码折扣
+    #     g_s = G/N                     —— 基座覆盖率：只有它需要基座才能解码
+    #   没有公共流 / 公共流不搬东西（G=0）时 ρ_c≈0、ρ_kb=1，Λ→ω：
+    #   被覆盖部分只剩语义底子 ω，其余部分照常独立解码。
+    # ------------------------------------------------------------------
+    def _synth_fid(self, fid_private: np.ndarray, fid_common: np.ndarray) -> np.ndarray:
+        fid_private = np.asarray(fid_private, dtype=float)
+        rc = np.clip(np.asarray(fid_common, dtype=float) * np.ones_like(fid_private), 0.0, 1.0)
+        om = float(np.clip(self.sem.p.base_floor, 0.0, 1.0))
+        _, n_p = self._partition()
+        g_cover = float(np.clip(1.0 - n_p / max(self.num_units, 1e-9), 0.0, 1.0))
+        lam = om + (1.0 - om) * rc                     # ρ_kb=1（无知识库约束）
+        return np.clip(fid_private * (g_cover * lam + (1.0 - g_cover)), 0.0, 1.0)
+
+    # ------------------------------------------------------------------
     # 私有工具：单用户"给定 σ_k 与带宽 b_k，能搬多少原始语义单元、保真度多少"
     #   这里把"带宽 → 速率 → 送达量 / 保真度"的链条集中成一函数，
     #   使 evaluate() 中的主链路与"公共流搬运"两条路径共用同一套语义模型。
     # ------------------------------------------------------------------
     def _block(self, kappa: np.ndarray, sigma: np.ndarray, b_k: np.ndarray,
-               p_comp: np.ndarray):
+               p_comp: np.ndarray, n_units: float | None = None,
+               num_units: float | None = None):
         """给定用户子带 SINR σ_k（全带宽口径）与带宽份额 b_k，返回
-        (送达的原始单元 owed, 保真度 fid, 解码成功概率 p_succ, 传输时延 t_tx)。
+        (送达的原始单元 owed, 保真度 fid, 解码成功概率 p_succ, 传输时延 t_tx, t_enc)。
 
         · 子带谱效  r_k   = b_k · log2(1 + σ_k/b_k)         （σ/b = 子带 SINR）
-        · 送达单元  owed  = min(N, r_k·B·(T−T_enc) / (β_bit·κ))
+        · 送达单元  owed  = min(n_units, r_k·B·(T−T_enc) / (β_bit·κ))
         · 保真度    fid   = f(SNR_dB) · κ^γ，SNR 取子带 SINR
         · 成功率    p_suc = 有限块长高斯近似，块长 n = B·b_k·T_slot
+
+        n_units 只决定"本时隙这条流最多能送达多少个"（截断上限），
+        **不**参与"传完要多久"的计算：时间永远付在 rate 上——传不动
+        就是传不动，不能因为上限设小了就凭空变快。时延与补发轮数
+        统一在 evaluate() 里按 total_units（私有 N−G + 基座 G = N）折算：
+          delay = t_enc + ceil(N/owed)·T_slot，
+        这样"私有流只搬 N−G 个"缩短的是每用户要搬的量与包长，而不是
+        假装链路变快了。
         """
-        snr = self._to_band(sigma, b_k)
-        rate = self.sem.bit_rate_bps_hz(snr, b_k)                       # 每用户谱效 (K,)
+        n_units = self.num_units if n_units is None else float(n_units)
+        cap = min(n_units, self.num_units) if num_units is None else float(num_units)
+        snr = self._to_band(sigma, b_k)                                # 子带 SINR = σ/b
+        # r_k = b·log2(1+σ/b) = b·log2(1+snr)：b 只能乘一次。
+        # ★ 历史坑（2026-12-18 查 psuc 恒 0.5 时揪出）：此处曾写成
+        #   bit_rate_bps_hz(snr, b_k)，而该函数内部还要再乘一次 b（它接的是
+        #   **全带宽口径**的 σ），于是 r_k 被多缩了 w_k 倍；再被
+        #   transmission_delay_s 取倒数，时延虚高 1/w_k，owed 被压到 0。
+        rate = self.sem.bit_rate_bps_hz(sigma, b_k)                     # 每用户谱效 (K,)
+        # b_k 是**私有流拿到的那一块**的带宽份额。逐用户私有块：b_k = w_k，
+        # 块长 = B·w_k·T；NOMA 分支整块共享：b_k ≡ 1，块长 = B·T。
+        # 记录私有码字真实占用的块长，供 psuc 使用（见下）。
+        blk_n_priv = self.sem.bw_hz * np.clip(np.asarray(b_k, dtype=float), 1e-6, 1.0) \
+            * self.sem.slot_s
         t_enc = self.sem.encoding_delay_s(kappa)
-        owed = self.sem.delivered_units(kappa, rate, t_enc)
-        # t_tx 按"本时隙实际搬运量"折算（owed ≤ N）：传得动的用户付满包
-        # 时间，传不动的用户只付"占满一个时隙"的时间，剩余量走补发轮数
-        # （rounds·T_slot）。避免"满包时延 + 补发"双重计费把慢用户的
-        # 时延无端放大到违约。物理口径：送达 N 个单元共需
-        # ceil(N/owed) 个时隙 ⇒ delay ≈ t_enc + ceil(N/owed)·T_slot。
-        t_tx = self.sem.transmission_delay_s(kappa, np.maximum(rate, 1e-9)) \
-            * np.clip(owed / max(self.num_units, 1e-9), 0.0, 1.0)
+        # 送达量：发送端只编"本流自己那几个单元"的包（私有 N−G / 公共 G），
+        # 所以包长按 cap 算；但一个时隙能搬多少由链路速率决定，再被 cap
+        # 截断。若按 n_units 算包长，cap<n_units 时包被"缩水"，速率也
+        # 跟着虚高——那等于拆分基座本身免费提速，属于必须堵掉的漏洞。
+        owed = self.sem.delivered_units(kappa, rate, t_enc, n_units=cap)
+        # t_tx 按"本时隙实际搬运量 owed"的比特数折算：owed 是这一拍真正送到
+        # 的语义单元，时长 = L(owed, κ)/(rate·B)。传不完的部分由 evaluate 里的
+        # 补发轮数 rounds·T_slot 记账，两处不重复计时延。
+        # ★ 历史坑（2026-12-18 OMA 消融时揪出）：旧式写成
+        #   transmission_delay_s(n_units=cap) × clip(owed/cap)，
+        #   而 L ∝ n ⇒ 该式恒等于 L(owed)/(rate·B) 只当 owed=cap；
+        #   owed<cap 时系数 owed/cap 随 cap 缩小而放大，于是"私有包从 51 缩到
+        #   38（分流后本该更快）时延反而从 2.75ms 涨到 7.31ms"。
+        #   物理上 cap 只在"本拍最多送多少"的截断里出现（delivered_units 已处理），
+        #   不该再进时延。
+        t_tx = self.sem.transmission_delay_s(
+            kappa, np.maximum(rate, 1e-9), n_units=owed)
         snr_db = 10.0 * np.log10(np.maximum(snr, 1e-12))
         fid = self.sem.effective_fidelity(snr_db, kappa)
-        p_suc = self.sem.decode_success_prob(snr, self.sem.required_rate_bps_hz(kappa),
-                                             w=b_k)
+        # 可靠性：URLLC 是"本时隙能不能把这一个包解对"，不是"够不够快"。
+        #   ★ 不能拿 required_rate(L(κ)/(B·T)) 当码率输入：那是"一个时隙
+        #     传完 cap 个单元所需的最小谱效"，传不动的用户必 γ<γ_req ⇒
+        #     psuc≡0；更要命的是 cap=N−G≪N 时 γ_req 会掉到 −13.5 dB，
+        #     连最弱用户都轻松超过 ⇒ 公共流参与的方案 psuc 恒 1，
+        #     等于凭空送了一道可靠性加成（zz_diag_psuc.py 实测）。
+        #   ★ 也不能拿"本拍送达的那个量"折算码率：送达量是按可用时长折算的
+        #     (owed = R·(T−T_enc)/(βκ))，折回去必然得到 r_emit ≈ R，psuc 就
+        #     成了恒 1 的代数恒等式（第一次改口径时踩的坑）。
+        #   物理口径：一个时隙只发**一帧**，帧长 = 该流整包的比特数
+        #     L(cap, κ) = cap·β·κ，块长 = 该码字真实占用的符号数（私有流
+        #     B·w_k·T，NOMA/公共流 B·T）；送不完的欠账靠后续帧补发（时延与
+        #     饱和率已经单独记账），所以这里只看"这一帧能不能解对"。
+        bits_frame = float(cap) * float(self.sem.bits_per_unit) * np.clip(
+            np.asarray(kappa, dtype=float), self.sem.p.kappa_min, self.sem.p.kappa_max)
+        # 码率 R_emit = L / n，**分子分母用同一个块**：n = B·b_k·T（本码字
+        # 真实占用的符号/Hz·s）。噪声只占该块的 b_k·N0，故其容量恰为
+        # log2(1 + σ/b_k) = log2(1 + 子带 SINR)——与 snr 同一口径。
+        # ★ 历史坑（第 3 轮才合上）：分母曾写成 B·(T−T_enc)（全带宽），
+        #   而块长写 B·w_k·T ⇒ R_emit 被低估 1/w_k ≈ K 倍，K=8 时 psuc 恒 0.5。
+        usable = np.maximum(self.sem.slot_s - t_enc, 1e-9)
+        r_emit = bits_frame / np.maximum(blk_n_priv, 1e-9)             # bps/Hz（本块口径）
+        if self._dbg_psuc is not None:
+            self._dbg_psuc.update(r_emit=r_emit, blk=blk_n_priv, cap=cap, usable=usable)
+        p_suc = self.sem.decode_success_prob(snr, np.maximum(r_emit, 1e-9),
+                                            blk_len=blk_n_priv)
         return owed, fid, p_suc, t_tx, t_enc
 
     # ------------------------------------------------------------------
@@ -361,6 +528,17 @@ class RSMAV2XEnv:
         beta = par["beta"].copy()
         w = np.maximum(par["w"].copy(), 1e-9)
         w = w / np.sum(w)
+        # （曾在此试过"按 −SNR 分布把带宽倾斜给弱成员"的诊断钩子 dbg_tilt_weak：
+        #   zz_diag_tilt.py 证实 r_c 逐位不变——公共码字铺满全带宽，组播速率由
+        #   各用户自身的 γ0 决定，w 怎么分都改不了最弱成员。故已删除。）
+        # --- 共享比例 g_s：策略决策变量（D2D 式"每用户提一个共享候选、取最弱）---
+        #   本时隙生效的 g_s 决定公共流搬几个基座单元；fixed_share 只用于外生
+        #   消融（g∈{0,0.25,0.5,0.75}），生产路径一律取策略输出。
+        if self.fixed_share is None:
+            self.shared_ratio = float(np.clip(par["g_s"], 0.0, 1.0))
+        else:
+            self.shared_ratio = float(np.clip(self.fixed_share, 0.0, 1.0))
+        self._last_gs = self.shared_ratio
 
         # RSMA-Bit：纯比特 RSMA，不允许语义压缩（κ 恒为 1）
         if method == self.METHOD_RSMA_BIT:
@@ -383,6 +561,9 @@ class RSMAV2XEnv:
         rsma_on = (method in (self.METHOD_RSMA_SEM, self.METHOD_RSMA_BIT)
                    and self.b_c_share > 0.0)
         b_p = w
+        # 消融：public_weight 置为固定值（覆盖策略输出的 ρ），None 表示交给策略
+        if self.public_weight is not None and rsma_on:
+            par["rho"] = float(self.public_weight)
 
         # --- 计算功耗与发射功率共享总功率（Zhao 2025：压缩耗电挤占发射功率） ---
         p_enc = self.sem.compute_power(kappa)
@@ -394,6 +575,31 @@ class RSMAV2XEnv:
         snr_db = 10.0 * np.log10(np.maximum(snr0, 1e-12))     # 单位功率 SNR（作图用）
 
         rho = float(par["rho"])
+        # NOMA/OMA 没有公共流：ρ（及其带来的功率切分）对它们不生效。
+        #   ★ 2026-12-18 修：旧版把策略给的 ρ 原样留在 par 里，NOMA 的
+        #     `noma_power_from_beta(beta, …)` 与 OMA 的 `p_tx_total*beta` 都
+        #     不认识 ρ，可约束④却拿 `rate_sem`（= 全量私有块谱效）去比阈值——
+        #     于是"私有流吃满功率"的基线被判了一笔它没花的账。ρ 对没有
+        #     公共流的方法必须是恒 0（口径与 `rsma_on=False` 的 RSMA 一致）。
+        if not method.startswith("RSMA"):
+            rho = 0.0
+        fid_c = 0.0
+        owed_c = 0.0
+        fid_p = np.zeros(self.K)      # 非 RSMA 分支也会走 _dbg_fid（统一初始化）
+        common_rate = 0.0
+        rate_tx_lo = np.zeros(self.K)
+        rate_tx_hi = np.zeros(self.K)
+        r_c_tx_lo = 0.0
+        r_c_tx_hi = 0.0
+        _r_c_emit = 0.0
+        gamma_min_db = 0.0
+        G_s, N_p = self._partition()          # 共享基座 G 个 / 私有增量 N−G 个
+        # 共享基座 G=0：整个"分流"结构不存在，私有流必须自己搬全部 N 个
+        # （否则 G=0 会变成"每人只搬 N 个里的 0 个"这种荒谬的免费午餐）。
+        if G_s <= 1e-9:
+            N_p = float(self.num_units)
+        if getattr(self, "no_split_fail", False):
+            N_p = float(self.num_units)   # 诊断：不按基座收缩私有包
         if method in (self.METHOD_RSMA_SEM, self.METHOD_RSMA_BIT):
             # ---- RSMA（1-layer 叠加式）：功率切分 ρ ----
             #   ★ 注意：p_max 是 **gNB 全网总功率**，不是每用户功率。
@@ -406,21 +612,23 @@ class RSMAV2XEnv:
             #   rsma_sinr 的"p_c=0 锚点"σ_p ≡ oma_sinr，严格退化 OMA。
             if not rsma_on:
                 rho = 0.0                        # 生效比例归零（记录口径）
+            if G_s <= 1e-9:
+                rho = 0.0        # 没有基座却还切功率给公共流 = 白扔功率
             p_c = rho * p_tx_total
             p_p = (p_tx_total - p_c) * beta
             # 全带宽口径 SINR（第 4 参 w 为带宽份额，契约见 rsma.py）
             sinr_c, sinr_p = rsma_sinr(snr0, p_c, p_p, w,
                                        leakage=self.leakage,
                                        sic_imperfection_db=self.sic_db)
-            # ① 私有流：用户 k 在自己的 w_k·B 块上，SIC 擦掉公共流后解码
+            # ① 私有流：只搬用户专属增量 I_k（N−G 个单元），用户 k 在自己的
+            #    w_k·B 块上，SIC 擦掉公共流后解码
             owed_p, fid_p, psuc_p, t_tx_p, t_enc_p = self._block(
-                kappa, sinr_p, b_p, p_comp)
-            rate_priv = self.sem.bit_rate_bps_hz(self._to_band(sinr_p, b_p), b_p)
+                kappa, sinr_p, b_p, p_comp, n_units=N_p, num_units=N_p)
+            rate_priv = self.sem.bit_rate_bps_hz(sinr_p, b_p)    # sinr_p 是全带宽口径 σ
             rate_sem = rate_priv
-            # ② 公共流（组播）：κ_c 按最弱成员编码（min κ → 包最小、
-            #    最稳传）；速率 R_c = min_k C_c,k（逐用户全带宽公共谱效，
-            #    含自有块与外块两份贡献，公式见下方代码注释）；一次广播
-            #    对全体用户送达同一份语义量（广播增益）。
+            # ② 公共流（组播）：只搬共享基座 S（G 个单元）；κ_c 按最弱成员
+            #    编码（min κ → 包最小、最稳传）；速率 R_c = min_k C_c,k
+            #    （逐用户全带宽公共谱效，含自有块与外块两份贡献）。
             if rsma_on:
                 kappa_c = float(np.min(kappa))
                 # 公共流铺满全带宽 B（功率域叠加、不占额外频谱），用户 k
@@ -433,48 +641,137 @@ class RSMAV2XEnv:
                 #   C_c,k = w_k·log2(1+γ_in,k) + (1−w_k)·log2(1+γ_out,k)
                 # 旧实现只记自有块一项，漏掉外块主项，量级差约 K 倍，
                 # 正是 common_rate≈0.01–0.03、RSMA rel_ok 全灭的根因。
+                beta = rate_priv
+                self._dbg_delay_ok_c = True
                 gamma_in = self._to_band(sinr_c, w)               # 自有块公共流 SINR
                 gamma_out = p_c * snr0                            # 外块公共流 SINR
-                r_c_k = (self.sem.bit_rate_bps_hz(gamma_in, w)
+                # bit_rate_bps_hz 接全带宽口径 σ（内部乘 w），故自有块项直接
+                # 传 sinr_c；若传 gamma_in 会再乘一次 w（2026-12-18 修正）。
+                r_c_k = (self.sem.bit_rate_bps_hz(sinr_c, w)
                          + (1.0 - w) * np.log2(1.0 + np.maximum(gamma_out, 0.0)))
                 r_c = float(np.min(r_c_k))                        # 组播由最慢接收者决定
                 # 约束④口径谱效：私有块谱效 + 公共流组播谱效（逐用户）
                 rate_sem = rate_priv + r_c_k
+                rate_tx_lo = rate_priv
+                rate_tx_hi = rate_priv
                 # 容量等效 SINR：γ_eff,k = 2^{C_c,k} − 1，把铺满全带宽的
                 # 单个组播码字折成用户 k 上的等效 AWGN 信道，
                 # 保真度与可靠性统一参考这一口径
                 gamma_eff = np.power(2.0, r_c_k) - 1.0
                 t_enc_c = float(self.sem.encoding_delay_s(kappa_c))
-                owed_c = float(self.sem.delivered_units(kappa_c, r_c, t_enc_c))
+                owed_c = float(self.sem.delivered_units(kappa_c, r_c, t_enc_c,
+                                                       n_units=G_s)) if rsma_on else 0.0
+                # 公共流可靠性：同一帧口径 —— 一帧 = 整包 G 个单元的比特数
+                # L(G,κ_c) = G·β·κ_c，块长 = 铺满全带宽的 B·T_slot。
+                # 码率必须与块长同口径：R_c_emit = L(G,κ_c)/(B·T_slot)（见下）。
+                # 补发轮数与饱和率在 evaluate 里单独记账，不在此处重复罚。
+                _usable_c = max(self.sem.slot_s - t_enc_c, 1e-9)
+                _k_bits_c = float(self.sem.bits_per_unit) * float(np.clip(
+                    kappa_c, self.sem.p.kappa_min, self.sem.p.kappa_max))
+                r_c_tx_lo = float(owed_c) * _k_bits_c / self.sem.bw_hz / _usable_c
+                r_c_tx_hi = float(G_s) * _k_bits_c / self.sem.bw_hz / _usable_c
                 # t_tx_c 同 _block 口径：按实际搬运量折算。组播速率由最慢
                 # 接收者决定（r_c 可能很小），满包口径会把时延无端放大到
                 # 违约；折算后公共流只付占满一个时隙的时间，剩余量并入
                 # 补发轮数统一折算。
-                t_tx_c = float(self.sem.transmission_delay_s(kappa_c, max(r_c, 1e-9))
-                              * min(owed_c, self.num_units) / max(self.num_units, 1e-9))
-                # 保真度：私有/公共两部分按各自搬运量占比加权混合；
-                # 公共部分用容量等效 SINR（全带宽码字口径，逐用户不同）
-                fid_c = self.sem.effective_fidelity(
-                    10.0 * np.log10(np.maximum(gamma_eff, 1e-12)), kappa_c)
-                lam_c = owed_c / np.maximum(owed_p + owed_c, 1e-9)
-                fid = lam_c * fid_c + (1.0 - lam_c) * fid_p
+                t_tx_c = float(self.sem.transmission_delay_s(kappa_c, max(r_c, 1e-9), n_units=G_s)
+                              * min(owed_c, G_s) / max(G_s, 1e-9))
+                # 诊断钩子：公共流单独看 "补发后能否在 deadline 内到"（不含私有流）
+                self._dbg_delay_ok_c = bool(t_enc_c + t_tx_c
+                                            + max(np.ceil(G_s / max(owed_c, 1e-6)) - 1.0, 0.0)
+                                            * self.slot_s <= self.deadline_s)
+                # --- ③ 语义层耦合：条件解码保真度 ρ_k = ρ_p·[ω+(1−ω)ρ_c]·ρ_kb(r₀) ---
+                #     · ρ_c：共享基座的组播保真度，γ_c = min_k γ_c,k（最弱成员
+                #       解码公共流都吃力时，所有人的基座一起糊）；
+                #     · ρ_kb(r₀)：公共流里给知识库更新留的速率
+                #       r₀ = min(C_c, kb_rate_share·C_c) = kb_rate_share·r_c，
+                #       还要与私有速率取 min（公共流挤不出这个速率就对齐不了）；
+                #     · g_s=0（G=0）时没有基座可言：公共流不搬任何东西、
+                #       也不扣保真度，全程退化为"每用户自搬 N 个"。
+                if G_s > 1e-9:
+                    gamma_c_min = float(np.min(gamma_eff))
+                    fid_c = float(self.sem.effective_fidelity(
+                        10.0 * np.log10(max(gamma_c_min, 1e-12)), kappa_c))
+                    # 公共流有限块长成功率（组播：最弱成员决定）——条件解码的前提。
+                    #   公共码字铺满全带宽且功率域叠加，与私有流同时发射，故
+                    #   块长 = B·T_slot；码率按同一块算 R_c_emit = L(G,κ_c)/(B·T_slot)。
+                    #   （旧实现把长度 K 的 gamma_eff 丢给标量 float()，TypeError。）
+                    _blk_c = self.sem.bw_hz * self.sem.slot_s
+                    _r_c_emit = float(G_s) * _k_bits_c / _blk_c
+                    psuc_c_min = float(np.min(self.sem.decode_success_prob(
+                        gamma_eff, max(_r_c_emit, 1e-9), blk_len=_blk_c)))
+                    # ρ_eff,k = ρ_c · p_suc,c ：能认出基座、且这包确实解对了
+                    fid_c = fid_c * psuc_c_min
+                    r0 = min(self.sem.p.kb_rate_share * max(r_c, 0.0),
+                             float(np.min(rate_priv)))
+                    kb_base = self.sem.kb_fidelity(r0)
+                    # 修正 1：用户级保真度只合成一次。
+                    # conditional_fidelity 是**用户级**合成式，fid_p 必须是
+                    # "只跟自身 SNR 有关"的私有保真度 f(γ_p,k)·κ_k^γ；
+                    # 若拿已经乘过 κ 的 fid_p 再合成，κ 就从保真度里消失了。
+                    # 修正 2：未被公共流覆盖的单元占 1−g_s，它们靠私有流独立
+                    # 解码、不需要基座；被覆盖的 G/N=g_s 个单元才吃条件解码
+                    # 折扣。故 ρ_k = ρ_p·[g_s·Λ + (1−g_s)]，Λ=[ω+(1−ω)ρ_c]·ρ_kb。
+                    gamma_p_db = 10.0 * np.log10(np.maximum(self._to_band(sinr_p, b_p), 1e-12))
+                    fid_p_snr = self.sem.fidelity(gamma_p_db)
+                    lambda_c = float(np.clip(
+                        self.sem.conditional_fidelity(np.array([1.0]), fid_c,
+                                                      kb_base)[0], 0.0, 1.0))
+                    g_cover = min(G_s / max(self.num_units, 1e-9), 1.0)
+                    fid = np.clip(fid_p_snr * (g_cover * lambda_c + (1.0 - g_cover)), 0.0, 1.0)
+                else:
+                    # G=0：没有基座可言，公共流不搬任何东西、也不扣保真度，
+                    # 退化为"每人自搬 N 个、κ 与 SNR 共同决定保真度"。
+                    fid_c = 0.0
+                    kb_base = 1.0
+                    owed_c = 0.0
+                    fid = self.sem.effective_fidelity(
+                        10.0 * np.log10(np.maximum(self._to_band(sinr_p, b_p), 1e-12)),
+                        kappa)
                 # 可靠性：私有、公共两包独立解码，成功概率级联相乘。
-                # 公共码字铺满全带宽 → 块长 = B·T_slot（旧实现在此处
-                # 误用 w_k·B·T_slot，把码字缩短了约 K 倍）
-                psuc_c = self.sem.decode_success_prob(
-                    gamma_eff, float(self.sem.required_rate_bps_hz(kappa_c)),
-                    blk_len=self.sem.bw_hz * self.sem.slot_s)
+                # 公共码字铺满全带宽 → 块长 = B·T_slot，码率 L(G,κ_c)/(B·T_slot)。
+                #   ★ 历史坑（2026-12-18 消融时揪出）：G=0 时上面走 else 分支，
+                #     gamma_eff 从未赋值，这里却无条件调用 decode_success_prob
+                #     （_r_c_emit 顶部初值 0.0 ⇒ 被 max(·,1e-9) 钳成"极低码率"）。
+                #     结果 G=0 的 RSMA 被乘了一个源自**上一拍残留 sinr** 的
+                #     psuc_c，uok 被压到 0，而 OMA 分支根本不走这里 ⇒ 同为
+                #     "无公共流"，RSMA 的 uok=0.000、OMA 的 uok=0.042，且两者
+                #     S-SE 完全相同，自相矛盾。G=0 时公共流不发射 ⇒ psuc_c≡1，
+                #     时延也只看私有流（t_enc_c/t_tx_c 同样不该参与 max）。见 L744 起的 else。
+                if G_s > 1e-9:
+                    psuc_c = self.sem.decode_success_prob(
+                        gamma_eff, max(_r_c_emit, 1e-9),
+                        blk_len=self.sem.bw_hz * self.sem.slot_s)
+                else:
+                    psuc_c = np.ones_like(np.asarray(psuc_p, dtype=float))
                 psuc = psuc_p * psuc_c
                 # 时延：两流并行编码、并行发射（功率域叠加本就同时）→ 取 max
                 t_enc = np.maximum(t_enc_p, t_enc_c)
                 t_tx = np.maximum(t_tx_p, t_tx_c)
-                owed = np.minimum(owed_p + owed_c, self.num_units)
+                owed = np.minimum(owed_p + owed_c, self.num_units)   # 仅合成口径，供 StepInfo 记录
                 common_rate = r_c
+                # 私有流承载 N−G 个增量、公共流承载 G 个基座：S-SE 的分子是
+                # "实际运到的语义单元"，因此有效量 = Σ_k(私有有效量 + 基座有效量)。
+                # 公共流只占一次时频（与私有流功率域叠加，不额外占频谱），
+                # 却对 K 个用户各送达一份基座 ⇒ 分母仍为 Σ_k w_k·T，分子含 K 份，
+                # 这正是 RSMA 在多用户广播上的结构增益；OLD 口径只把 G 算在
+                # 那个用户头上，相当于"基座至少要满 N 个才有交付"，会把
+                # 公共流的广播收益整个抹掉。
+                # 注：user_ok 在方法分支之后才由时延/可靠性/速率算得，故这里只
+                # 先记"物理有效量"，user_ok 的掩膜统一在 S-SE 处乘（见下）。
+                #   ★ 注意 fid_p 是"私有流自己解出来"的保真度（不含基座覆盖），
+                #     用户最终看到的是合成后的 fid（含公共流基座）。若在此乘
+                #     fid_p，S-SE 区又用合成 fid，等于把保真度算了两遍。故这里
+                #     只记"私有流本拍送达的原始单元数"，保真度统一在 S-SE 区乘。
+                eff_private = owed_p.copy()
+                eff_common = owed_c * np.clip(fid_c, 0.0, 1.0)
             else:
                 # 公共流关闭：全部账目退化为私有流（≡ OMA 口径）
                 owed, fid, psuc = owed_p, fid_p, psuc_p
                 t_enc, t_tx = t_enc_p, t_tx_p
                 common_rate = 0.0
+                eff_private = owed.copy()
+                eff_common = np.zeros_like(eff_private)
             p_public = float(p_c)
         elif method == self.METHOD_NOMA_SEM:
             # NOMA：SIC 顺序由信道强弱决定，因此功率必须按"弱用户优先"配比，
@@ -489,30 +786,81 @@ class RSMAV2XEnv:
             # NOMA 链路按全带宽 b_k=1 计算：γ 已是整块频谱上的 SINR，
             # 传 ones 避免 _block 再做 w_k 折算（与 rsma.noma_sinr 口径
             # 一致；资源记账 used_res 仍按名义份额 w，不矛盾）。
-            owed, fid, psuc, t_tx, t_enc = self._block(
-                kappa, sinr_p, np.ones_like(b_p), p_comp)
+            # 与 RSMA g_s>0 时同口径：私有流只搬增量 N−G；NOMA 无公共流，
+            # 共享基座 S 只能由各用户在自己的私有流里重复传一遍（这就是
+            # "没有公共流承载共享语义"的代价），故这里仍搬满 N 个。
+            # ★ 包长口径必须与 RSMA 分支一致：cap = N_p（G=0 时 N_p=N），
+            #   否则 sat 分母写 N_p、分子却被 N 截断，g>0 时 NOMA 白拿分。
+            owed, fid_p, psuc, t_tx, t_enc = self._block(
+                kappa, sinr_p, np.ones_like(b_p), p_comp, n_units=N_p, num_units=N_p)
+            fid = fid_p
             rate_priv = np.log2(1.0 + np.maximum(sinr_p, 1e-12))
             rate_sem = rate_priv
+            # 条件解码口径：NOMA 没有公共流 ⇒ 基座完全缺席，被基座覆盖的那
+            # 部分单元只能靠 ω 底子还原，其余 (1−g_s) 部分仍靠私有流独立解码。
+            # ρ_k = ρ_p·[g_s·ω + (1−g_s)]
+            fid = self._synth_fid(fid, np.zeros_like(fid))
+            eff_private = owed.copy()
+            eff_common = np.zeros_like(eff_private)
         elif method == self.METHOD_OMA_SEM:
             p_p = p_tx_total * beta
             p_public = 0.0
             common_rate = 0.0
             sinr_p = oma_sinr(snr0, p_p)
-            owed, fid, psuc, t_tx, t_enc = self._block(kappa, sinr_p, b_p, p_comp)
-            rate_priv = self.sem.bit_rate_bps_hz(self._to_band(sinr_p, b_p), b_p)
+            #   ★ 公平对照（2026-12-18 消融时修正）：OMA 没有公共流，但"共享
+            #     基座占掉 G 个单元"这一**语义划分**必须与 RSMA 同构——否则
+            #     OMA 私有流搬满 N 个、RSMA 私有流只搬 N−G 个，两边的"包长"
+            #     不同，吞吐与饱和率根本不可比（旧版漏传 n_units，OMA 的
+            #     S-SE 恒定在 54605.83 不随 g 变，正是这个漏参导致的）。
+            #     OMA 的代价落在别处：它没有公共流去**送达**这 G 个基座单元，
+            #     所以 G 个单元只能靠 ρ_k = ρ_p·[g_s·ω + (1−g_s)] 里的 ω 底子
+            #     勉强还原（`_synth_fid` 传 fid_common=0 即为此），利用率天然更低。
+            owed, fid_p, psuc, t_tx, t_enc = self._block(
+                kappa, sinr_p, b_p, p_comp, n_units=N_p, num_units=N_p)
+            fid = fid_p
+            rate_priv = self.sem.bit_rate_bps_hz(sinr_p, b_p)    # sinr_p 是全带宽口径 σ
             rate_sem = rate_priv
+            # 同上：OMA 无公共流承载共享基座 ⇒ 全体用户 ρ_c=0
+            fid = self._synth_fid(fid, np.zeros_like(fid))
+            eff_private = owed.copy()
+            eff_common = np.zeros_like(eff_private)
         else:
             raise ValueError(f"未知方法：{method}")
 
-        owed = np.minimum(owed, self.num_units)                        # 单用户最多搬 N 个
-        sat = np.clip(owed / max(self.num_units, 1e-9), 0.0, 1.0)
-
-        # --- 时延：若一个时隙没能搬完，接下来的时隙里在自己的专属块上继续补发 ---
-        #   用户每时隙最多搬 owed（本块能搬的量），故补发轮数 = ceil(N/owed) − 1。
-        #   公共流是广播（一次发射全体受益、不额外占频谱），其搬运量已并入
-        #   owed，补发轮数按"总搬运量"统一折算。
-        rounds = np.clip(np.ceil(self.num_units / np.maximum(owed, 1e-6)) - 1.0, 0.0, 20.0)
-        delay_s = t_enc + t_tx + rounds * self.slot_s
+        # --- 分流转发记账：私有流与公共流是**两条并行链路**，各有包长与补发 ---
+        #   · 私有流包长 N_p = N−G（`_block` 已按 cap=N_p 截断交付量），
+        #     故其饱和率分母是 N_p 而不是 N。原先用 owed/N 判"搬完"，会让
+        #     开公共流的用户集体不达标——错在分母，不是策略差。
+        #   · 公共流包长 G（功率域叠加、不占额外频谱，与私有流同时发射）。
+        #   · 欠账在后续时隙继续补发（私有流回自己专属块、公共流继续广播）：
+        #       rounds = ceil((包长 − 本拍搬到)/本拍搬到)
+        #   · 业务包要**两流都到齐**才算送达 ⇒ sat 取两流饱和率的较小者。
+        #   · G=0（含 NOMA/OMA）时 N_p=N、无公共链路 ⇒ 严格退化为单流口径。
+        #   ★ 私有流**包长**恒为 N_p（这正是 `_block` 里 cap=N_p 的意义：
+        #     分流后发送端只编 N−G 个增量单元的包）。旧版写成
+        #     `n_pk = N_p if split_on else N`，把"有没有公共流"与"私有包多长"
+        #     混为一谈：OMA 在 g>0 时私有流只送 N_p=38 个单元，却被要求
+        #     补足 N=51 个 ⇒ rounds=ceil(13/38)=1 ⇒ 时延白加 5 ms，uok 恒 0。
+        #     分清两件事：包长看 N_p；"缺口由谁补"看 split_on。
+        #       · split_on：基座 G 个单元由公共流并行送达（rounds_c 单独记）
+        #       · 否则（OMA/NOMA）：那 G 个单元没有公共流搬运，靠 g_s·ω 的
+        #         保真度底子还原，**不构成私有流的补发欠账**
+        #         （欠账只针对私有流自己该搬的 N−G 个）。
+        split_on = bool(rsma_on and G_s > 1e-9)
+        n_pk = float(N_p)
+        owed_p = owed                                   # 本拍私有流实际搬运量
+        sat_p = np.clip(owed_p / max(n_pk, 1e-9), 0.0, 1.0)
+        rounds_p = np.clip(np.ceil(np.maximum(n_pk - owed_p, 0.0) / np.maximum(owed_p, 1e-9)),
+                           0.0, 20.0)
+        delay_s = t_enc + t_tx + rounds_p * self.slot_s
+        sat = sat_p
+        if split_on:
+            # 公共流：最弱成员决定的一拍交付量 owed_c（≤G），欠账继续广播
+            sat_c = float(np.clip(min(owed_c, G_s) / max(G_s, 1e-9), 0.0, 1.0))
+            rounds_c = float(np.clip(np.ceil(max(G_s - owed_c, 0.0) / max(owed_c, 1e-9)),
+                                     0.0, 20.0))
+            delay_s = np.maximum(delay_s, t_enc + t_tx + rounds_c * self.slot_s)
+            sat = np.minimum(sat_p, sat_c)
         delay_ok = delay_s <= self.deadline_s
         rel_ok = psuc >= self.stop_prob
         # 约束④：语义频谱效率（私有块 + RSMA 公共流加成）≥ min_rate。
@@ -521,16 +869,55 @@ class RSMAV2XEnv:
         user_ok = (sat >= 1.0 - 1e-6) & delay_ok & rel_ok & rate_ok
         violation = float(np.mean(np.maximum(1.0 - sat, 0.0)))
 
-        # --- S-SE（语义频谱效率）：有效语义量 = min(送达, N)·fid·1[合格] ---
-        #    分母 = 全网实际占用时频 = Σ_k w_k·T_slot = 1·T_slot（恒定）：
-        #    叠加式 RSMA 公共流不占额外频谱（功率域叠加），三种方法的
-        #    时频开销完全一致，S-SE 跨方法、跨 K 可直接对比；公共流对
-        #    每个用户送达一份（owed 已含 owed_c），分子自动含 K 份广播
-        #    收益，分母仍是共用的一次时频。
-        eff_units = owed * np.clip(fid, 0.0, 1.0) * user_ok.astype(float)
-        s_se = self.sem.semantic_efficiency(eff_units, b_p)           # 用户级，仅作图
-        used_res = float(np.sum(b_p)) * self.slot_s
-        s_se_net = float(np.sum(eff_units)) / max(used_res * 1.0, 1e-12)
+        # --- S-SE（语义频谱效率）：分子 = 实际送达的**有效**语义量，分母 = 占用时频 ---
+        #   ★ 第 7 条会计错误（2026-12-18 修）：旧写法把两份流按"单元个数"相加
+        #     (`prv_units + com_units`，即 owed_p + min(owed_c,G))，完全没乘
+        #     保真度 —— 于是 "fid=0.15 的即时解码" 和 "fid=0.9 的知识库辅助解码"
+        #     记成一样多，"语义"就只剩带宽功放了。现改为
+        #         S-SE = [ Σ_k owed_p,k·ρ_k  +  Σ_k owed_c,k·ρ_c ] / (T)
+        #     私有项用**用户级合成保真度 ρ_k**（已含 κ、条件解码与基座覆盖），
+        #     公共项用**公共码字自身**的保真度 ρ_c。两流各有各的保真度，物理上
+        #     本来就该分开记（公共码字在弱成员那里解得更糊）。
+        #   · ★ eff_private 本身就是 owed_p·ρ_k（各分支里已乘过 fid），这里
+        #     只能截断、**不能再乘一次 fid**，否则保真度被平方。
+        #   · ★ 不再乘 user_ok：主指标应连续反映"搬了多远、解得多准"，
+        #     硬掩膜会让误差非零的平板区整段归零、惩罚不到"差一点"。达标
+        #     信息单独由 uok 报告（runner 用 user_ok 统计），不混进 S-SE。
+        #   · 分流不额外占时频：私有流只搬 N−G 个、公共流搬 G 个，二者功率域
+        #     叠加、同一时隙并行发射，故分母恒为 1 份 T。
+        #   · 每用户需求 U_k = N（私有增量 + 共享基座），有效量按 N 截断防重复计数。
+        total_need = self.num_units
+        prv_units = np.minimum(eff_private, total_need)          # = owed_p·ρ_k
+        prv_raw = np.minimum(owed, total_need)                   # 私有流本拍送达的单元数
+        com_units = np.zeros_like(prv_units)                     # 每用户实际吃到的公共量
+        com_eff = np.zeros_like(prv_units)                       # = com_units·ρ_c
+        if split_on:
+            # 基座是"真正的公共码字运输量"：最弱成员决定本拍最多搬 owed_c 个，
+            # 且每用户只要补到 N 为止（防重复计数）。
+            com_units = np.clip(total_need - prv_raw, 0.0, max(float(owed_c), 0.0))
+            com_eff = com_units * float(np.clip(fid_c, 0.0, 1.0))
+        # 诊断钩子（仅 scripts/zz_diag_*.py 读取，不参与决策）
+        self._dbg_prv, self._dbg_com = prv_raw, com_units
+        self._dbg_ok = user_ok.astype(float)
+        self._dbg_R_c = float(split_on)
+        if not hasattr(self, "_dbg_owed_c"):
+            self._dbg_owed_c = 0.0
+        self._dbg_owed_c = float(owed_c) if split_on else 0.0
+        self._dbg_fid, self._dbg_fid_c = fid.copy(), float(fid_c)
+        ba_private = float(np.sum(prv_units))                    # 私有流有效单元（已含 ρ_k）
+        ba_common = float(np.sum(com_eff))
+        #   用户级 S-SE 仅作图（StepInfo.s_se 字段保留 MBA 兼容，非论文口径）。
+        #   ★ 分母是 w_k·T：Σ_k 1/(w_k·T) ≠ 1/T，倾斜 w 会让它虚高，
+        #     故跨方法/跨策略比较一律用 s_se_net（分母恒 1 份 T）。
+        s_se = (prv_raw * np.clip(fid, 0.0, 1.0) + com_eff) * user_ok.astype(float) \
+            / (b_p * self.slot_s)
+        slot_t = self.slot_s
+        res_private = float(np.sum(b_p)) * slot_t                      # Σw_k·T = T（恒为 1 份）
+        # 公共流是**功率域叠加**：p_c 铺满全带宽但不额外占频谱（rsma.py 契约），
+        # 它落进的是各个私有块 w_k 里、已经在 res_private 记过账。
+        # 故分母恒为 1 份 T —— 若再记一份"全带宽"，RSMA 就会被罚双倍时频，
+        # 与 NOMA/OMA 不同口径，对比不成立。功率代价由 ρ 在 SINR 里体现。
+        s_se_net = float(ba_private + ba_common) / max(res_private, 1e-12)
 
         power_violation = max(0.0, (p_comp_total + p_tx_total) - self.p_max) / self.p_max
         # ------------------------------------------------------------------
@@ -557,6 +944,7 @@ class RSMAV2XEnv:
             sinr_db=10.0 * np.log10(np.maximum(sinr_p, 1e-12)),
             kappa=kappa,
             rho=rho,
+            g_s=float(self.shared_ratio),
             p_private=p_p,
             p_public=p_public,
             comp_power=p_comp,
@@ -567,11 +955,15 @@ class RSMAV2XEnv:
             rate_sem=rate_sem,   # 约束④口径谱效（user_ok 第四条硬约束用）
             owed_units=owed,
             fidelity=fid,
-            semantic_rate=owed * fid * user_ok * self.channel.bw_hz / self.slot_s,
+            fidelity_common=float(fid_c),
+            owed_common=float(owed_c),
+            semantic_rate=(prv_raw * np.clip(fid, 0.0, 1.0) + com_eff) * user_ok
+            * self.channel.bw_hz / self.slot_s,
             s_se=s_se,
             s_se_net=s_se_net,
             s_se_ok=s_se_ok,
-            ok_rate=1.0 - violation,
+            ok_rate=float(np.mean(user_ok)),
+            mean_sat=1.0 - violation,
             satisfaction=sat,
             delay_ms=delay_s * 1e3,
             success_prob=psuc,
@@ -592,6 +984,8 @@ class RSMAV2XEnv:
             self.prev_satisfaction,
             self.t / float(self.episode_len),
             float(np.clip(mean_snr_db / 40.0, -1.5, 1.5)),
+            # 上一时隙生效的共享比例 g_s（0 = 不分流 / 全靠私有流）
+            float(np.clip(self._last_gs, 0.0, 1.0)),
         ])
         return np.clip(np.concatenate([feat, global_feat]), -10.0, 10.0).astype(np.float32)
 

@@ -4,8 +4,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
+import _bootstrap  # noqa: F401  (把 code/ 放进 sys.path 并切工作目录)
 from src import EvenPolicy, RandomPolicy, RSMAV2XEnv, build_agent, load_config
 from src.drl import AgentPolicy
 from src.runner import evaluate_policy

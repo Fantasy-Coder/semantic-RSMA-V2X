@@ -59,11 +59,41 @@ class SemanticParams:
     fid_exp_snr_width_db: float = 6.0 # γ 过渡带的宽度 (dB)
     enc_delay_min_ms: float = 1.0     # κ=1（不压缩）时的编码时延
     enc_delay_max_ms: float = 4.0     # κ=κ_min（压到最狠）时的编码时延
+    # ---- 语义基座 / 共享知识（见 docs/文献考证-语义分流耦合.md §2） ----
+    #   共享语义基座 S 占 N 个单元的比例 g_s（按比例而不是按个数设定：
+    #   N 随用户数变化，比例才能让"共享多少"这个物理量跨 K 可比）；
+    #   G = round(g_s·N) 个单元由公共流一次广播给全体，其余 N−G 个是
+    #   用户专属增量 I_k，走各自的私有流。
+    shared_ratio: float = 0.5
+    # g_s 的动作空间窗口（sigmoid 映射区间）。下限取 0 而不是 0.05：
+    #   "公共流什么都不广播、全部靠私有流"是必须让策略能够表达的合法动作
+    #   （OMA 就是这个操作的极端），若下限为正，就等于强制 RSMA 必须分流，
+    #   对比基线时会被质疑"给 RSMA 塞了免费的结构假设"。
+    #   上限 0.9：公共流再大也要给私有流留出用户专属增量，g_s=1 意味着
+    #   "全部语义都共享"，与 V2X 业务（每车有自己的航向/位置偏移）不符。
+    shared_ratio_min: float = 0.0
+    shared_ratio_max: float = 0.9
+    # ω（base_floor）：S 缺席时"只凭增量还能还原多少"的语义底子。
+    # 条件解码 ρ_k = ρ_p·[ω + (1−ω)·ρ_c]·ρ_kb（Yang 2026 CoSC 的 F₀ 条件编码）。
+    base_floor: float = 0.20
+    # ρ_kb(r₀) = 1 − exp(−r₀/r₀_ref)：知识库版本对不上的代价；
+    # r₀_ref 取 0.05 bps/Hz（≈0.5 Mb/s @10 MHz），量级与 5 ms 时隙内
+    # 传一个几 kbit 的公共知识包一致（Yang 2023 式 (11) t₀ = K₀/a₀）。
+    kb_rate_ref: float = 0.05
+    # 公共流至少给知识库更新留的速率份额（与 c_k、R_c 相乘，再与私有
+    # 速率取 min 投影），对应 Yang 2023 式 (6)、Zeng 2024 式 (8) 的 r₀>0。
+    kb_rate_share: float = 0.5
 
     @classmethod
     def from_cfg(cls, cfg: Dict) -> "SemanticParams":
         s = cfg["semantic"]
         return cls(
+            shared_ratio=float(s.get("shared_ratio", 0.5)),
+            shared_ratio_min=float(s.get("shared_ratio_min", 0.0)),
+            shared_ratio_max=float(s.get("shared_ratio_max", 0.9)),
+            base_floor=float(s.get("base_floor", 0.20)),
+            kb_rate_ref=float(s.get("kb_rate_ref", 0.05)),
+            kb_rate_share=float(s.get("kb_rate_share", 0.5)),
             fam_a=float(s["fam_a"]),
             fam_k=float(s["fam_k"]),
             family_scale_db=float(s.get("family_scale_db", 10.0)),
@@ -90,8 +120,16 @@ class SemanticModel:
         self.blk_symbols = float(res["blk_len_symbols"])
         self.bw_hz = float(cfg["scenario"]["bandwidth_mhz"]) * 1e6
         self.num_units = float(res.get("semantic_units_per_slot", 12.0))
+        #   仅 zz_probe_n.py（S-SE 对 N 是否被 n_ref 口径放大）在读取；
+        #   env.evaluate 已改为直算，不再经过本模块，留作口径对照。
         self.n_ref = float(res.get("semantic_units_ref", 12.0))
         self.bits_per_unit = float(res.get("bits_per_semantic_unit", 64.0))
+        # 共享基座单元数 G（公共流广播）与私有增量单元数（各自私有流）。
+        # ★ 这里只是"默认值"，env.reset()/evaluate() 会按当次 K 下的 N 重新
+        #   算出 G：两份流**并行**传输，各自只搬自己那一份单元，故私有流只
+        #   搬 N−G 个（不是把 N 个全搬了再靠公共流补），公共流也只搬 G 个。
+        #   见 SemanticModel.shared_units()。
+        self.shared_units_default = self.shared_units(self.num_units)
 
     # ------------------------------------------------------------------
     # 1) 语义保真度 ρ(SNR_dB)
@@ -134,11 +172,52 @@ class SemanticModel:
         return np.clip(self.fidelity(snr_db) * np.power(k, gam), 0.0, 1.0)
 
     # ------------------------------------------------------------------
+    # 1c) 共享语义基座 / 知识库更新（对应 docs/文献考证-语义分流耦合.md §2）
+    #
+    #    语义层被拆成"公共流承载的共享基座 S + 私有流承载的专属增量 I_k"：
+    #        ρ_k = ρ_p(γ_p,k, κ_k) · [ω + (1−ω)·ρ_c(γ_c)] · ρ_kb(r₀)
+    #      · ρ_p : 私有增量自身的保真度（上面 effective_fidelity，逐用户）；
+    #      · ρ_c : 共享基座的组播保真度，γ_c = min_k γ_c,k 由最弱成员决定
+    #              （Yang 2023 式 (5) c₀ = min_k c_k；CoSC 的共享上下文 F₀）；
+    #      · ρ_kb: 知识库版本对齐的折扣，r₀ 不足则"基座对不上号"；
+    #      · ω   : S 完全缺席时"只凭增量还能还原多少"的语义底子。
+    #    ⇒ 多址方式因此**直接**作用在保真度上：公共流被削弱时全体用户的
+    #      ρ_k 一起掉；OMA 没有公共流（g=0 或公共流不可用），只剩 ρ_p。
+    # ------------------------------------------------------------------
+    def shared_units(self, num_units: float, shared_ratio: float | None = None) -> float:
+        """共享基座占 N 个原始语义单元里的几个（G = round(g_s·N)）。"""
+        g = self.p.shared_ratio if shared_ratio is None else float(shared_ratio)
+        g = float(np.clip(g, 0.0, 1.0))
+        return float(np.round(g * float(num_units)))
+
+    def kb_fidelity(self, r0_bps_hz: float) -> float:
+        """ρ_kb(r₀) = 1 − exp(−r₀/r₀_ref)：知识库更新速率不足时的对齐折扣。"""
+        r0 = max(float(r0_bps_hz), 0.0)
+        ref = max(self.p.kb_rate_ref, 1e-9)
+        return float(1.0 - np.exp(-r0 / ref))
+
+    def conditional_fidelity(self, fid_private: np.ndarray, fid_common: float,
+                             kb_base: float = 1.0,
+                             base_floor: float | None = None) -> np.ndarray:
+        """条件解码保真度 ρ_k = ρ_p·[ω+(1−ω)ρ_c]·ρ_kb。
+
+        形状由 base_floor 控制（ω→0 时退回"只跟自身 SNR 有关"的旧模型，
+        这正是消融 g=0 / ω=0 时能复现旧结论的原因）。
+        """
+        om = self.p.base_floor if base_floor is None else float(np.clip(base_floor, 0.0, 1.0))
+        rc = float(np.clip(fid_common, 0.0, 1.0))
+        ctx = om + (1.0 - om) * rc
+        return np.clip(np.asarray(fid_private, dtype=float) * ctx * float(kb_base), 0.0, 1.0)
+
+    # ------------------------------------------------------------------
     # 2) 压缩后数据包大小（bit）：L(κ) = N · β_bit · κ
     # ------------------------------------------------------------------
-    def payload_bits(self, kappa: np.ndarray) -> np.ndarray:
+    def payload_bits(self, kappa: np.ndarray, n_units: float | np.ndarray | None = None) -> np.ndarray:
         k = np.clip(np.asarray(kappa, dtype=float), self.p.kappa_min, self.p.kappa_max)
-        return self.num_units * self.bits_per_unit * k
+        # n_units 允许逐用户数组：时延按"每个用户本拍实际送达的 owed_k 个单元"
+        # 折算（见 env._block），此时包长是向量而不是标量。
+        n = self.num_units if n_units is None else np.asarray(n_units, dtype=float)
+        return n * self.bits_per_unit * k
 
     # ------------------------------------------------------------------
     # 3) 压缩计算功耗（Zhao 2025 的"计算-通信功率挤占"）
@@ -166,8 +245,9 @@ class SemanticModel:
     # 5) 传输时延（s）：T_tx = L(κ) / (B · R)
     #    R 为“已含带宽分配 w”的每 Hz 谱效，故 B·R 就是用户实际可用的 bit/s。
     # ------------------------------------------------------------------
-    def transmission_delay_s(self, kappa: np.ndarray, rate_bps_hz: np.ndarray) -> np.ndarray:
-        L = self.payload_bits(kappa)
+    def transmission_delay_s(self, kappa: np.ndarray, rate_bps_hz: np.ndarray,
+                             n_units: float | np.ndarray | None = None) -> np.ndarray:
+        L = self.payload_bits(kappa, n_units)
         r = np.maximum(np.asarray(rate_bps_hz, dtype=float), 1e-6) * self.bw_hz
         return L / r
 
@@ -187,13 +267,15 @@ class SemanticModel:
     #     其中 R·b 已经是地面速率（含带宽份额），可用时长要扣掉卸载计算耗时 T_enc。
     # ------------------------------------------------------------------
     def delivered_units(self, kappa: np.ndarray, rate_bps_hz: np.ndarray,
-                        enc_delay_s: np.ndarray | None = None) -> np.ndarray:
+                        enc_delay_s: np.ndarray | None = None,
+                        n_units: float | None = None) -> np.ndarray:
         k = np.clip(np.asarray(kappa, dtype=float), self.p.kappa_min, self.p.kappa_max)
+        n = self.num_units if n_units is None else float(n_units)
         enc = self.encoding_delay_s(k) if enc_delay_s is None else np.asarray(enc_delay_s, dtype=float)
         usable = np.maximum(self.slot_s - enc, 0.0)
         bits = np.maximum(np.asarray(rate_bps_hz, dtype=float), 0.0) * self.bw_hz * usable
         units = bits / (self.bits_per_unit * k)
-        return np.minimum(units, self.num_units)
+        return np.minimum(units, n)
 
     # ------------------------------------------------------------------
     # 5c) 实际传输码率（bps/Hz）：L(κ) 在一个时隙内传完所需的谱效
@@ -206,12 +288,15 @@ class SemanticModel:
     # ------------------------------------------------------------------
     # 6) 有限块长下的解码成功概率（URLLC）
     #    高斯近似：ε ≈ Q( (C − R_req)·sqrt(n / V) )，C=log2(1+γ)，V=1−1/(1+γ)²
-    #    n 取“该用户分到的带宽份额 × 整个时隙”的符号数（Hz·s = 符号数）。
+    #    n 为该码字真实占用的符号数（Hz·s）。blk_len 可为标量（公共码字铺满
+    #    全带宽）或逐用户数组（私有块 B·w_k·T，K=8 时才 ~1.2k 符号）。
+    #    ★ 历史坑：旧实现把 n 强行 float()，只接受标量，故私有流一直用默认
+    #      的 blk_symbols=196，与"用户独占 w_k·B"的假设自相矛盾。
     # ------------------------------------------------------------------
     def decode_success_prob(self, sinr_linear: np.ndarray, rate_bps_hz: np.ndarray,
-                            blk_len: float | None = None,
+                            blk_len: float | np.ndarray | None = None,
                             w: np.ndarray | None = None) -> np.ndarray:
-        n = float(self.blk_symbols) if blk_len is None else float(blk_len)
+        n = float(self.blk_symbols) if blk_len is None else np.asarray(blk_len, dtype=float)
         if w is not None:
             n = self.bw_hz * np.clip(np.asarray(w, dtype=float), 1e-6, 1.0) * self.slot_s
         g = np.maximum(np.asarray(sinr_linear, dtype=float), 1e-9)
@@ -223,35 +308,43 @@ class SemanticModel:
         return 1.0 - np.clip(eps, 1e-12, 1.0)
 
     # ------------------------------------------------------------------
-    # 7) 语义频谱效率 S-SE（单位：原始语义单元 / s / Hz）
+    # 7) 语义频谱效率 S-SE（单位：原始语义单元 / s）
     #
-    #        S_k = (owed_k / N_ref) · fid_k / (b_k · T_slot)
-    #        owed_k = min(N, R_k·b_k·B·(T_slot−T_enc)/(β_bit·κ_k))
+    #    ★ 论文口径（StepInfo.s_se_net，见 env.evaluate）：
+    #        S-SE_net = Σ_k [prv_k + com_k]·fid · 1[user_ok]  /  (Σ_k w_k · T_slot)
+    #      · 分子：达标用户实际送达的**原始**语义单元，按条件解码保真度 ρ_k 加权；
+    #      · 分母：Σ w_k = 1 份时隙（公共流功率域叠加、不额外占频谱，见 rsma.py 契约）。
+    #      单位是「语义单元 / s」，量纲上除以 B 后才是 /Hz；本工程为作图可读，
+    #      统一不除带宽（分子分母同时差一个常数，比较结论不变）。
     #
-    #    · owed_k : 资源在数学上“能搬动”的原始语义单元数（含压缩收益 1/κ）
-    #    · N_ref  : 归一化参考业务量（semantic_units_ref，默认 12 个/slot），
-    #               使“刚好搬满 N_ref、fid=1、独占全带宽”时 S-SE = N_ref/T_slot = 2400；
-    #               **不除 B** 是我们自己的口径（详见论文“指标说明”）：
-    #               除以 B 后数值落到 1e-4 量级，图上分不清方法优劣。
-    #    · b_k    : 该用户私有占用的时频块份额 b_p,k = w_k（私有块 = 带宽份额；公共流功率域叠加、不占额外频谱）
-    #               （适用口径：全网时频恒为 1·T_slot，见 env.evaluate 的时频结构说明）
-    #    · fid_k  : 有效保真度 ρ(SNR)·κ^γ（压缩代价）
+    #    本函数只保留**用户级**版本（StepInfo.s_se，用于画逐用户曲线 / MBA 兼容）：
+    #        S_k = delivered_k · fid_k / (w_k · T_slot)
+    #
+    #    ★ 历史遗留：早期版本在分子上再乘 1/N_ref（semantic_units_ref=12），
+    #      那会让"搬满 N 个"的贡献被放大 N/N_ref ≈ 4 倍，N 越大越失真，
+    #      且与 NOMA/OMA 之间只是同比例缩放、不影响排序，却让"饱和度"失去物理含义。
+    #      env.evaluate 已改为直算，不再调用本函数；n_ref 只供 zz_probe_n.py 做旧口径对照。
     #
     #    ★ 关键性质（答辩要讲）：
     #      ① 分母 ∝ w_k ⇒ 用户越“省带宽”，S-SE 越高，资源分配才有意义；
-    #      ② 同一用户改 κ：R 基本不变，owed ∝ 1/κ 而上限 N 截断，
-    #         分子最大约 N·κ^γ，γ=1 时为常量 ⇒ 饱和后 κ 在 [κ*，1] 内
-    #         对 S-SE 无差别，只差在计算功耗与时延上（这正是 Zhao 2025
+    #      ② 同一用户改 κ：R 基本不变，owed ∝ 1/κ 而上限 N 截断 ⇒
+    #         饱和后 κ 对 S-SE 无差别，只差在计算功耗与时延上（Zhao 2025
     #         的结论：压缩比的意义由资源/时延约束决定）；
-    #      ③ 每用户自成一个 S-SE，整网指标取均值 ⇒ 多用户下略有“重复计算
-    #         种子”的效应，用 owed 截断到 N 来抑制。
+    #      ③ 整网指标用 Σ 而非 Σ(w_k·S_k)，避免弱用户小带宽分母把均值拉爆。
     # ------------------------------------------------------------------
     def semantic_efficiency(self, delivered_units: np.ndarray, b_used: np.ndarray,
                             kappa: np.ndarray | None = None,
-                            fidelity: np.ndarray | None = None) -> np.ndarray:
-        """b_used 为该用户实际占用的时频块份额 b_p,k = w_k（见上方口径说明）。"""
+                            fidelity: np.ndarray | None = None,
+                            n_ref: float | None = None) -> np.ndarray:
+        """b_used 为该用户实际占用的时频块份额 b_p,k = w_k（见上方口径说明）。
+
+        ★ 已废弃于主链路（env.evaluate 直算），默认 n_ref 归一被关掉：
+          传入 n_ref 时才乘 1/n_ref，仅供 zz_probe_n.py 复现旧口径。
+        """
         w = np.clip(np.asarray(b_used, dtype=float), 1e-6, 1.0)
-        eff = np.asarray(delivered_units, dtype=float) / max(self.n_ref, 1e-6)
+        eff = np.asarray(delivered_units, dtype=float)
+        if n_ref is not None:
+            eff = eff / max(float(n_ref), 1e-6)
         if fidelity is not None:
             eff = eff * np.clip(np.asarray(fidelity, dtype=float), 0.0, 1.0)
         return np.maximum(eff, 0.0) / (w * self.slot_s)

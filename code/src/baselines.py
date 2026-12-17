@@ -57,20 +57,30 @@ class RandomPolicy(BasePolicy):
 
 
 class EvenPolicy(BasePolicy):
-    """均匀分配：rho 取中间、κ 取中间、功率与带宽均分（softmax 输入全 0）。"""
+    """均匀分配：rho 取中间、κ 取中间、功率与带宽均分，共享比例取中值。"""
 
     name = "Even"
 
-    def __init__(self, rho_mid: float = 0.15, kappa_mid: float = 1.0):
+    def __init__(self, rho_mid: float = 0.15, kappa_mid: float = 1.0,
+                 g_mid: float | None = None):
         # 反解 sigmoid 得到原始动作
         self.rho_raw = _inv_sigmoid(rho_mid)
         self.kappa_mid = float(np.clip(kappa_mid, 0.251, 0.999))
         self.kappa_raw = _inv_kappa(self.kappa_mid, 0.25, 1.0)
+        self.g_mid = g_mid
 
     def act(self, obs, env, deterministic=True):
         K = env.K
+        g_raw = _inv_share(self._g(env), env)
+        # 中间 2K 维（β 与 w 的 softmax logits）全 0 ⇒ β=w=1/K 均匀
         return np.concatenate([[self.rho_raw], np.full(K, self.kappa_raw),
-                               np.zeros(2 * K)])
+                               np.zeros(2 * K), np.full(K, g_raw)])
+
+    def _g(self, env) -> float:
+        """默认取动作窗口中点（= shared_ratio 的 YAML 默认值）。"""
+        if self.g_mid is None:
+            return 0.5 * (env.g_min + env.g_max)
+        return float(np.clip(self.g_mid, env.g_min, env.g_max))
 
 
 class TiltedEvenPolicy(BasePolicy):
@@ -93,19 +103,23 @@ class TiltedEvenPolicy(BasePolicy):
     name = "Tilted-Even"
 
     def __init__(self, rho_mid: float = 0.50, kappa_mid: float = 1.0,
-                 tilt: float = 1.0):
+                 tilt: float = 1.0, g_mid: float | None = None):
         self.rho_raw = _inv_sigmoid(rho_mid)
         self.kappa_mid = float(np.clip(kappa_mid, 0.251, 0.999))
         self.kappa_raw = _inv_kappa(self.kappa_mid, 0.25, 1.0)
         self.tilt = float(tilt)
+        self.g_mid = g_mid
 
     def act(self, obs, env, deterministic=True):
         K = env.K
         snr0 = np.maximum(env.channel.snr_linear(1.0), 1e-12)
         # softmax(-tilt·ln γ0) = γ0^(-tilt) 归一化：tilt=1 即 w ∝ 1/γ0
         tilt_logits = -self.tilt * np.log(snr0)
+        g = 0.5 * (env.g_min + env.g_max) if self.g_mid is None \
+            else float(np.clip(self.g_mid, env.g_min, env.g_max))
+        g_raw = _inv_share(g, env)
         return np.concatenate([[self.rho_raw], np.full(K, self.kappa_raw),
-                               np.zeros(K), tilt_logits])
+                               np.zeros(K), tilt_logits, np.full(K, g_raw)])
 
 
 class SNRGreedyPolicy(BasePolicy):
@@ -213,9 +227,19 @@ class SNRGreedyPolicy(BasePolicy):
         logits_w = np.log(np.maximum(w, 1e-9))
         logits_b = np.log(np.maximum(beta, 1e-9))
         rho = float(np.clip(best_rho, 0.05, 0.90))
-        return np.concatenate([[float(_inv_sigmoid(rho))],
+        # 4) 共享比例：g_s 影响的是"公共流搬几个基座单元"，与 ρ/β/w 的
+        #    瞬时有界动作不同，这里在窗口内做一维格点搜索，直接问环境
+        #    "哪个 g 让本状态回报最高"（公共流越弱，最优 g 越小）。
+        head = np.concatenate([[float(_inv_sigmoid(rho))],
                                _inv_kappa(kappa, env.kappa_min, env.kappa_max),
                                logits_b, logits_w])
+        best_g, best_r = env.g_min, -1e18
+        for g in np.linspace(env.g_min, env.g_max, 7):
+            cand = np.concatenate([head, np.full(K, _inv_share(g, env))])
+            r_val = env.evaluate(cand).reward
+            if r_val > best_r:
+                best_g, best_r = float(g), float(r_val)
+        return np.concatenate([head, np.full(K, _inv_share(best_g, env))])
 
 
 class ModelBasedPolicy(BasePolicy):
@@ -248,11 +272,19 @@ class ModelBasedPolicy(BasePolicy):
         for k0, r0 in ((1.0, 0.1), (0.7, 0.2), (0.5, 0.3)):
             seed_acts.append(np.concatenate([[float(_inv_sigmoid(r0))],
                                              np.full(env.K, _inv_kappa(k0, env.kappa_min, env.kappa_max)),
-                                             np.zeros(2 * env.K)]))
+                                             np.zeros(2 * env.K),
+                                             np.full(env.K, _inv_share(0.5 * (env.g_min + env.g_max), env))]))
         # "注水带宽 + 不压缩"的起点：让 RSMA 的公共流起作用
         seed_acts.append(np.concatenate([[float(_inv_sigmoid(0.35))],
                                          np.full(env.K, _inv_kappa(1.0 - 1e-6, env.kappa_min, env.kappa_max)),
-                                         np.zeros(2 * env.K)]))
+                                         np.zeros(2 * env.K),
+                                         np.full(env.K, _inv_share(0.5 * (env.g_min + env.g_max), env))]))
+        # 两个极端 g 的起点：不分流（≈OMA）与高共享（看公共流扛不扛得住）
+        for g0 in (env.g_min, env.g_max):
+            seed_acts.append(np.concatenate([[float(_inv_sigmoid(0.35))],
+                                             np.full(env.K, _inv_kappa(1.0 - 1e-6, env.kappa_min, env.kappa_max)),
+                                             np.zeros(2 * env.K),
+                                             np.full(env.K, _inv_share(g0, env))]))
         centers = seed_acts + [np.mean(seed_acts, axis=0)]
         # 先在种子里挑最好的做起点，避免均值点本身不可行
         best_idx = int(np.argmax([env.evaluate(c).reward for c in centers]))
@@ -288,3 +320,12 @@ def _inv_kappa(kappa, lo: float = 0.25, hi: float = 1.0):
     k = np.clip(np.asarray(kappa, dtype=float), lo + 1e-6, hi - 1e-6)
     s = (k - lo) / (hi - lo)
     return np.log(s / (1.0 - s))
+
+
+def _inv_share(g: float, env) -> float:
+    """g_s 候选在 decode_action 里是 g_min + (g_max−g_min)·sigmoid(a)，
+    反解出命中目标 g 的原始动作（策略输出逐用户候选，env 再取 min）。"""
+    lo, hi = float(env.g_min), float(env.g_max)
+    v = float(np.clip(g, lo + 1e-6, hi - 1e-6))
+    s = (v - lo) / max(hi - lo, 1e-9)
+    return float(np.log(s / (1.0 - s)))

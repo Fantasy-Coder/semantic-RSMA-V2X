@@ -21,8 +21,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
+import _bootstrap  # noqa: F401  (把 code/ 放进 sys.path 并切工作目录)
 from src import RSMAV2XEnv, TiltedEvenPolicy, EvenPolicy, load_config
 
 K = 8

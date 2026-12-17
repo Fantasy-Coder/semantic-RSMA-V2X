@@ -6,7 +6,8 @@
     1) 动作空间：DRL 输出"与用户数 K 无关的固定长度向量"更好部署，
        但 K 会变（3/5/8/12），所以本文件里用 K=12 的上界，多余维度在
        环境里被忽略；这样同一套 weights 可跑不同 K。
-    2) 但默认任务里 K 固定，因此 PPO 直接用 act_dim = 1+3K。
+    2) 但默认任务里 K 固定，因此 PPO 直接用 act_dim = 1+4K
+       （ρ | κ | β | w | g̃，动作布局见 env.ACT_LAYOUT）。
     3) 动作经过 tanh，天然在 [-1,1]，再由 env.decode_action 映射到物理量，
        外层再套 _repair 层（数值卫生 + 越界截断），对应开题报告里
        "动作校验/修正模块"。
@@ -184,7 +185,7 @@ class PPOAgent:
                 s2 = torch.clamp(ratio, 1 - self.pc.clip_ratio, 1 + self.pc.clip_ratio) * a
                 pi_loss = -torch.min(s1, s2).mean()
                 v_loss = F.mse_loss(self.net.value(obs[b]), ret[b])
-                # 逐维熵取均值：让熵系数与动作维数（1+3K）解耦，
+                # 逐维熵取均值：让熵系数与动作维数（1+4K）解耦，
                 # 否则 25 维求和的熵会把 0.01 的系数实际放大成 0.25。
                 entropy = dist.entropy().mean()
                 loss = pi_loss + 0.5 * v_loss - self.pc.entropy_coef * entropy

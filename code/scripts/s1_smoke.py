@@ -95,8 +95,8 @@ def t2(cfg) -> None:
     pol = EvenPolicy()
     for K in (3, 5, 8):
         obs = env.reset(K, speed_kmh=50)
-        check(f"T2 obs 维度 = 3K+3 (K={K})", obs.shape == (3 * K + 3,))
-        check(f"T2 act_dim = 1+3K (K={K})", env.act_dim == 1 + 3 * K)
+        check(f"T2 obs 维度 = 3K+4 (K={K})", obs.shape == (3 * K + 4,))
+        check(f"T2 act_dim = 1+4K (K={K})", env.act_dim == 1 + 4 * K)
         for method in RSMAV2XEnv.ALL_METHODS:
             ok_all = True
             for _ in range(3):
