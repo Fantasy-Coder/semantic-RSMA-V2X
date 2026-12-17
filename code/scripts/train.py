@@ -63,6 +63,16 @@ def parse_args() -> argparse.Namespace:
                         help="每 1000 步打印 ρ 维 Q 对照（角落诊断）")
     parser.add_argument("--actor", default=None, choices=["plain", "struct"],
                         help="actor 结构（覆盖 rl.actor）：plain=TanhActor, struct=分块电流头")
+    parser.add_argument("--bc-data", default=None,
+                        help="SCA 离线标签 npz（覆盖 rl.ddpg_bc_data），做 actor 监督预训练")
+    parser.add_argument("--bc-steps", type=int, default=None,
+                        help="BC 预训练步数（覆盖 rl.ddpg_bc_steps，缺省 800）")
+    parser.add_argument("--fixed-kappa", type=float, default=None,
+                        help="分解实验：κ 均值固定为该值（不动 κ 维，只学 ρ/β/w）")
+    parser.add_argument("--g-override-frac", type=float, default=None,
+                        help="分解实验：前该比例的训练步数把 g 固定为 --g-override 值")
+    parser.add_argument("--g-override", type=float, default=0.4,
+                        help="配合 --g-override-frac 使用的 g 值")
     return parser.parse_args()
 
 
@@ -76,6 +86,15 @@ def main() -> int:
         cfg["rl"]["diag"] = True
     if args.actor:
         cfg["rl"]["actor"] = args.actor
+    if args.bc_data:
+        cfg["rl"]["ddpg_bc_data"] = args.bc_data
+    if args.bc_steps is not None:
+        cfg["rl"]["ddpg_bc_steps"] = int(args.bc_steps)
+    if args.fixed_kappa is not None:
+        cfg["rl"]["fixed_kappa"] = float(args.fixed_kappa)
+    if args.g_override_frac is not None:
+        cfg["rl"]["g_override_frac"] = float(args.g_override_frac)
+        cfg["rl"]["g_override"] = float(args.g_override)
     algo = (args.algo or cfg["rl"]["algo"]).lower()
     tag = args.tag or f"{algo}_K{args.K}_s{args.seed}"
 

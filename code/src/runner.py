@@ -25,6 +25,44 @@ from .env import RSMAV2XEnv
 
 
 # ----------------------------------------------------------------------
+# 分解实验的动作覆盖（rl.fixed_kappa / rl.g_override_frac）
+# ----------------------------------------------------------------------
+def _apply_overrides(env: RSMAV2XEnv, a: np.ndarray, rl: Dict,
+                     frac: float = 1.0) -> np.ndarray:
+    """按配置把动作的 κ 均值维 / 共享比例维钉到指定值，其余维原样保留。
+
+    为什么需要：实验记录 §6.7.6 的诊断显示 DDPG 学不出"好常数"，但不知道
+    是 17 维**都**学不会，还是某一维（ρ 或 κ 或 g）把整体拖住。把一维钉住、
+    只让其余维学，能把问题定位到具体维度，而不改算法本体。
+
+    · `fixed_kappa`：ρ（第 0 维）与 κ 均值（第 1 维）是 raw logit，
+      raw = logit((v − min) / (max − min))，与 EvenPolicy 的反解一致；
+    · `g_override_frac`：训练前 `frac` 比例的步数把 g 那一位（下标 1+3K）
+      钉到 `g_override`（课程式地先跑通、再放开）。**训练与评测必须同口径**，
+      所以评测时按 `frac=1.0`（课程已结束）不加覆盖，只保留 fixed_kappa。
+    """
+    a = np.array(a, dtype=np.float64, copy=True)
+    k = rl.get("fixed_kappa", None)
+    if k is not None:
+        a[0] = np.clip(a[0], -3.0, 3.0)
+        a[1] = _inv_kappa(float(k), env.kappa_min, env.kappa_max)
+    g = rl.get("g_override", None)
+    gf = rl.get("g_override_frac", None)
+    if g is not None and gf is not None and frac < float(gf):
+        p = (float(g) - env.g_min) / max(env.g_max - env.g_min, 1e-9)
+        p = float(np.clip(p, 1e-4, 1 - 1e-4))
+        a[1 + 3 * env.K] = float(np.log(p / (1 - p)))
+    return a
+
+
+def _inv_kappa(k: float, kmin: float, kmax: float) -> float:
+    """κ 物理值 → raw logit（与 env.decode_action 的映射互逆）。"""
+    r = float(np.clip(k, kmin + 1e-4, kmax - 1e-4))
+    p = (r - kmin) / max(kmax - kmin, 1e-9)
+    return float(np.log(p / (1 - p)))
+
+
+# ----------------------------------------------------------------------
 # 训练：PPO（on-policy，按 rollout 更新）
 # ----------------------------------------------------------------------
 def train_ppo(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: float | None,
@@ -138,6 +176,24 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
     #   反复重映射，Q 的回归目标跟着漂 —— 表现为 q_loss 长期不降。
     #   存归一化值后，每条样本的输入是它**被采样时**的表示，与 actor 一致。
     obs = env.reset(num_users, speed_kmh)
+    # ★ actor 监督预训练（2026-12-18，rl.ddpg_bc_data 指定 npz）：
+    #   用 SCA-BCD 的逐时隙解作标签，纯监督拟合 π(s)→a*，不经过 critic。
+    #   与 update() 里的 ddpg_bc_alpha 正则不同：那条在 DDPG 目标里与 −Q
+    #   同时下梯度、互相拉扯（实测无效）；这条是"换一个起点后照旧跑原版
+    #   DDPG"。评测口径、交互过程、critic 更新全部不变。
+    #   ★ 必须在第一次 _norm_obs 之前做：它会用标签统计量覆盖 _on/_ov。
+    bc_path = str(rl.get("ddpg_bc_data", "") or "")
+    if bc_path:
+        try:
+            z = np.load(bc_path)
+            st = int(rl.get("ddpg_bc_steps", 800))
+            res = agent.pretrain_actor(np.asarray(z["obs"]), np.asarray(z["act"]),
+                                       steps=st,
+                                       lr=float(rl.get("ddpg_bc_lr", agent.lr_a)))
+            print(f"  [DDPG] BC 预训练 n={len(z['obs'])} steps={st} "
+                  f"mse={res['bc/mse']:.4f}（{bc_path}）", flush=True)
+        except Exception as exc:      # noqa: BLE001
+            print(f"  [DDPG] BC 预训练失败（{exc}），退回随机初始化", flush=True)
     obs_n = agent._norm_obs(obs)
     ep_ret, ep_len = 0.0, 0
     t0 = time.time()
@@ -146,6 +202,11 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
         if hasattr(agent, "set_progress"):
             agent.set_progress(step)
         a, _, _ = agent.select(obs)
+        # ★ 分解实验（2026-12-18）：把动作的某一维按外部指定值覆盖，
+        #   用于回答"到底是哪一维学不会"。训练与评测**同口径**覆盖
+        #   （evaluate_policy 也读这两个键），否则训练/评测错配。
+        a = _apply_overrides(env, np.asarray(a, np.float64), rl,
+                             frac=step / max(total, 1))
         obs2, r, done, info = env.step(a, env.METHOD_RSMA_SEM)
         # 角落诊断锚样本：每 500 步刷新一次 (obs, 采样动作)，供 actor 更新时对比
         if getattr(agent, "_diag", False) and step % 500 == 0:
@@ -227,6 +288,11 @@ def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
     for _ in range(steps):
         t0 = time.perf_counter()
         a = policy.act(obs, env, deterministic=True)
+        # 分解实验（rl.fixed_kappa）：与训练同口径——评测时也把 κ 均值钉住，
+        # 否则"训练时不学 κ、评测时让随机的 κ 维起作用"就是自欺。
+        # g 的课程覆盖在评测时不生效（课程已结束），见 _apply_overrides。
+        if cfg.get("rl", {}).get("fixed_kappa", None) is not None:
+            a = _apply_overrides(env, np.asarray(a, np.float64), cfg["rl"], frac=1.0)
         lat.append((time.perf_counter() - t0) * 1e3)       # ms
         obs, r, done, info = env.step(a, method=method)
         sem.append(float(np.mean(info.semantic_rate)))

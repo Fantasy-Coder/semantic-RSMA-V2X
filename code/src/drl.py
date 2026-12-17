@@ -371,6 +371,7 @@ class DDPGAgent:
         self.critic_t = TwinCritic(obs_dim + act_dim, h)
         self.critic_t.load_state_dict(self.critic.state_dict())
         self.opt_a = torch.optim.Adam(self.actor.parameters(), lr=float(c["lr_actor"]))
+        self.lr_a = float(c["lr_actor"])
         self.opt_c = torch.optim.Adam(self.critic.parameters(), lr=float(c["lr_critic"]))
         self.gamma = float(c["gamma"])
         self.tau = float(c.get("ddpg_tau", 0.005))
@@ -491,6 +492,44 @@ class DDPGAgent:
         """注册一个"角落诊断"小批（调用方给固定场景的动作与观测）。"""
         self._diag_o = torch.as_tensor(obs_n, dtype=torch.float32)
         self._diag_a = torch.as_tensor(act, dtype=torch.float32)
+
+    def pretrain_actor(self, obs: np.ndarray, act: np.ndarray,
+                       steps: int = 800, batch: int = 256,
+                       lr: float | None = None) -> Dict[str, float]:
+        """★ 监督预训练（2026-12-18）：用离线标签把 actor 拟合到 (s → a*)。
+
+        与 update() 里的 `ddpg_bc_alpha` 正则**不是**一回事：
+          · BC 正则是在 DDPG 目标里加一项，和 −Q 项**同时**下梯度，
+            α=0.5 时两者互相拉扯，实测无效（实验记录 §6.7.6）；
+          · 本方法是**纯监督**：只看 ‖π(s)−a*‖²，完全不看 critic。用来给定
+            一个"值得模仿"的起点（标签来自 SCA-BCD 逐时隙解，见
+            scripts/dd_sca_bc.py），之后照旧从第 0 步跑原版 DDPG 的交互与更新。
+        评测口径与算法本身都没有任何改动，因此不构成"给 DRL 开后门"。
+
+        观测归一化：先用标签自身统计量把 _on/_ov 初始化并冻结（否则前若干步
+        的递推均值会把标签里的 obs 映射得与训练时不同）。
+        """
+        x = np.asarray(obs, dtype=np.float64)
+        a = torch.as_tensor(np.asarray(act, dtype=np.float32))
+        self._on = x.mean(0)
+        self._ov = np.maximum(x.var(0), 1e-6)
+        self._oseen = 10**9                      # 冻结归一化统计量
+        o = self._norm_batch(x)
+        n = o.shape[0]
+        lr = float(self.lr_a if lr is None else lr)
+        opt = torch.optim.Adam(self.actor.parameters(), lr=lr)
+        last = 0.0
+        for i in range(int(steps)):
+            idx = torch.randint(0, n, (min(batch, n),))
+            loss = F.mse_loss(self.actor(o[idx]), a[idx])
+            opt.zero_grad(); loss.backward(); opt.step()
+            last = float(loss.detach())
+            if (i + 1) % max(steps // 4, 1) == 0:
+                print(f"    [BC] step {i + 1}/{steps} mse={last:.4f}", flush=True)
+        # target 网络与 actor 同步（否则前若干步 TD 目标来自随机初值）
+        self.actor_t.load_state_dict(self.actor.state_dict())
+        self.critic_t.load_state_dict(self.critic.state_dict())
+        return {"bc/mse": last}
 
     def save(self, path: str):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
