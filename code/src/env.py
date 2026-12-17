@@ -990,10 +990,31 @@ class RSMAV2XEnv:
         #   ③ 违约惩罚 + 功耗惩罚：软约束。
         # ------------------------------------------------------------------
         sse_cap = self.num_units * self.K / (self.slot_s * 1.0)   # 上界（fid=1、全达标）
-        sse_norm = float(s_se_net) / max(sse_cap, 1e-9)
-        reward = (0.55 * min(sse_norm, 1.0)
-                  + 0.35 * float(np.mean(user_ok))
-                  - 0.10 * violation
+        sse_norm = float(s_se_net) / max(sse_cap, 1e-9)   # 仅保留供诊断，不参与奖励
+        # ------------------------------------------------------------------
+        # 奖励（2026-12-18 复盘后重写，答辩要能讲清楚"为什么这么设计"）：
+        #   旧式 0.55·min(sse_norm,1) + 0.35·uok − 0.10·viol 有两个结构性毛病：
+        #     ① sse_norm 的归一基准不对（sse_cap 是"单元数/s"、s_se_net 是
+        #        "有效单元数/T"，两者量纲差了一整个 N），实测恒 >1 被截到 1，
+        #        ⇒ 该项常年拿满 0.55，梯度全部来自 uok，奖励退化成一维；
+        #     ② 三项权重不归一，violation 只值 0.10，与 uok 每格 0.35/8≈0.044
+        #        相比不足以约束"为了吞吐不送达"。
+        #   现改成三个都落在 [0,1] 的相对量、权重之和为 1：
+        #     sse_rel = s_se_net / reward.sse_ref  （截到 1.5，保留超标的正梯度）
+        #     ok      = mean(user_ok)
+        #     load    = 1 − violation（平均送达率）
+        #   sse_ref 的标定见 docs/实验记录 §6.6（取自 Even 网格上包络量级，
+        #   不是"最优解"），换工况时按 K 线性缩放，见 cfg 里的 sse_ref_per_user。
+        # ------------------------------------------------------------------
+        rcfg = self.cfg.get("reward", {}) or {}
+        sse_ref = float(rcfg.get("sse_ref_per_user", 8.75)) * float(self.K)
+        w_sse = float(rcfg.get("w_sse", 0.40))
+        w_ok = float(rcfg.get("w_ok", 0.40))
+        w_load = float(rcfg.get("w_load", 0.20))
+        sse_rel = min(float(s_se_net) / max(sse_ref, 1e-9), 1.5)
+        reward = (w_sse * sse_rel
+                  + w_ok * float(np.mean(user_ok))
+                  + w_load * (1.0 - violation)
                   - self.penalty_power * power_violation)
         # 达标用户人均 S-SE：不同 K 下 S-SE 总量随用户数线性增长，
         # 横向比方法时要看"每个用户平均搬了多少"，故单列一项。
