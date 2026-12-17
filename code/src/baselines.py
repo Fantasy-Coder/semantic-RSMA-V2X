@@ -1,0 +1,249 @@
+"""
+=====================================================================
+  baselines.py —— DRL 之外的对照策略（同一环境、同一奖励）
+---------------------------------------------------------------------
+  DRL 只是"求解器"。要证明 DRL 好，需要几类对照：
+
+    (1) RandomPolicy      随机分配：均匀随机输出动作。下界。
+    (2) EvenPolicy        均匀分配：功率/带宽均分、κ 取中间值。经典启发式。
+    (3) SNR-GreedyPolicy  按 SNR 做"注水式"分配：信道好的多给功率/带宽。
+                          借鉴文献 [8] 中"按信道质量做资源优先级分配"的思路。
+    (4) ModelBasedPolicy  在线无梯度优化（CMA-ES / 随机搜索）：
+                          每个时隙对同一个 env.evaluate 做上百次采样取最优。
+                          这是"模型已知"的离线迭代近似，计算代价极高，
+                          对应开题里"贪婪 + 迭代优化"的对照方案。
+
+  所有策略都输出"与 DRL 相同格式的动作向量"，因此可以原样喂给 env.step()。
+  这样多址方式（method）与决策器（policy）两个维度可以自由组合。
+=====================================================================
+"""
+from __future__ import annotations
+
+from typing import Dict
+
+import numpy as np
+
+from .env import RSMAV2XEnv
+from .rsma import rsma_sinr
+
+
+class BasePolicy:
+    name = "Base"
+
+    def reset(self) -> None:
+        pass
+
+    def act(self, obs: np.ndarray, env: RSMAV2XEnv, deterministic: bool = True) -> np.ndarray:
+        raise NotImplementedError
+
+    def train_update(self, *args, **kwargs) -> Dict[str, float]:
+        return {}
+
+    def after_step(self, info) -> None:
+        pass
+
+
+class RandomPolicy(BasePolicy):
+    """完全随机的动作。"""
+
+    name = "Random"
+
+    def __init__(self, seed: int = 0, scale: float = 1.0):
+        self.rng = np.random.default_rng(seed)
+        self.scale = scale
+
+    def act(self, obs, env, deterministic=True):
+        return self.rng.normal(0, self.scale, size=env.act_dim)
+
+
+class EvenPolicy(BasePolicy):
+    """均匀分配：rho 取中间、κ 取中间、功率与带宽均分（softmax 输入全 0）。"""
+
+    name = "Even"
+
+    def __init__(self, rho_mid: float = 0.15, kappa_mid: float = 1.0):
+        # 反解 sigmoid 得到原始动作
+        self.rho_raw = _inv_sigmoid(rho_mid)
+        self.kappa_mid = float(np.clip(kappa_mid, 0.251, 0.999))
+        self.kappa_raw = _inv_kappa(self.kappa_mid, 0.25, 1.0)
+
+    def act(self, obs, env, deterministic=True):
+        K = env.K
+        return np.concatenate([[self.rho_raw], np.full(K, self.kappa_raw),
+                               np.zeros(2 * K)])
+
+
+class SNRGreedyPolicy(BasePolicy):
+    """按单位功率 SNR 做注水式分配（物理方向正确的经典启发式）。
+
+    步骤（每一步都对应一条物理含义）：
+      1) 带宽-功率联合注水（Ouyang & Sinha 的经典结果，OMA 下的"时频-功率"注水）：
+              p_k + w_k = max(ν − 1/γ0_k, 0)
+         即"扔掉"最弱用户：总功率只分给 γ0_k > 1/ν 的强用户，弱用户
+         直接放弃。这正是 NOMA/RSMA 相对 OMA 的经典增益来源——OMA 会
+         浪费功率在注定失败的用户上，NOMA/RSMA 把弱用户塞进公共流。
+      2) 公共流比例 ρ 按"弱用户能否靠公共流吃饭"确定：
+              ρ = P_c*/P，P_c* = argmax_{P_c} min_k R_c,k
+         公共流要让最弱用户也能拿到基本速率，弱用户越多 ρ 越大。
+      3) κ：强用户不压缩（保真度最高），只有传不完的弱用户才压缩到
+              κ_k = clip(L_req / (R_k·B·T_slot), 0.25, 1)
+    """
+
+    name = "SNR-Greedy"
+
+    def act(self, obs, env, deterministic=True):
+        snr0 = np.maximum(env.channel.snr_linear(1.0), 1e-12)
+        K = env.K
+        P = env.p_max * 0.98                       # 预留一点给计算功耗
+
+        # 1) 注水：二分找水位 ν，使 Σ(p_k + w_k) = P
+        inv = 1.0 / snr0
+        lo_v, hi_v = float(np.min(inv)), float(np.max(inv) + P + 1.0)
+        nu = hi_v
+        for _ in range(60):
+            nu = 0.5 * (lo_v + hi_v)
+            if np.sum(np.maximum(nu - inv, 0.0)) > P:
+                hi_v = nu
+            else:
+                lo_v = nu
+        alloc = np.maximum(nu - inv, 0.0)
+        active = alloc > 1e-9
+        if np.sum(active) == 0:                    # 兜底：全均分
+            alloc = np.ones(K) / K * P
+            active = np.ones(K, bool)
+        # 按注水结果的相对比例拆成 (功率, 带宽)，弱用户多给带宽、强用户多给功率
+        ratio_w = np.where(active, np.sqrt(inv / np.maximum(nu - inv, 1e-9)), 0.0)
+        ratio_w = ratio_w / max(ratio_w.sum(), 1e-9)
+        # 带宽下界与 env.decode_action 一致：w_k ≥ w_floor/K，避免"极小带宽退化"
+        fl = float(getattr(env, "w_floor", 0.2)) / K
+        w = fl + (1.0 - fl * K) * ratio_w if fl * K < 1.0 else np.ones(K) / K
+        w = np.clip(w / w.sum(), 1e-6, None)
+        w = w / w.sum()
+        beta = np.where(active, alloc / np.sum(alloc), 0.0)
+        beta = np.clip(beta, 1e-6, None)
+        beta = beta / beta.sum()
+
+        # 2) 公共流比例：对几个候选 ρ 穷举，取"最小用户速率最好"的那个
+        #    各用户只看自己资源块内的公共流 SINR（子带 SINR 按 1/w 抬高，
+        #    但公共流速率取 min，因此共享公共流时最弱用户决定公共流速率）。
+        best_rho, best_score = 0.1, -1.0
+        for rho in np.linspace(0.02, 0.85, 40):
+            p_c = rho * P
+            p_p = (1.0 - rho) * P * beta
+            sinr_c, sinr_p = rsma_sinr(snr0, p_c, p_p,
+                                       sic_imperfection_db=getattr(env, "sic_db", -60.0))
+            sinr_c = sinr_c / w
+            sinr_p = sinr_p / w          # 子带上的私有流 SINR
+            r_c = np.min(np.log2(1.0 + sinr_c))        # 公共流速率由最弱用户决定
+            r_p = w * np.log2(1.0 + sinr_p)
+            score = float(np.min(r_p + r_c))
+            if score > best_score:
+                best_rho, best_score = float(rho), score
+
+        # 3) κ：按"送达量 vs 保真度"做一维格点搜索
+        #    · R(κ) ≈ w·log2(1+γ_p) 基本与 κ 无关（只有计算功耗挤占发射功率使其略降）；
+        #    · 送达的原始单元 owed(κ) ∝ 1/κ（被 N 截断），保真度 fid ∝ κ^γ；
+        #    · 因此要在 κ∈[κ_min,1] 上最大化"有效语义量 owed·fid"，
+        #      而不是盲目按 need/cap 裁剪——这正是 Zhao 2025 里压缩比的意义所在：
+        #      只有当不受约束时压缩才划算，保真度损失会抵消压缩收益。
+        p_p = (1.0 - best_rho) * P * beta
+        sinr_p = rsma_sinr(snr0, best_rho * P, p_p,
+                           sic_imperfection_db=getattr(env, "sic_db", -60.0))[1] / w
+        cap = w * np.log2(1.0 + sinr_p)                      # bps/Hz（已含 w）
+        kappa = np.empty(K)
+        grid = np.linspace(env.kappa_min, env.kappa_max, 16)
+        for i in range(K):
+            best_k, best_u = 1.0, -1.0
+            for k in grid:
+                k = float(np.clip(k, env.kappa_min, env.kappa_max))
+                enc = float(env.sem.encoding_delay_s(np.array([k]))[0])
+                usable = max(env.slot_s - enc, 0.0)
+                owed = min(env.num_units,
+                           cap[i] * env.channel.bw_hz * usable / (env.bits_per_unit * k))
+                fid = float(env.sem.fidelity(
+                    10.0 * np.log10(max(sinr_p[i], 1e-12)))) * k ** env.sem.p.kappa_fidelity_exp
+                # 未搬满时按比例惩罚；搬满后只有保真度起作用
+                util = min(owed / max(env.num_units, 1e-9), 1.0)
+                score = util * fid
+                if score > best_u:
+                    best_u, best_k = score, k
+            kappa[i] = best_k
+
+        logits_w = np.log(np.maximum(w, 1e-9))
+        logits_b = np.log(np.maximum(beta, 1e-9))
+        rho = float(np.clip(best_rho, 0.05, 0.90))
+        return np.concatenate([[float(_inv_sigmoid(rho))],
+                               _inv_kappa(kappa, env.kappa_min, env.kappa_max),
+                               logits_b, logits_w])
+
+
+class ModelBasedPolicy(BasePolicy):
+    """在线"模型已知"上界近似：CMA-ES 风格的进化策略搜索。
+
+    比纯随机搜索强得多：初代用注水/均分解做种子（domain knowledge），
+    之后每代保留 top-λ 样本，用其加权均值与协方差产生下一代
+    （(μ/μ_w, λ)-ES）。每步约 n_gen×pop 次 env.evaluate，
+    计算量约为 DRL 的 1000 倍以上，用来展示"性能上界 vs 在线推理时延"。
+    """
+
+    name = "Model-Based"
+
+    def __init__(self, pop: int = 24, n_gen: int = 12, seed: int = 0, sigma0: float = 1.2):
+        self.pop = pop
+        self.n_gen = n_gen
+        self.rng = np.random.default_rng(seed)
+        self.sigma0 = sigma0
+        self._seeds = None
+
+    def act(self, obs, env, deterministic=True):
+        D = env.act_dim
+        if self._seeds is None:
+            self._seeds = [SNRGreedyPolicy(), EvenPolicy(),
+                           EvenPolicy(rho_mid=0.3, kappa_mid=0.6),
+                           EvenPolicy(rho_mid=0.5, kappa_mid=0.4)]
+        # 起点：种子线性组合的均值 + 几个"均分带宽、均分功率"的显式起点
+        # （κ=0.5 / 0.7 / 1.0 三点，覆盖"压缩换吞吐"与"不压缩保保真度"两端）
+        seed_acts = [s.act(obs, env) for s in self._seeds]
+        for k0, r0 in ((1.0, 0.1), (0.7, 0.2), (0.5, 0.3)):
+            seed_acts.append(np.concatenate([[float(_inv_sigmoid(r0))],
+                                             np.full(env.K, _inv_kappa(k0, env.kappa_min, env.kappa_max)),
+                                             np.zeros(2 * env.K)]))
+        # "注水带宽 + 不压缩"的起点：让 RSMA 的公共流起作用
+        seed_acts.append(np.concatenate([[float(_inv_sigmoid(0.35))],
+                                         np.full(env.K, _inv_kappa(1.0 - 1e-6, env.kappa_min, env.kappa_max)),
+                                         np.zeros(2 * env.K)]))
+        centers = seed_acts + [np.mean(seed_acts, axis=0)]
+        # 先在种子里挑最好的做起点，避免均值点本身不可行
+        best_idx = int(np.argmax([env.evaluate(c).reward for c in centers]))
+        mu = centers[best_idx].copy()
+        sigma = self.sigma0
+        n_elite = max(2, self.pop // 4)
+        best, best_r = mu.copy(), env.evaluate(mu).reward
+        for _ in range(self.n_gen):
+            cands = mu + self.rng.normal(0, sigma, size=(self.pop, D))
+            # 带宽下界：软剪裁动作，把 w 的 logits 限制在合理范围（w≥w_floor/K）
+            cands = np.clip(cands, -3.0, 3.0)
+            rew = np.array([env.evaluate(c).reward for c in cands])
+            idx = np.argsort(-rew)[:n_elite]
+            if rew[idx[0]] > best_r:
+                best, best_r = cands[idx[0]].copy(), float(rew[idx[0]])
+            wts = np.exp((rew[idx] - rew[idx[0]]) * 2.0)
+            wts = wts / max(wts.sum(), 1e-9)
+            mu = wts @ cands[idx]
+            sigma = max(sigma * 0.7, 0.05)
+        if env.evaluate(mu).reward > best_r:
+            best = mu
+        return best
+
+
+def _inv_sigmoid(p: float) -> float:
+    p = min(max(p, 1e-4), 1 - 1e-4)
+    return float(np.log(p / (1 - p)))
+
+
+def _inv_kappa(kappa, lo: float = 0.25, hi: float = 1.0):
+    """κ 在 env.decode_action 里是 lo + (hi−lo)·sigmoid(a)，
+    这里反解出能精确命中目标 κ 的原始动作 a。"""
+    k = np.clip(np.asarray(kappa, dtype=float), lo + 1e-6, hi - 1e-6)
+    s = (k - lo) / (hi - lo)
+    return np.log(s / (1.0 - s))
