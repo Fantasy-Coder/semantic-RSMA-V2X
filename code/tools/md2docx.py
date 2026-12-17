@@ -3,10 +3,14 @@
 
 版式参照山西大学开题报告：A4、上下 2.54 cm、左右 3.175 cm、正文 10.5 pt 宋体、1.5 倍行距。
 支持：# 标题 / ## 二三级标题 / 段落 / **加粗** / `行内代码` / ```代码块``` /
-无序与有序列表 / 表格（首行为表头、次行为分隔、其余为数据）/ 引用块 / 分隔线。
+无序与有序列表 / 表格（首行为表头、次行为分隔、其余为数据）/ 引用块 / 分隔线 /
+插图（`![图题](相对路径)`，居中，图题 9 pt）。
 """
+import os
 import re
 import sys
+
+from PIL import Image
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -81,6 +85,43 @@ def shade(cell, hex_fill):
 def split_row(line):
     cells = line.strip().strip("|").split("|")
     return [c.strip() for c in cells]
+
+
+IMG_MAX_W = Cm(14.6)  # 版心宽度 21 - 3.175×2 = 14.65 cm，留一点余量
+IMG_MAX_H = Cm(17.0)  # 竖向留到能塞进一页（版心高 29.7 - 2.54×2 = 24.6 cm，扣掉图题与前后距）
+
+
+def add_image(doc, line):
+    """```![图题](相对路径)``` 或单独一行的 ```![图题](相对路径)``` → 居中插图 + 图题。
+
+    图片先按版心宽度等比缩放；若缩放后高度超过 IMG_MAX_H，改用高度约束。
+    路径以 md 文件所在目录为基准。
+    """
+    m = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$", line)
+    if not m:
+        return False
+    caption, rel = m.group(1).strip(), m.group(2).strip()
+    path = rel if os.path.isabs(rel) else os.path.normpath(os.path.join(os.path.dirname(SRC), rel))
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"插图不存在：{path}")
+
+    p = doc.add_paragraph()
+    body_format(p, indent_chars=0, space_before=6, space_after=2)
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    # 宽高比从像素尺寸读，避免二次打开图片
+    w_px, h_px = Image.open(path).size
+    if h_px / w_px * 14.6 > 17.0:
+        p.add_run().add_picture(path, height=IMG_MAX_H)
+    else:
+        p.add_run().add_picture(path, width=IMG_MAX_W)
+
+    if caption:
+        cp = doc.add_paragraph()
+        body_format(cp, indent_chars=0, space_before=0, space_after=8)
+        cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        # 图题按惯例用 9 pt 宋体，与表格正文同号
+        add_rich(cp, caption, size=Pt(9))
+    return True
 
 
 def build():
@@ -244,6 +285,13 @@ def build():
             p.paragraph_format.left_indent = Pt(BODY_SIZE.pt * 2)
             p.paragraph_format.first_line_indent = Pt(-BODY_SIZE.pt)
             add_rich(p, f"{m.group(1)}. {m.group(2)}")
+            i += 1
+            continue
+
+        # ---- 插图 ----
+        if stripped.startswith("!["):
+            if not add_image(doc, stripped):
+                raise ValueError(f"插图语法无法解析：{stripped}")
             i += 1
             continue
 
