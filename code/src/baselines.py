@@ -130,13 +130,19 @@ class SNRGreedyPolicy(BasePolicy):
         for rho in np.linspace(0.02, 0.85, 40):
             p_c = rho * P
             p_p = (1.0 - rho) * P * beta
-            sinr_c, sinr_p = rsma_sinr(snr0, p_c, p_p,
+            # rsma_sinr 契约（叠加式）：第 4 参 w = 带宽份额，
+            # 返回全带宽口径 (σ_c, σ_p)，块内 SINR = σ/w
+            sinr_c, sinr_p = rsma_sinr(snr0, p_c, p_p, w,
                                        sic_imperfection_db=getattr(env, "sic_db", -60.0))
-            sinr_c = sinr_c / w
-            sinr_p = sinr_p / w          # 子带上的私有流 SINR
-            r_c = np.min(np.log2(1.0 + sinr_c))        # 公共流速率由最弱用户决定
-            r_p = w * np.log2(1.0 + sinr_p)
-            score = float(np.min(r_p + r_c))
+            g_c = sinr_c / w                     # 逐用户块内公共流 SINR
+            g_p = sinr_p / w                     # 子带上的私有流 SINR
+            # 与 env 公共流账目同口径：r_c_k = w·log2(1+γ_in) + (1-w)·log2(1+p_c·γ0)
+            # （自有块 + 外块两份贡献；组播速率 r_c = min_k r_c_k）
+            r_c_k = (w * np.log2(1.0 + g_c)
+                     + (1.0 - w) * np.log2(1.0 + p_c * snr0))
+            r_c = float(np.min(r_c_k))           # 组播速率由最慢接收者决定（与 env 同口径）
+            r_p = w * np.log2(1.0 + g_p)
+            score = float(np.min(r_p) + r_c)     # 最弱用户私有谱效 + 全组公共谱效
             if score > best_score:
                 best_rho, best_score = float(rho), score
 
@@ -147,7 +153,7 @@ class SNRGreedyPolicy(BasePolicy):
         #      而不是盲目按 need/cap 裁剪——这正是 Zhao 2025 里压缩比的意义所在：
         #      只有当不受约束时压缩才划算，保真度损失会抵消压缩收益。
         p_p = (1.0 - best_rho) * P * beta
-        sinr_p = rsma_sinr(snr0, best_rho * P, p_p,
+        sinr_p = rsma_sinr(snr0, best_rho * P, p_p, w,
                            sic_imperfection_db=getattr(env, "sic_db", -60.0))[1] / w
         cap = w * np.log2(1.0 + sinr_p)                      # bps/Hz（已含 w）
         kappa = np.empty(K)

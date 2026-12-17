@@ -57,17 +57,26 @@ class MLP(nn.Module):
 
 
 class ActorCritic(nn.Module):
-    """PPO 用：高斯策略（对角协方差）+ 状态价值。"""
+    """PPO 用：高斯策略（对角协方差）+ 状态价值。
 
-    def __init__(self, obs_dim: int, act_dim: int, hidden: int = 128):
+    out_scale：策略输出的"温度"缩放。末层权重用 U(-s, s) 初始化（s=1/√fan_in）
+    时，观测标准化到 O(1) 后输出天然落在 O(1) 以内，而本任务的物理动作
+    需要 |a|≈1~3（softmax 下 logit 差达到 2 才会明显偏向某个用户），
+    过小的输出尺度会让策略长期困在"均分"这一个点上。乘上 out_scale 后，
+    初始策略覆盖动作空间的 O(1) 量级，探索才有意义。
+    """
+
+    def __init__(self, obs_dim: int, act_dim: int, hidden: int = 128,
+                 out_scale: float = 1.0, init_log_std: float = 0.0):
         super().__init__()
         self.actor = MLP(obs_dim, act_dim, hidden)
         self.critic = MLP(obs_dim, 1, hidden)
-        # 可学习对数标准差，初始 0.5（≈0.6 的探索强度）
-        self.log_std = nn.Parameter(torch.full((act_dim,), -0.7))
+        self.out_scale = float(out_scale)
+        # 可学习对数标准差；init_log_std=0 ⇒ 初始 std=1（覆盖 |a|≈1 的动作范围）
+        self.log_std = nn.Parameter(torch.full((act_dim,), float(init_log_std)))
 
     def dist(self, obs):
-        mu = self.actor(obs)
+        mu = self.actor(obs) * self.out_scale
         std = self.log_std.exp().expand_as(mu)
         return torch.distributions.Normal(mu, std)
 
@@ -77,7 +86,7 @@ class ActorCritic(nn.Module):
     @torch.no_grad()
     def act(self, obs: np.ndarray, deterministic: bool = False):
         o = torch.as_tensor(obs, dtype=torch.float32).unsqueeze(0)
-        mu = self.actor(o)
+        mu = self.actor(o) * self.out_scale
         if deterministic:
             return mu.squeeze(0).numpy(), 0.0, 0.0
         dist = torch.distributions.Normal(mu, self.log_std.exp().expand_as(mu))
@@ -102,6 +111,8 @@ class PPOConfig:
     entropy_coef: float = 0.01
     hidden: int = 128
     max_grad_norm: float = 0.5
+    out_scale: float = 1.0
+    init_log_std: float = 0.0
 
 
 class PPOAgent:
@@ -117,9 +128,13 @@ class PPOAgent:
             clip_ratio=float(c["clip_ratio"]), epochs=int(c["epochs"]),
             batch_size=int(c["batch_size"]), entropy_coef=float(c["entropy_coef"]),
             hidden=int(c["hidden"]),
+            out_scale=float(c.get("out_scale", 1.0)),
+            init_log_std=float(c.get("init_log_std", 0.0)),
         )
         torch.manual_seed(seed)
-        self.net = ActorCritic(obs_dim, act_dim, self.pc.hidden)
+        self.net = ActorCritic(obs_dim, act_dim, self.pc.hidden,
+                               out_scale=self.pc.out_scale,
+                               init_log_std=self.pc.init_log_std)
         self.opt = torch.optim.Adam([
             {"params": self.net.actor.parameters(), "lr": self.pc.lr_actor},
             {"params": [self.net.log_std], "lr": self.pc.lr_actor},
@@ -169,7 +184,9 @@ class PPOAgent:
                 s2 = torch.clamp(ratio, 1 - self.pc.clip_ratio, 1 + self.pc.clip_ratio) * a
                 pi_loss = -torch.min(s1, s2).mean()
                 v_loss = F.mse_loss(self.net.value(obs[b]), ret[b])
-                entropy = dist.entropy().sum(-1).mean()
+                # 逐维熵取均值：让熵系数与动作维数（1+3K）解耦，
+                # 否则 25 维求和的熵会把 0.01 的系数实际放大成 0.25。
+                entropy = dist.entropy().mean()
                 loss = pi_loss + 0.5 * v_loss - self.pc.entropy_coef * entropy
 
                 self.opt.zero_grad()
@@ -177,9 +194,9 @@ class PPOAgent:
                 nn.utils.clip_grad_norm_(self.net.parameters(), self.pc.max_grad_norm)
                 self.opt.step()
 
-                stats["pi_loss"] += float(pi_loss)
-                stats["v_loss"] += float(v_loss)
-                stats["entropy"] += float(entropy)
+                stats["pi_loss"] += float(pi_loss.detach())
+                stats["v_loss"] += float(v_loss.detach())
+                stats["entropy"] += float(entropy.detach())
         k = self.pc.epochs * max(1, int(np.ceil(n / self.pc.batch_size)))
         return {f"ppo/{key}": v / k for key, v in stats.items()}
 
@@ -211,6 +228,7 @@ class DDPGAgent:
         c = cfg["rl"]
         torch.manual_seed(seed)
         h = int(c["hidden"])
+        self.out_scale = float(c.get("out_scale", 1.0))
         self.actor = MLP(obs_dim, act_dim, h)
         self.actor_t = MLP(obs_dim, act_dim, h)
         self.actor_t.load_state_dict(self.actor.state_dict())
@@ -221,13 +239,16 @@ class DDPGAgent:
         self.opt_c = torch.optim.Adam(self.critic.parameters(), lr=float(c["lr_critic"]))
         self.gamma = float(c["gamma"])
         self.tau = 0.005
-        self.noise = 0.2
+        self.noise = float(c.get("ddpg_noise", 0.3))
         self.obs_dim, self.act_dim = obs_dim, act_dim
+
+    def _pi(self, x):
+        return self.actor(x) * self.out_scale
 
     @torch.no_grad()
     def select(self, obs: np.ndarray, deterministic: bool = False):
         o = torch.as_tensor(obs, dtype=torch.float32).unsqueeze(0)
-        a = self.actor(o).squeeze(0).numpy()
+        a = self._pi(o).squeeze(0).numpy()
         if not deterministic:
             a = a + np.random.normal(0, self.noise, size=a.shape)
         return a, 0.0, 0.0
@@ -276,3 +297,27 @@ def build_agent(algo: str, obs_dim: int, act_dim: int, cfg: Dict, seed: int = 0)
     if algo == "ddpg":
         return DDPGAgent(obs_dim, act_dim, cfg, seed)
     raise ValueError(f"不支持的单智能体算法：{algo}")
+
+
+# ----------------------------------------------------------------------
+# 适配器：DRL 智能体 → BasePolicy 接口
+# ----------------------------------------------------------------------
+class AgentPolicy:
+    """把 PPOAgent / DDPGAgent 包装成与 baselines 同名的接口
+    （.act / .reset / .name），使 runner.evaluate_policy 可以像评估
+    启发式基线一样评估训练好的 DRL 策略。
+
+    刻意不继承 BasePolicy：drl.py 只依赖 torch，不引入 baselines → env
+    的导入链，保持"算法层"与"环境层"解耦（鸭子类型即可）。
+    """
+
+    def __init__(self, agent, name: str = ""):
+        self.agent = agent
+        self.name = name or agent.name
+
+    def reset(self) -> None:
+        pass
+
+    def act(self, obs: np.ndarray, env, deterministic: bool = True) -> np.ndarray:
+        a, _, _ = self.agent.select(obs, deterministic=deterministic)
+        return a

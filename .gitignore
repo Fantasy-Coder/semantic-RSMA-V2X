@@ -15,7 +15,9 @@ __pycache__/
 
 # ---- 实验产物（可由脚本重新生成）----
 code/results/
-code/figures/
+# 论文用图必须入库：commit 备注里写清生成命令，改代码后重画即可回溯
+code/figs/*.png
+!code/figs/*.png
 *.pth
 *.pt
 *.ckpt

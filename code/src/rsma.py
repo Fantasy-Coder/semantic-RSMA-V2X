@@ -6,32 +6,35 @@
   方便对照开题报告里的系统模型逐条检查。
 
   ★ 统一口径（全工程一致，务必牢记）：
-     资源块 = 时间片 × 频率块。时隙等分给 K 个用户（每片 T_b = T_slot/K），
-     第 j 个时间片内整段带宽 B 被用户 j 独占；频率维度上再按 w_k 分块。
-     于是任意两个用户的资源块（时间片 OR 频带）互不重叠，用户间没有
-     "整段重叠"的自干扰：
-       · RSMA：公共流 + 自己的私有流叠加在自己的资源块内 → 块内自干扰；
-       · NOMA：用户间 SIC 叠加 → 弱用户承受强用户干扰；
-       · OMA ：各传各的 → 无干扰。
+     资源 = 时隙 T_slot × 全带宽 B，下行 FDMA：用户 k **全时段**占用
+     w_k·B 的频率块（Σw_k = 1），私有流功率 p_k 全部集中在这块上。
+       · OMA ：各传各的 → 块内无干扰；
+       · NOMA：K 个用户同块 SIC 叠加 → 弱用户承受强用户干扰；
+       · RSMA：公共流功率 p_c **均匀铺满全带宽 B**，与每个用户的
+         私有块功率域叠加（不额外占频谱），详见下方 RSMA 段。
      跨块之间只保留一个**泄漏因子** ε（加窗/滤波器不理想带来的邻块
      干扰），由配置 rsma.cross_block_leakage 控制，ε=0 即理想正交。
-     平均带宽份额 w̄_k 定义为占用资源占总时频资源的比例 = w_k/K。
 
      γ0_k = |h_k|²·G_beam / (N0B · B)   —— "发射 1 W、独占全带宽 B"的 SNR
              （N0B 为每 Hz 噪声功率，B 为系统总带宽，单位：线性）
 
-     用户 k 只占 w_k 的带宽份额，噪声功率随带宽线性缩放：
-         N_k = w_k · (N0B·B)  ⇒  SNR_k = P_k·γ0_k / w_k
+     用户 k 的私有块 w_k·B 上噪声 = w_k·N0B·B，故：
+         块内私有流 SNR = p_k·γ0_k / w_k      （见 oma_sinr 的口径说明）
 
-     · RSMA（1-layer）：公共流与所有私有流同时发给 K 个用户，在用户 k
-       的块内，公共流和 k 的私有流同频叠加；外用户私有流叠加时按 ε 泄漏，
-       再加上 SIC 后公共流的残余 β_sic·P_c：
-         γ_c,k = P_c·γ0_k / (1 + γ0_k·(P_k + ε·Σ_{j≠k} P_j))
-         γ_p,k = P_k·γ0_k / (1 + γ0_k·(ε·Σ_{j≠k} P_j + β_sic·P_c))
-       （用户先译公共流，此时自己的私有流是干扰；SIC 掉公共流后
-        译私有流，只剩泄漏 + SIC 残余。β_sic 由 rsma.sic_imperfection_db
-        决定，默认理想 SIC ⇒ γ_p,k 与 OMA 同口径。）
-       env 里再除以 w_k 得到子带上的实际 SINR。
+     · RSMA（1-layer，功率域叠加式，Clerckx 标准模型）：
+       公共流 p_c 均匀铺满 B，落到用户 k 块上的功率是 p_c·w_k，
+       与块噪声 w_k·N0B·B 相除后 w_k 消掉 ⇒ 公共流相对块噪声恒为
+       p_c·γ0_k（与 w_k 无关——这正是"叠加式"的精髓：公共流不占
+       频谱，只占功率）。用户 k 先译公共流（自己私有流是干扰），
+       SIC 擦掉后再译私有流（干扰只剩 β_sic·p_c 残余 + ε 泄漏）：
+         γ_c,k = p_c·γ0_k / (1 + (p_k/w_k)·γ0_k + ε·(γ0_k/w_k)·Σ_{j≠k} p_j)
+         γ_p,k = (p_k/w_k)·γ0_k / (1 + β_sic·p_c·γ0_k + ε·(γ0_k/w_k)·Σ_{j≠k} p_j)
+       （ε 项按"外用户私有流全功率落进自己的块"的保守口径计入；
+        β_sic 由 rsma.sic_imperfection_db 决定，默认 -60 dB 近似理想 SIC。
+        ★ 消融自洽锚点：ρ=0 且 ε=0 时 σ_p,k = p_k·γ0_k，
+          与 oma_sinr 完全一致 → rsma_sinr 关掉公共流就退化成 OMA。）
+       本函数返回**全带宽口径** σ_k = w_k·γ_k（乘回 w_k），env._to_band
+       再除 w_k 还原块内 SINR——与 oma_sinr / noma_sinr 的约定一致。
      · NOMA（下行 SIC，按 γ0 由弱到强）：各用户在**同一块**上叠加，
        弱用户此时把强用户的信号当干扰：
          γ_k = P_k·γ0_k / (1 + γ0_k·Σ_{j: γ0_j>γ0_k} P_j)
@@ -47,42 +50,54 @@ from typing import Tuple
 import numpy as np
 
 
-def rsma_sinr(snr0: np.ndarray, p_c: float, p_p: np.ndarray,
+def rsma_sinr(snr0: np.ndarray, p_c: float, p_p: np.ndarray, w: np.ndarray,
               leakage: float = 0.0,
               sic_imperfection_db: float = 0.0) -> Tuple[np.ndarray, np.ndarray]:
-    """1-layer RSMA：返回 (公共流 SINR, 私有流 SINR)，形状均为 (K,)，线性值。
+    """1-layer RSMA（功率域叠加式）：返回 (σ_c, σ_p)，形状均为 (K,)，线性值。
+
+    返回的是**全带宽口径** σ = w_k·γ（γ 为块内 SINR），env._to_band(σ, w)
+    再除 w_k 还原块内 SINR——与 oma_sinr / noma_sinr 约定一致。
 
     参数
       snr0    : (K,) 单位功率、占满带宽时的 SNR（线性），即 γ0
-      p_c     : 公共流发射功率（W）
-      p_p     : (K,) 各用户私有流发射功率（W）
-      leakage : 跨块泄漏因子 ε，外用户私有流只按 ε 倍功率进干扰（0=理想正交）
+      p_c     : 公共流发射功率（W），均匀铺满全带宽 B，不额外占频谱
+      p_p     : (K,) 各用户私有流发射功率（W），全部集中在自己的 w_k·B 块上
+      w       : (K,) 各用户带宽份额（Σw = 1）
+      leakage : 跨块泄漏因子 ε（0=理想正交）。外用户私有流按"全功率
+                落进自己的块"的保守口径计入干扰
       sic_imperfection_db : SIC 残余干扰系数 β_sic 的 dB 值。默认 0 dB ⇒
                 β_sic = 1，即"公共流完全没被擦掉"这一最保守口径；
                 若想刻画理想 SIC，传一个很小的 dB 值（如 -60 dB ⇒ β_sic≈1e-6），
-                此时 γ_p,k 退化为与 OMA 同口径。env 从
-                rsma.sic_imperfection_db 读取本参数。
+                此时私有流与 OMA 同口径。env 从 rsma.sic_imperfection_db
+                读取本参数。
 
-    译码顺序（用户 k 侧）：
-      ① 先把公共流当有用信号、自己的私有流当干扰：
-             γ_c,k = P_c·γ0_k / (1 + γ0_k·(P_k + ε·Σ_{j≠k} P_j))
-      ② SIC 掉公共流后译私有流，干扰是公共流擦除后的残余 β_sic·P_c
-          加上外用户泄漏：
-             γ_p,k = P_k·γ0_k / (1 + γ0_k·(ε·Σ_{j≠k} P_j + β_sic·P_c))
+    译码顺序（用户 k 侧，一切干扰均相对块噪声 w_k·N0B·B 归一）：
+      ① 先译公共流：公共流铺满全带宽，落在自己块上的功率是 p_c·w_k，
+         除以块噪声 w_k·N0B·B 后 w_k 消掉 ⇒ 相对块噪声恒为 p_c·γ0_k；
+         干扰 = 自己的私有流（块内功率密度 p_k/w_k）+ 外用户泄漏：
+              γ_c,k = p_c·γ0_k / (1 + (p_k/w_k)·γ0_k + ε·(γ0_k/w_k)·Σ_{j≠k} p_j)
+      ② SIC 擦掉公共流后译私有流：只剩残余 β_sic·p_c·γ0_k（残余功率
+         密度与块噪声同按 w_k 缩放，故同样与 w_k 无关）+ 外用户泄漏：
+              γ_p,k = (p_k/w_k)·γ0_k / (1 + β_sic·p_c·γ0_k + ε·(γ0_k/w_k)·Σ_{j≠k} p_j)
+      最后乘回 w_k 得全带宽口径：
+              σ_c,k = w_k·γ_c,k；  σ_p,k = w_k·γ_p,k = p_k·γ0_k/(1 + 残余 + 泄漏)
+      ★ 消融自洽锚点：p_c=0 且 ε=0 时 σ_p,k = p_k·γ0_k ≡ oma_sinr ——
+        关掉公共流，rsma_sinr 严格退化成 OMA。
     """
     g = np.asarray(snr0, dtype=float)
     p_p = np.asarray(p_p, dtype=float)
+    w = np.maximum(np.asarray(w, dtype=float), 1e-6)
     total = float(np.sum(p_p))
-    own = p_p
-    others = np.maximum(total - own, 0.0)
-    leak = float(leakage) * others * g          # 外用户私有流的泄漏
+    others = np.maximum(total - p_p, 0.0)       # Σ_{j≠k} p_j
+    leak = float(leakage) * (g / w) * others    # 外用户私有流的泄漏（保守全功率）
     beta_sic = 10.0 ** (float(sic_imperfection_db) / 10.0)
-    residual = beta_sic * float(p_c) * g        # SIC 后公共流的残余
-    # ① 公共流：自己的私有流全部当干扰
-    sinr_c = p_c * g / (own * g + leak + 1.0)
+    residual = beta_sic * float(p_c) * g        # SIC 后公共流的残余（与 w 无关）
+    # ① 公共流：自己的私有流按块内功率密度 (p_k/w_k) 计干扰
+    gamma_c = float(p_c) * g / (1.0 + (p_p / w) * g + leak)
     # ② 私有流：SIC 掉公共流后，只剩泄漏 + SIC 残余
-    sinr_p = own * g / (leak + residual + 1.0)
-    return np.maximum(sinr_c, 1e-12), np.maximum(sinr_p, 1e-12)
+    gamma_p = (p_p / w) * g / (1.0 + leak + residual)
+    # 乘回 w_k → 全带宽口径 σ，下游 _to_band(σ, w) 再除 w_k 还原块内 SINR
+    return np.maximum(w * gamma_c, 1e-12), np.maximum(w * gamma_p, 1e-12)
 
 
 def water_filling(snr0: np.ndarray, w: np.ndarray, p_tx: float,
@@ -160,18 +175,24 @@ def noma_sinr(snr0: np.ndarray, p: np.ndarray) -> np.ndarray:
     out = np.zeros(K)
     for rank, k in enumerate(order):
         stronger = order[rank + 1:]
-        inter = float(np.sum(p[stronger] * g[stronger])) if len(stronger) else 0.0
+        # 下行同源广播：强用户 j 的信号到达受害用户 k 处，经历的是
+        # k 自己的信道衰减 g[k]（单位功率 SNR），故 k 受到的干扰
+        # 功率 = Σ_j p_j · g[k]，即按 p[stronger] 求和后统一乘 g[k]。
+        inter = float(np.sum(p[stronger])) * g[k] if len(stronger) else 0.0
         out[k] = p[k] * g[k] / (inter + 1.0)
     return np.maximum(out, 1e-12)
 
 
-def oma_sinr(snr0: np.ndarray, p: np.ndarray, w: np.ndarray) -> np.ndarray:
-    """OMA（OFDMA 分带宽）：返回 P_k·γ0_k / w_k，用户之间无干扰。
+def oma_sinr(snr0: np.ndarray, p: np.ndarray) -> np.ndarray:
+    """OMA（OFDMA 分带宽）：返回 P_k·γ0_k，**全带宽口径**，用户之间无干扰。
 
-    env 里再用 R_k = w_k·log2(1 + P_kγ0_k/w_k) 得到 bps/Hz，
-    等价于 Shannon 容量 w_k·B·log2(1 + P_k|h_k|²/(N0·w_k·B))。
+    ★ 与 noma_sinr / rsma_sinr 保持同一口径（都是"占满带宽"的 SINR），
+      带宽折算 w_k 交给 env._block 里的 _to_band 统一完成：
+          σ_k(子带) = P_k·γ0_k / w_k，    R_k = w_k·log2(1 + σ_k)
+      等价于 Shannon 容量 w_k·B·log2(1 + P_k|h_k|²/(N0·w_k·B))。
+    ★ 旧版这里已经除过一次 w_k，而 _block 里又除一次 → OMA 的 SINR 被
+      放大 ~K 倍（低 SNR 线性区速率同样放大 K 倍），导致 OMA 能力被系统性高估。
     """
     g = np.asarray(snr0, dtype=float)
     p = np.asarray(p, dtype=float)
-    w = np.maximum(np.asarray(w, dtype=float), 1e-6)
-    return np.maximum(p * g / w, 1e-12)
+    return np.maximum(p * g, 1e-12)

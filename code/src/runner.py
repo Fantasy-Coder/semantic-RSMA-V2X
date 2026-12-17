@@ -149,15 +149,20 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
 # ----------------------------------------------------------------------
 def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
                     method: str, steps: int, seed: int = 0,
-                    freeze: bool = False) -> Dict[str, float]:
-    """在给定 (K, 车速, 多址方式) 下评估一个策略，返回均值指标与推理时延。"""
+                    freeze: bool = False, override: Dict | None = None) -> Dict[str, float]:
+    """在给定 (K, 车速, 多址方式) 下评估一个策略，返回均值指标与推理时延。
+
+    override：透传给 env.reset 的场景覆盖（如 {"num_units": N} 做负载扫描）。
+    """
     env = RSMAV2XEnv(cfg, seed=seed)
-    obs = env.reset(num_users, speed_kmh)
+    obs = env.reset(num_users, speed_kmh, override=override)
     if freeze:
         env.freeze(True)
     policy.reset()
 
     sem, viol, delay, succ, sse, rew, lat = [], [], [], [], [], [], []
+    uok, sseok, fidm, crate = [], [], [], []     # user_ok / s_se_ok / 保真度 / 公共流速率
+    minsat, jain, psmin, dmax = [], [], [], []   # 最差满意度 / Jain / 最差 psuc / 最大时延
     for _ in range(steps):
         t0 = time.perf_counter()
         a = policy.act(obs, env, deterministic=True)
@@ -169,19 +174,37 @@ def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
         delay.append(float(np.mean(info.delay_ms)))
         succ.append(float(np.mean(info.success_prob)))
         rew.append(r)
+        sat = np.asarray(info.satisfaction, dtype=float)
+        uok.append(float(np.mean(info.user_ok)))
+        sseok.append(float(info.s_se_ok))
+        fidm.append(float(np.mean(info.fidelity)))
+        crate.append(float(info.common_rate))
+        minsat.append(float(np.min(sat)))
+        jain.append(float(sat.sum() ** 2 / max(len(sat) * (sat ** 2).sum(), 1e-9)))
+        psmin.append(float(np.min(info.success_prob)))
+        dmax.append(float(np.max(info.delay_ms)))
         if done:
-            obs = env.reset(num_users, speed_kmh)
+            obs = env.reset(num_users, speed_kmh, override=override)
     return {
         "method": method,
         "policy": getattr(policy, "name", "?"),
         "K": num_users,
         "speed_kmh": -1.0 if speed_kmh is None else float(speed_kmh),
+        "seed": int(seed),
         "sem_rate": float(np.mean(sem)),
         "s_se": float(np.mean(sse)),
         "violation": float(np.mean(viol)),
         "delay_ms": float(np.mean(delay)),
         "success_prob": float(np.mean(succ)),
         "reward": float(np.mean(rew)),
+        "uok_rate": float(np.mean(uok)),       # 逐用户四条硬约束达标率
+        "s_se_ok": float(np.mean(sseok)),      # S-SE 达标口径（标量）
+        "fid": float(np.mean(fidm)),            # 平均语义保真度
+        "common_rate": float(np.mean(crate)),   # 平均公共流组播速率
+        "min_sat": float(np.mean(minsat)),      # 最差用户满意度
+        "jain": float(np.mean(jain)),           # Jain 公平指数
+        "psuc_min": float(np.mean(psmin)),      # 最差解码成功概率
+        "delay_max_ms": float(np.mean(dmax)),   # 最大时延（ms）
         "infer_ms": float(np.mean(lat)),
     }
 

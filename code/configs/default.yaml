@@ -20,11 +20,13 @@ scenario:
   bandwidth_mhz: 10.0     # 系统总带宽
   noise_psd_dbm_hz: -174  # 热噪声功率谱密度
   noise_figure_db: 7.0    # 接收机噪声系数
-  pathloss_alpha: 3.5     # 路损指数（城郊 V2I 混合视距/非视距粗值）
-  shadow_std_db: 4.0      # 对数正态阴影标准差 (dB)
-  n_antennas: 4           # gNB 天线数（用于 MRT 波束增益）
-  d_min_m: 30.0           # 最近车辆距离下限
-  d_max_m: 450.0          # 最远车辆距离上限（保证 SNR 在 0–30 dB 的可决策区间）
+  pathloss_alpha: 3.9     # 路损指数（3GPP 38.901 UMa-NLOS 斜率 39 dB/dec）
+  pathloss_ref_db: 107.1 # 参考距离处路损：13.54+39.08·log10(100)+20·log10(5.9)≈107.1
+  pathloss_ref_m: 100.0  # 路损参考距离 (m)
+  shadow_std_db: 6.0     # 对数正态阴影标准差 (dB)，城区 NLOS 典型值
+  n_antennas: 4          # gNB 天线数（用于 MRT 波束增益）
+  d_min_m: 75.0           # 最近车辆距离下限（SNR≈+31 dB，强用户区）
+  d_max_m: 600.0          # 最远车辆距离上限（SNR≈−1 dB，弱用户区）（保证 SNR 在 0–30 dB 的可决策区间）
 
 # ---------------------------------------------------------------------
 # 2. RSMA 物理层参数（1-layer RSMA：1 条公共流 + K 条私有流）
@@ -88,14 +90,19 @@ resource:
   min_rate_bps_hz: 0.6    # 每个用户最低语义速率约束 (语义单元/s/Hz = 1 / w_k 的等价谱效需求)
   deadline_ms: 20.0       # URLLC 业务截止时间（一个时隙）
   slot_ms: 5.0            # 一个决策时隙长度
-  target_success: 0.99     # 目标成功解码概率（URLLC 99% 可靠性要求）
+  target_success: 0.90     # 目标成功解码概率（代码实际读取下面的 stop_prob，此处保持一致）
   blk_len_symbols: 196    # 有限块长符号数（用于短包时延计算）
   # 每用户每时隙要送达的原始语义单元数：N = N0·(1 + load_gain·(K−1)/K)
-  #   K=3 → 24.67, K=5 → 29.6, K=8 → 35.25, K=12 → 40.1
-  # 取值依据：均分方案在 K≥5 时恰好"每用户只能满足 60%~95%"，
-  # 即进入资源紧张区；此时多址方式 / 压缩比 / 功率-带宽分配的差别才能真正
-  # 通过 S-SE 与达标率体现出来（K=3 属轻载，各方法都能达标，用于对照）。
-  semantic_units_per_slot: 20.0
+  #   K=3 → 46.0, K=5 → 49.2, K=8 → 51.0, K=12 → 52.0
+  # 取值依据（d6_calibrate.py 网格标定 + diag_constraints.py 四约束分解）：
+  #   · K=3 轻载：各方法全约束达标（对照组）；
+  #   · K=5/8 进入紧张区：RSMA-Sem 满额交付（sat_min=1.0），OMA-Sem
+  #     sat_min 掉到 0.57/0.67；瓶颈转移到约束④（谱效 ≥0.6 bps/Hz），
+  #     RSMA 最弱用户达标率 ≈ 2×OMA（K=8: 0.50 vs 0.25）；
+  #   · K=12 极端拥塞：RSMA uok=0.50 vs OMA 0.08，差距 ≈ 6 倍；
+  #   · κ=0.35 压缩可救 OMA 吞吐（K=8 sat_min 0.67→0.86），但计算
+  #     功耗挤占发射功率预算（p_comp=p0+p1·(1/κ−1)），DRL 有学习空间。
+  semantic_units_per_slot: 30.0
   load_gain: 0.80         # 业务量随用户数增长（V2X 拥塞场景）
   semantic_units_ref: 12.0        # S-SE 归一化参考业务量（见 semantic.py::semantic_efficiency）
   bits_per_semantic_unit: 64.0    # 每语义单元的等效比特数（如 64 bit）
@@ -116,8 +123,14 @@ rl:
   lr_critic: 1.0e-3
   epochs: 6
   batch_size: 128
-  entropy_coef: 0.01
+  entropy_coef: 0.01   # 逐维熵取均值后加权（与动作维数解耦）
   hidden: 64           # 隐层宽度（小网络，CPU 友好）
+  # 策略输出尺度：末层默认初始化输出只有 ±0.1 量级，而动作需要 ±1~2
+  # （softmax 下 logit 差 2 才明显偏向某用户）。out_scale 把初始策略
+  # 铺开到动作空间 O(1) 量级，init_log_std 定初始高斯探索噪声。
+  out_scale: 4.0
+  init_log_std: -0.35  # exp(-0.35)≈0.70
+  ddpg_noise: 0.5      # DDPG 动作噪声（与 init_log_std 同量级）
   action_space: grouped  # grouped（按流分组输出，仿真默认） / joint（整体输出）
   # 动作校验层：DRL 输出不合约束时按比例投影回可行域
   use_action_repair: true

@@ -41,7 +41,7 @@ def main():
               f"snr_dB={np.round(info.snr_db, 1)}")
         print(f"        sinr_dB={np.round(info.sinr_db, 1)}")
         print(f"        bit_rate={np.round(info.bit_rate, 2)} (bps/Hz)")
-        print(f"        delivered={np.round(info.delivered_units, 2)} / {env.num_units}")
+        print(f"        owed={np.round(info.owed_units, 2)} / {env.num_units}")
         print(f"        delay_ms={np.round(info.delay_ms, 2)} succ={np.round(info.success_prob, 4)}")
         print(f"        s_se={np.round(info.s_se, 2)} viol={info.violation:.3f} reward={info.reward:.3f}")
 
@@ -81,7 +81,7 @@ def main():
         a = np.zeros(env.act_dim)
         a[1:1 + 5] = np.log(kk / (1 - kk))       # sigmoid 反解
         info = env.evaluate(a)
-        print(f"  kappa={kk:.2f} sse={info.s_se_raw.mean():8.3f} viol={info.violation:.2f} "
+        print(f"  kappa={kk:.2f} sse={info.s_se.mean():8.3f} viol={info.violation:.2f} "
               f"delay={info.delay_ms.mean():6.2f}ms p_comp={info.comp_power.sum():.3f}W")
     print("冒烟测试完成。")
 

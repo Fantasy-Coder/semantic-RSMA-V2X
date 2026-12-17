@@ -3,9 +3,10 @@
   channel.py —— V2X 下行信道模型（大尺度路损 + 阴影 + 小尺度瑞利）
 ---------------------------------------------------------------------
   思路来源：
-    * 文献 [8] Shao/Qiongwu 2024 的 V2I/V2V 信道：阴影 std=8dB、
+    * 文献 [8] Shao/Qiongwu 2024 的 V2I/V2V 信道：阴影 std、
       "de-correlation distance" 形式的慢衰落更新；
-    * 3GPP TR 36.885 中 V2I 路损模型 L = 128.1 + 37.6*log10(d[km]) 的形式；
+    * 3GPP TR 38.901 UMa-NLOS 路损的参考距离简化形式（城区非视距，
+      车联网拥塞场景的标准假设之一）；
     * 文献 [4] Pala 2025 (RIS-FD-RSMA V2X) 对车辆位置的简化建模。
 
   本模块只做"每个用户一条等效 SISO 信道"的简化（gNB 用 MRT 预处理，
@@ -39,6 +40,8 @@ class V2XChannel:
         self.fc_ghz = float(sc["fc_ghz"])
         self.bw_hz = float(sc["bandwidth_mhz"]) * 1e6
         self.alpha = float(sc["pathloss_alpha"])
+        self.pl_ref_db = float(sc.get("pathloss_ref_db", 107.1))    # d_ref 处的路损
+        self.pl_ref_m = float(sc.get("pathloss_ref_m", 100.0))      # 参考距离
         self.shadow_std = float(sc["shadow_std_db"])
         self.n_ant = int(sc["n_antennas"])
 
@@ -51,14 +54,19 @@ class V2XChannel:
         # 占满全带宽时的噪声功率，仅用于打印/核对
         self.noise_w = self.n0_w_per_hz * self.bw_hz
 
-        # 【为什么换成 3GPP 36.885 的 V2I 路损】
-        #   旧写法 l0 + 10(α−2)log10(d) 在 450 m 处路损已超过 150 dB，
-        #   1 W（30 dBm）发射电话下 γ0 ≈ −30 dB，一个时隙根本搬不动任何
-        #   比特（bps/Hz≈0.03），所有策略都被拍到 0，无法区分优劣。
-        #   3GPP 36.885 (Annex A) 城市高速公路 V2I：
-        #       L = 128.1 + 37.6·log10(d[km]) + 阴影 dB
-        #   在 d=300 m 时约 108 dB，1 W 下 γ0 ≈ +32 dB，落在 RSMA/NOMA/OMA
-        #   真正产生差异的区间；路径损耗指数 α 与阴影 std 仍从配置读取。
+        # 【路损模型：3GPP TR 38.901 UMa-NLOS 的简化参考距离形式】
+        #   L(d) = L_ref + 10·α·log10(d / d_ref)         （d 单位：m）
+        #   · L_ref = 107.1 dB 取自 38.901 UMa-NLOS 在 fc=5.9 GHz、d_ref=100 m
+        #     处的值：13.54 + 39.08·log10(100) + 20·log10(5.9) ≈ 107.1 dB
+        #   · α=3.9 为 NLOS 路损指数（38.901 该模型斜率 3.9/dec）。
+        #   【为什么不用 TR 36.885 V2I 的 128.1+37.6·log10(d_km)】
+        #     该式在 d≤450 m 时路损仅 73~115 dB，1 W 发射 + 4 天线 MRT 下
+        #     SNR 高达 18~44 dB，所有用户都逼近香农容量 → 功率/带宽/压缩全
+        #     部过剩，任何策略都"满分"，多址方式的差异被淹没。
+        #     换 NLOS 模型并把撒点范围拉到 75~600 m 后：
+        #     d=75 m → SNR≈+31 dB，d=600 m → SNR≈−1 dB，中位≈+6 dB，
+        #     动态范围约 35 dB，弱用户落在"必须靠语义压缩救灾"的区间，
+        #     强用户落在"不压保真"的区间——这正是题目需要的资源瓶颈。
         self.pos: np.ndarray | None = None      # (K,2) 车辆位置
         self.vel: np.ndarray | None = None      # (K,2) 车辆速度矢量 m/s
         self.shadow_db: np.ndarray | None = None
@@ -122,17 +130,16 @@ class V2XChannel:
     # 信道增益
     # ------------------------------------------------------------------
     def pathloss_db(self) -> np.ndarray:
-        """路损 (dB)：3GPP TR 36.885 V2I 城市高速公路模型。
+        """路损 (dB)：3GPP TR 38.901 UMa-NLOS 的参考距离形式。
 
-            L(d) = 128.1 + 37.6·log10(d_km)        （d 单位：km）
+            L(d) = L_ref + 10·α·log10(d / d_ref)
 
-        等价于 10α·log10(d[m]) 形式，α≈3.76，比自由空间多约 2 dB/dec，
-        反映车联网典型的准视距/非视距混合环境。
+        · L_ref = 107.1 dB（fc=5.9 GHz、d_ref=100 m 处的 UMa-NLOS 值）
+        · α = 3.9（NLOS 路损指数，38.901 UMa-NLOS 每 decade 约 39 dB）
+        · 近端 clamp 到 10 m，避免 log 爆炸（实际撒点下限 d_min=75 m）。
         """
-        d = np.linalg.norm(self.pos, axis=1) + 1e-3
-        d_km = np.maximum(d, 1.0) / 1000.0
-        # α 与 37.6 的偏差作为一阶修正，让配置里的 pathloss_alpha 仍起作用
-        return 128.1 + 37.6 * np.log10(d_km) + 10.0 * (self.alpha - 3.76) * np.log10(np.maximum(d, 1.0) / 300.0)
+        d = np.maximum(np.linalg.norm(self.pos, axis=1), 10.0)
+        return self.pl_ref_db + 10.0 * self.alpha * np.log10(d / self.pl_ref_m)
 
     def snr_linear(self, tx_power_w: float | np.ndarray) -> np.ndarray:
         """给定发射功率（W），返回每个用户在"独占全部带宽"下的接收 SNR（线性）。

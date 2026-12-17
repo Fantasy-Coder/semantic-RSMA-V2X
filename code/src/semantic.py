@@ -233,7 +233,7 @@ class SemanticModel:
     #               使“刚好搬满 N_ref、fid=1、独占全带宽”时 S-SE = N_ref/T_slot = 2400；
     #               **不除 B** 是我们自己的口径（详见论文“指标说明”）：
     #               除以 B 后数值落到 1e-4 量级，图上分不清方法优劣。
-    #    · b_k    : 该用户**私有**占用的时频块份额 b_p,k = w_k·(K−1)/K
+    #    · b_k    : 该用户私有占用的时频块份额 b_p,k = w_k（私有块 = 带宽份额；公共流功率域叠加、不占额外频谱）
     #               （适用口径：全网时频恒为 1·T_slot，见 env.evaluate 的时频结构说明）
     #    · fid_k  : 有效保真度 ρ(SNR)·κ^γ（压缩代价）
     #
@@ -249,7 +249,7 @@ class SemanticModel:
     def semantic_efficiency(self, delivered_units: np.ndarray, b_used: np.ndarray,
                             kappa: np.ndarray | None = None,
                             fidelity: np.ndarray | None = None) -> np.ndarray:
-        """b_used 为该用户实际占用的时频块份额（见上方口径说明，不是 w_k）。"""
+        """b_used 为该用户实际占用的时频块份额 b_p,k = w_k（见上方口径说明）。"""
         w = np.clip(np.asarray(b_used, dtype=float), 1e-6, 1.0)
         eff = np.asarray(delivered_units, dtype=float) / max(self.n_ref, 1e-6)
         if fidelity is not None:
