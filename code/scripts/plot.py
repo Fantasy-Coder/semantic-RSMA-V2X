@@ -308,12 +308,68 @@ def plot_sweep(csv_path: str, out: str, xkey: str = "K",
     print(f"[plot] 扫描图 → {out}")
 
 
+def plot_strategy(csv_path: str, out: str) -> None:
+    """策略对比图：dd_sweep 产物（策略 × K × 车速，单一多址方式）。
+
+    布局：行 = 指标（reward / uok / S-SE / min_sat），列 = 车速。
+    每格是横轴 K、折线为策略。用来回答"手调常数在换场景后是否要重调"。
+    """
+    rows = read_csv(csv_path)
+    pols = sorted({r["policy"] for r in rows})
+    Ks = sorted({int(float(r["K"])) for r in rows})
+    speeds = sorted({float(r["speed_kmh"]) for r in rows})
+    metrics = [("reward", "归一化奖励"), ("uok_rate", "最弱用户达标率 uok"),
+               ("s_se", "S-SE"), ("min_sat", "最差满意度 min_sat")]
+    colors = dict(zip(pols, ["#4C72B0", "#DD8452", "#55A868", "#8172B3", "#C44E52"]))
+    marks = dict(zip(pols, ["o", "s", "^", "D", "v"]))
+    fig, axes = plt.subplots(len(metrics), len(speeds),
+                             figsize=(3.1 * len(speeds), 2.5 * len(metrics)),
+                             sharex=True, sharey="row", squeeze=False)
+    for i, (mkey, mname) in enumerate(metrics):
+        for j, v in enumerate(speeds):
+            ax = axes[i][j]
+            for pol in pols:
+                xs, mu, sd = [], [], []
+                for K in Ks:
+                    hit = [r for r in rows if r["policy"] == pol
+                           and int(float(r["K"])) == K and float(r["speed_kmh"]) == v]
+                    if not hit:
+                        continue
+                    xs.append(K); mu.append(_f(hit[0], f"{mkey}_mean")); sd.append(_f(hit[0], f"{mkey}_std"))
+                if not xs:
+                    continue
+                mu = np.asarray(mu); sd = np.nan_to_num(np.asarray(sd), nan=0.0)
+                ax.plot(xs, mu, color=colors[pol], marker=marks[pol], ms=4, lw=1.7, label=pol)
+                ax.fill_between(xs, mu - sd, mu + sd, color=colors[pol], alpha=0.12, lw=0)
+            if i == 0:
+                ax.set_title(f"车速 {v:.0f} km/h", fontsize=10)
+            if j == 0:
+                ax.set_ylabel(mname, fontsize=9)
+            if i == len(metrics) - 1:
+                ax.set_xlabel("用户数 K")
+            ax.set_xticks(Ks)
+            if mkey in ("uok_rate", "min_sat"):
+                ax.set_ylim(-0.02, 1.02)
+            ax.grid(alpha=0.25, lw=0.5)
+    handles = [plt.Line2D([], [], color=colors[p], marker=marks[p], ms=4, lw=1.7, label=p)
+               for p in pols]
+    fig.legend(handles=handles, loc="lower center", ncol=len(pols), frameon=False,
+               bbox_to_anchor=(0.5, -0.03))
+    fig.suptitle("RSMA-Sem 下 PPO 与手调启发式的泛化对比（多 seed 均值±标准差）", y=1.0)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight")
+    plt.close(fig)
+    print(f"[plot] 策略对比图 → {out}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="论文图表绘制")
     parser.add_argument("--curve", default=None, help="train_curve.csv 路径")
     parser.add_argument("--eval", default=None, help="eval.csv 路径")
     parser.add_argument("--d6", default=None, help="d6_calibration.csv 路径")
     parser.add_argument("--sweep", default=None, help="eval_summary.csv 路径（扫描图）")
+    parser.add_argument("--strategy", default=None,
+                        help="dd_sweep 的 sweep_summary.csv 路径（策略对比图）")
     parser.add_argument("--xkey", default="K", choices=["K", "speed_kmh"],
                         help="扫描图横轴")
     parser.add_argument("--out", required=True, help="输出 PNG 路径（相对 code/）")
@@ -331,8 +387,10 @@ def main() -> int:
         plot_d6(args.d6, out); done = True
     if args.sweep:
         plot_sweep(args.sweep, out, xkey=args.xkey); done = True
+    if args.strategy:
+        plot_strategy(args.strategy, out); done = True
     if not done:
-        raise SystemExit("至少指定 --curve / --eval / --d6 / --sweep 之一")
+        raise SystemExit("至少指定 --curve / --eval / --d6 / --sweep / --strategy 之一")
     return 0
 
 
