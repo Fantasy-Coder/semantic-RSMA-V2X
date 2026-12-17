@@ -129,6 +129,9 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
             agent.set_progress(step)
         a, _, _ = agent.select(obs)
         obs2, r, done, info = env.step(a, env.METHOD_RSMA_SEM)
+        # 角落诊断锚样本：每 500 步刷新一次 (obs, 采样动作)，供 actor 更新时对比
+        if getattr(agent, "_diag", False) and step % 500 == 0:
+            agent.set_diag_batch(obs_n, a)
         # select() 内部已推进过一次统计量，这里拿到与之对齐的下一观测表示
         obs2_n = agent._norm_obs(obs2)
         buf_o.append(obs_n); buf_a.append(a); buf_r.append(r)
@@ -167,9 +170,13 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
             #   实测 dd_td3b_s0 的 400 个 episode 无一为 0，纯属打印假象。
             _recent = buf_r[-100:]
             _r_show = float(np.mean(_recent)) if _recent else float("nan")
+            _ds = ""
+            if getattr(agent, "diag_stat", None):
+                d = agent.diag_stat
+                _ds = "  " + " ".join(f"{k}={v:+.3f}" for k, v in d.items())
             print(f"  [DDPG] step={step:6d}  ep_ret={_r_show:7.3f}  "
                   f"noise={getattr(agent, 'noise', float('nan')):.2f}  "
-                  f"{time.time() - t0:5.1f}s", flush=True)
+                  f"{time.time() - t0:5.1f}s{_ds}", flush=True)
     hist["train_seconds"] = time.time() - t0
     hist["actual_steps"] = step
     return hist

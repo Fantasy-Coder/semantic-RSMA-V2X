@@ -338,6 +338,14 @@ class DDPGAgent:
         self._ov = np.ones(obs_dim, dtype=np.float64)
         self._oseen = 0
         self.obs_dim, self.act_dim = obs_dim, act_dim
+        # BC 正则系数（Fujimoto 2018 DDPG-BC）；0 即关闭
+        self.bc_alpha = float(c.get("ddpg_bc_alpha", 0.0))
+        # 角落诊断：把固定场景的一小批 (obs, act) 注册进来，定期打印
+        self._diag = bool(c.get("diag", False))
+        self._diag_o = None
+        self._diag_a = None
+        self.diag_stat: Dict[str, float] = {}
+        self._a_dev = None
 
     # ---------------- 观测归一化 ----------------
     def _norm_obs(self, obs: np.ndarray) -> np.ndarray:
@@ -370,6 +378,7 @@ class DDPGAgent:
             a = a + self.rng.normal(0, self.noise, size=a.shape)
             # 与训练分布保持一致：噪声后的动作也截断回 actor 的输出范围
             a = np.clip(a, -self.out_scale, self.out_scale)
+        self._a_dev = a.astype(np.float32)    # 供 BC 正则读取"实际采样的动作"
         return a, 0.0, 0.0
 
     def update(self, batch: Dict[str, np.ndarray]) -> Dict[str, float]:
@@ -396,11 +405,35 @@ class DDPGAgent:
             pi_a = self.actor(o)
             q1p, _ = self.critic(o, pi_a)
             a_loss = -q1p.mean()
+            # ---- 行为克隆正则（DDPG-BC，Fujimoto 2018 "Addressing Function
+            #   Approximation Error in Actor-Critic" 的做法）：π 的目标里加一项
+            #   ‖π(s) − a_data‖²，把 actor 钉在"经验池里真有样本"的动作附近。
+            #   作用是把 Q 的乐观外推（out-of-distribution 动作被高估）压住，
+            #   而不是把策略引向某个预设解。系数 bc_alpha 缺省 0.5。
+            if self.bc_alpha > 0:
+                a_loss = a_loss + self.bc_alpha * F.mse_loss(pi_a, a)
             self.opt_a.zero_grad(); a_loss.backward(); self.opt_a.step()
+            # 角落诊断（rl.diag 打开时）：ρ 维到底停在哪个极值、停在那个点上
+            # 的 Q 是否真的高于均分点。只看第 0 维（ρ），起步用。
+            if self._diag and self._diag_o is not None:
+                with torch.no_grad():
+                    pi0 = self.actor(self._diag_o)
+                    o_c = pi0.clone(); o_c[:, 0] = 0.0    # ρ 取 raw=0（ρ=0.575）
+                    with torch.no_grad():
+                        self.diag_stat = dict(
+                            rho_raw=float(pi0[:, 0].mean()),
+                            q_pol=float(self.critic(self._diag_o, pi0)[0].mean()),
+                            q_center=float(self.critic(self._diag_o, o_c)[0].mean()),
+                            q_data=float(self.critic(self._diag_o, self._diag_a)[0].mean()))
             for t, s in ((self.actor_t, self.actor), (self.critic_t, self.critic)):
                 for pt, ps in zip(t.parameters(), s.parameters()):
                     pt.data.mul_(1 - self.tau).add_(self.tau * ps.data)
         return {"ddpg/q_loss": float(c_loss.detach()), "ddpg/pi_loss": float(a_loss.detach())}
+
+    def set_diag_batch(self, obs_n: np.ndarray, act: np.ndarray) -> None:
+        """注册一个"角落诊断"小批（调用方给固定场景的动作与观测）。"""
+        self._diag_o = torch.as_tensor(obs_n, dtype=torch.float32)
+        self._diag_a = torch.as_tensor(act, dtype=torch.float32)
 
     def save(self, path: str):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)

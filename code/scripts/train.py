@@ -56,12 +56,22 @@ def parse_args() -> argparse.Namespace:
                         help="训后快评步数")
     parser.add_argument("--no-eval", action="store_true",
                         help="跳过训后快评（只训练存档）")
+    # ---- A/B 覆盖（只影响本次运行，不改 configs/default.yaml）----
+    parser.add_argument("--bc-alpha", type=float, default=None,
+                        help="DDPG-BC 正则系数（覆盖 rl.ddpg_bc_alpha）")
+    parser.add_argument("--diag", action="store_true",
+                        help="每 1000 步打印 ρ 维 Q 对照（角落诊断）")
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
     cfg = build_cfg_from_args(args)
+    # ---- A/B 覆盖（命令行优先，不落盘到 configs/）----
+    if args.bc_alpha is not None:
+        cfg["rl"]["ddpg_bc_alpha"] = float(args.bc_alpha)
+    if args.diag:
+        cfg["rl"]["diag"] = True
     algo = (args.algo or cfg["rl"]["algo"]).lower()
     tag = args.tag or f"{algo}_K{args.K}_s{args.seed}"
 

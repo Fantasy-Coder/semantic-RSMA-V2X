@@ -160,7 +160,7 @@ rl:
   # 而 κ 偏差、β/w 的 logits 在均分点本应接近 0（±0.5 已能形成明显倾斜）。
   # 整向量共用一个 out_scale 时，实测 dd_v3_s0 的 kap 偏差 std=1.70、β/w logits
   # std≈1.6，等于每拍都在极化分配、部分用户 κ 顶到边界。故分别缩放。
-  scale_rho: 0.6
+  scale_rho: 0.35
   scale_kappa_mu: 0.5
   scale_kappa_dev: 0.3
   scale_beta: 0.5
@@ -171,6 +171,11 @@ rl:
   ddpg_noise_end: 0.08 # 训练末尾的噪声下限（线性退火，避免后半程 TD 目标抖动）
   ddpg_noise_decay_steps: 6000
   ddpg_utd: 2          # DDPG 每步更新次数（一次交互、多次梯度更新）
+  # ★ DDPG-BC 正则（Fujimoto 2018）：actor 损失里加 bc_alpha·‖π(s)−a_data‖²，
+  #   把策略钉在经验池真样本附近、压住 Q 对 OOD 动作的乐观外推。
+  #   2026-12-19 起 dd_v7_s0 开关它为 0.5，作 A/B。
+  ddpg_bc_alpha: 0.0
+  diag: false          # true ⇒ 每 1000 步打印 ρ 维的 Q 对照（角落诊断）
   action_space: grouped  # grouped（按流分组输出，仿真默认） / joint（整体输出）
   # 动作校验层：DRL 输出不合约束时按比例投影回可行域
   use_action_repair: true

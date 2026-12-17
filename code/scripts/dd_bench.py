@@ -35,7 +35,9 @@ CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def parse_args():
     ap = get_parser("RSMA-V2X：DRL 与启发式基线多 seed 对标")
-    ap.add_argument("--ckpt", default="", help="agent.pt 路径（空则只评基线）")
+    ap.add_argument("--ckpt", action="append", default=[],
+                    help="agent.pt 路径，可重复给多个（空则只评基线）；"
+                         "名字取父目录名，可用 '路径::显示名' 另起")
     ap.add_argument("--algo", default="ddpg", choices=["ppo", "ddpg"])
     ap.add_argument("--K", type=int, default=8)
     ap.add_argument("--speed", type=float, default=50.0)
@@ -59,17 +61,34 @@ def main() -> int:
     if args.ckpt:
         env0 = RSMAV2XEnv(cfg, seed=0)
         obs0 = env0.reset(args.K, args.speed)
-        ag = build_agent(args.algo, obs0.size, env0.act_dim, cfg, seed=0)
-        ag.load(args.ckpt)
-        pols.append(AgentPolicy(ag, name=os.path.basename(os.path.dirname(args.ckpt))))
+        for spec in args.ckpt:
+            path, _, alias = spec.partition("::")
+            ag = build_agent(args.algo, obs0.size, env0.act_dim, cfg, seed=0)
+            ag.load(path)
+            name = alias or os.path.basename(os.path.dirname(path))
+            pols.append(AgentPolicy(ag, name=name))
 
+    # EvenPolicy 的 g_mid 与 TiltedEvenPolicy 的带宽倾斜在 decode_action 里
+    # 会被 env 状态覆盖：必须把"我要测试的 g"透传给 env.reset，否则每条
+    # 参照线都在跑默认 g，只是策略自报的名字不同。
+    # 逐 seed 取最优 g 给出参照线 "Even@best-g"，作为 kappa/rho 固定的 Even
+    # 族里"知道该选多大公共流"的上界——基线不是被我方压低的哑基线。
     rows = []
     for i in range(args.seeds):
         seed = 2000 + i
+        seed_rows = []
         for pol in pols:
-            rows.append(evaluate_policy(pol, cfg, args.K, args.speed,
-                                        "RSMA-Sem", steps=args.steps,
-                                        seed=seed, freeze=True))
+            ov = None
+            if isinstance(pol, EvenPolicy):
+                ov = {"fixed_share": float(pol.g_mid)}
+            seed_rows.append(evaluate_policy(pol, cfg, args.K, args.speed,
+                                             "RSMA-Sem", steps=args.steps,
+                                             seed=seed, freeze=True, override=ov))
+        best = max(seed_rows, key=lambda r: r["reward"])
+        best = dict(best)
+        best["policy"] = "Even@best-g"
+        rows.extend(seed_rows)
+        rows.append(best)
 
     agg = collections.defaultdict(list)
     for r in rows:
