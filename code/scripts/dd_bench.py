@@ -1,0 +1,95 @@
+"""
+  dd_bench.py —— DRL vs 启发式基线的多 seed 评测（论文口径）
+---------------------------------------------------------------------
+用法（在 code/ 目录下执行）：
+    python scripts/dd_bench.py --ckpt checkpoints/xxx/agent.pt --K 8
+    python scripts/dd_bench.py --K 8                     # 只跑基线（看参照线）
+
+评测协议与环境主实验一致：
+  · freeze=True（reset 时按 seed 预生成整段信道轨迹，所有策略走同一条）；
+  · 每个 seed 一个独立信道（seed = 2000 + i），结果按 seed 求均值；
+  · DRL 以 deterministic=True 出动作（推理时不开探索噪声）。
+
+为什么必须多 seed：单 seed 60 步的方差足以翻转"谁更好"的结论
+（实验记录 §3.4），故本脚本默认 3 seed × 60 步，与 §1/§2 对齐。
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from src import (RSMAV2XEnv, EvenPolicy, RandomPolicy, SNRGreedyPolicy,
+                 TiltedEvenPolicy, build_agent, build_cfg_from_args, get_parser,
+                 results_dir)
+from src.drl import AgentPolicy
+from src.runner import evaluate_policy, write_rows_csv
+
+CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def parse_args():
+    ap = get_parser("RSMA-V2X：DRL 与启发式基线多 seed 对标")
+    ap.add_argument("--ckpt", default="", help="agent.pt 路径（空则只评基线）")
+    ap.add_argument("--algo", default="ddpg", choices=["ppo", "ddpg"])
+    ap.add_argument("--K", type=int, default=8)
+    ap.add_argument("--speed", type=float, default=50.0)
+    ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--steps", type=int, default=60)
+    ap.add_argument("--g-grid", default="0.0,0.1,0.2,0.25,0.3,0.4,0.5",
+                    help="EvenPolicy 的共享比例网格（每点一条参照线）")
+    ap.add_argument("--tag", default="", help="结果目录名")
+    return ap.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    cfg = build_cfg_from_args(args)
+
+    pols = [EvenPolicy(rho_mid=0.4, kappa_mid=0.6, g_mid=float(g))
+            for g in args.g_grid.split(",")]
+    pols.append(TiltedEvenPolicy(rho_mid=0.5, g_mid=0.3))
+    pols.append(SNRGreedyPolicy())
+    pols.append(RandomPolicy(seed=0))
+    if args.ckpt:
+        env0 = RSMAV2XEnv(cfg, seed=0)
+        obs0 = env0.reset(args.K, args.speed)
+        ag = build_agent(args.algo, obs0.size, env0.act_dim, cfg, seed=0)
+        ag.load(args.ckpt)
+        pols.append(AgentPolicy(ag, name=os.path.basename(os.path.dirname(args.ckpt))))
+
+    rows = []
+    for i in range(args.seeds):
+        seed = 2000 + i
+        for pol in pols:
+            rows.append(evaluate_policy(pol, cfg, args.K, args.speed,
+                                        "RSMA-Sem", steps=args.steps,
+                                        seed=seed, freeze=True))
+
+    agg = collections.defaultdict(list)
+    for r in rows:
+        agg[r["policy"]].append(r)
+    print(f"\n=== K={args.K} speed={args.speed} seeds={args.seeds} steps={args.steps} ===")
+    print("（S-SE 一列用 s_se_net：分母恒 1 份 T、不乘 user_ok，见 env.py L912；"
+          "旧 s_se 随带宽倾斜虚高，只作内部诊断）")
+    print(f"{'policy':22s} {'reward':>7s} {'uok':>6s} {'s_se_net':>9s} "
+          f"{'min_sat':>7s} {'jain':>5s} {'fid':>5s} {'infer_ms':>8s}")
+    for nm, rs in agg.items():
+        m = lambda k: float(np.mean([x[k] for x in rs]))
+        print(f"{nm:22s} {m('reward'):7.4f} {m('uok_rate'):6.3f} {m('s_se_net'):9.1f} "
+              f"{m('min_sat'):7.3f} {m('jain'):5.3f} {m('fid'):5.3f} {m('infer_ms'):8.3f}")
+
+    tag = args.tag or f"bench_{args.algo}_K{args.K}"
+    out = results_dir(cfg, tag)
+    write_rows_csv(os.path.join(out, "bench.csv"), rows)
+    print(f"\n[bench] 明细 → {out}\\bench.csv")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

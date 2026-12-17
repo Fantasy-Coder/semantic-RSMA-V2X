@@ -42,6 +42,7 @@ def train_ppo(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: floa
     rollout: Dict[str, List] = {"obs": [], "act": [], "logp": [], "rew": [], "done": [], "val": []}
     n_update = 0
     last_loss: Dict[str, float] = {}
+    rollout_recent: List[float] = []   # 最近一次 rollout 的逐步奖励，仅用于日志
 
     while step < total:
         # ---- 采样一段 rollout ----
@@ -75,13 +76,18 @@ def train_ppo(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: floa
         _, _, v_last = agent.select(obs, deterministic=True)
         rollout["val"].append(v_last)
         rollout = {k: np.asarray(v) for k, v in rollout.items()}
+        rollout_recent = rollout["rew"].tolist()
         last_loss = agent.update(rollout)
         n_update += 1
         hist["ppo_loss"].append(last_loss.get("ppo/pi_loss", float("nan")))
 
         elapsed = time.time() - t0
         if n_update % log_every == 0 or step >= total:
-            print(f"  [PPO] step={step:6d}  ep_ret={ep_ret / max(ep_len, 1):7.3f}  "
+            # 与 DDPG 同理：ep_ret/ep_len 跨 rollout 边界时可能落在 done 之后
+            # （ep_len=0 ⇒ 打出 0.000），改用最近 100 步的均值。
+            _recent = np.asarray(rollout_recent, dtype=float)
+            _r_show = float(_recent[-100:].mean()) if _recent.size else float("nan")
+            print(f"  [PPO] step={step:6d}  ep_ret={_r_show:7.3f}  "
                   f"pi_loss={last_loss.get('ppo/pi_loss', float('nan')):+.4f}  "
                   f"entropy={last_loss.get('ppo/entropy', float('nan')):.3f}  "
                   f"{elapsed:5.1f}s", flush=True)
@@ -100,25 +106,40 @@ def train_ppo(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: floa
 def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: float | None,
                max_seconds: float) -> Dict[str, List]:
     rl = cfg["rl"]
-    total = int(min(int(rl["total_steps"]), 8000))    # DDPG 较慢，默认减半
+    total = int(min(int(rl["total_steps"]), 16000))   # DDPG 较慢，上限减半
     warmup = 1000
     batch = 128
+    # 每步更新次数：DDPG 的样本效率来自"一次环境交互、多次梯度更新"。
+    # 退火前（warmup 前）不更新；之后每步 utd 次。缺省 2 是 CPU 上
+    # 与 PPO 同量级耗时、又明显快于 utd=1 的折中（configs 可覆盖）。
+    utd = int(rl.get("ddpg_utd", 2))
     hist: Dict[str, List] = {"step": [], "ep_ret": [], "sem_rate": [], "violation": [], "loss": []}
     buf_o, buf_a, buf_r, buf_o2, buf_d = [], [], [], [], []
+    # ★ 经验池存"归一化后的观测"：DDPG 的观测标准化统计量随时间漂移，
+    #   若存原始 obs、更新时再统一归一化，早先的样本会被后来的统计量
+    #   反复重映射，Q 的回归目标跟着漂 —— 表现为 q_loss 长期不降。
+    #   存归一化值后，每条样本的输入是它**被采样时**的表示，与 actor 一致。
     obs = env.reset(num_users, speed_kmh)
+    obs_n = agent._norm_obs(obs)
     ep_ret, ep_len = 0.0, 0
     t0 = time.time()
     step = 0
     while step < total and time.time() - t0 < max_seconds:
+        if hasattr(agent, "set_progress"):
+            agent.set_progress(step)
         a, _, _ = agent.select(obs)
         obs2, r, done, info = env.step(a, env.METHOD_RSMA_SEM)
-        buf_o.append(obs); buf_a.append(a); buf_r.append(r); buf_o2.append(obs2); buf_d.append(float(done))
+        # select() 内部已推进过一次统计量，这里拿到与之对齐的下一观测表示
+        obs2_n = agent._norm_obs(obs2)
+        buf_o.append(obs_n); buf_a.append(a); buf_r.append(r)
+        buf_o2.append(obs2_n); buf_d.append(float(done))
         if len(buf_o) > 200_000:
             for b in (buf_o, buf_a, buf_r, buf_o2, buf_d):
                 del b[0]
         ep_ret += r; ep_len += 1; step += 1
         if done:
             obs = env.reset(num_users, speed_kmh)
+            obs_n = agent._norm_obs(obs)
             hist["ep_ret"].append(ep_ret / max(ep_len, 1))
             hist["sem_rate"].append(float(np.mean(info.semantic_rate)))
             hist["violation"].append(info.violation)
@@ -126,18 +147,28 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
             ep_ret, ep_len = 0.0, 0
         else:
             obs = obs2
+            obs_n = obs2_n
         if step >= warmup and len(buf_o) >= batch:
-            idx = np.random.randint(0, len(buf_o), size=batch)
-            loss = agent.update({
-                "obs": np.asarray([buf_o[i] for i in idx]),
-                "act": np.asarray([buf_a[i] for i in idx]),
-                "rew": np.asarray([buf_r[i] for i in idx]),
-                "obs2": np.asarray([buf_o2[i] for i in idx]),
-                "done": np.asarray([buf_d[i] for i in idx]),
-            })
-            hist["loss"].append(loss.get("ddpg/q_loss", float("nan")))
+            for _ in range(max(utd, 1)):
+                idx = np.random.randint(0, len(buf_o), size=batch)
+                loss = agent.update({
+                    "obs": np.asarray([buf_o[i] for i in idx]),
+                    "act": np.asarray([buf_a[i] for i in idx]),
+                    "rew": np.asarray([buf_r[i] for i in idx]),
+                    "obs2": np.asarray([buf_o2[i] for i in idx]),
+                    "done": np.asarray([buf_d[i] for i in idx]),
+                })
+                hist["loss"].append(loss.get("ddpg/q_loss", float("nan")))
         if step % 1000 == 0:
-            print(f"  [DDPG] step={step:6d}  ep_ret={ep_ret / max(ep_len, 1):7.3f}  "
+            # ★ 打印用"最近 100 步的均值"，不用 ep_ret/ep_len：
+            #   千步整数点若恰好落在 episode 边界（episode=30 步、1000 是 30
+            #   的非整数倍，但 3000/6000/9000/12000 都是 30 的倍数）上，
+            #   ep_len 已被 done 分支清零 ⇒ 打出 0.000，看起来像训练崩了。
+            #   实测 dd_td3b_s0 的 400 个 episode 无一为 0，纯属打印假象。
+            _recent = buf_r[-100:]
+            _r_show = float(np.mean(_recent)) if _recent else float("nan")
+            print(f"  [DDPG] step={step:6d}  ep_ret={_r_show:7.3f}  "
+                  f"noise={getattr(agent, 'noise', float('nan')):.2f}  "
                   f"{time.time() - t0:5.1f}s", flush=True)
     hist["train_seconds"] = time.time() - t0
     hist["actual_steps"] = step
@@ -155,6 +186,10 @@ def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
     override：透传给 env.reset 的场景覆盖（如 {"num_units": N} 做负载扫描）。
     """
     env = RSMAV2XEnv(cfg, seed=seed)
+    # ★ reset 必须在 policy.reset() 之前：env.reset 会按本次 K 重算 num_units /
+    #   共享基座 G，而 env.act_dim、g_min/g_max 也要 reset 之后才就绪。
+    #   ModelBasedPolicy 在 act 里缓存种子动作，若先 reset 策略，第一次 act 拿到
+    #   的仍是上一个 K 的维度（dd_bench 里 K=8 ckpt 首次调用就撞维度 27 vs 20）。
     obs = env.reset(num_users, speed_kmh, override=override)
     if freeze:
         env.freeze(True)
@@ -163,6 +198,7 @@ def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
     sem, viol, delay, succ, sse, rew, lat = [], [], [], [], [], [], []
     uok, sseok, fidm, crate = [], [], [], []     # user_ok / s_se_ok / 保真度 / 公共流速率
     minsat, jain, psmin, dmax = [], [], [], []   # 最差满意度 / Jain / 最差 psuc / 最大时延
+    ssenet = []                                  # 论文口径 S-SE（分母恒 1 份 T，见 env.py L912）
     for _ in range(steps):
         t0 = time.perf_counter()
         a = policy.act(obs, env, deterministic=True)
@@ -170,6 +206,7 @@ def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
         obs, r, done, info = env.step(a, method=method)
         sem.append(float(np.mean(info.semantic_rate)))
         sse.append(float(np.mean(info.s_se)))
+        ssenet.append(float(info.s_se_net))
         viol.append(info.violation)
         delay.append(float(np.mean(info.delay_ms)))
         succ.append(float(np.mean(info.success_prob)))
@@ -193,6 +230,8 @@ def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
         "seed": int(seed),
         "sem_rate": float(np.mean(sem)),
         "s_se": float(np.mean(sse)),
+        # 论文口径 S-SE：分母恒为 1 份 T、不乘 user_ok（见 env.py L912–919 注释）
+        "s_se_net": float(np.mean(ssenet)),
         "violation": float(np.mean(viol)),
         "delay_ms": float(np.mean(delay)),
         "success_prob": float(np.mean(succ)),

@@ -6,8 +6,8 @@
     1) 动作空间：DRL 输出"与用户数 K 无关的固定长度向量"更好部署，
        但 K 会变（3/5/8/12），所以本文件里用 K=12 的上界，多余维度在
        环境里被忽略；这样同一套 weights 可跑不同 K。
-    2) 但默认任务里 K 固定，因此 PPO 直接用 act_dim = 1+4K
-       （ρ | κ | β | w | g̃，动作布局见 env.ACT_LAYOUT）。
+    2) 但默认任务里 K 固定，因此 PPO 直接用 act_dim = 3+3K
+       （ρ | κ均值 | κ逐用户偏差 | β | w | g_s，动作布局见 env.ACT_LAYOUT）。
     3) 动作经过 tanh，天然在 [-1,1]，再由 env.decode_action 映射到物理量，
        外层再套 _repair 层（数值卫生 + 越界截断），对应开题报告里
        "动作校验/修正模块"。
@@ -55,6 +55,73 @@ class MLP(nn.Module):
 
     def forward(self, x):
         return self.net(x)
+
+
+class TanhActor(nn.Module):
+    """DDPG / TD3 用的确定性 actor：输出 tanh 到 [-1,1]，再乘 out_scale。
+
+    为什么必须加 tanh：环境的 decode_action 把动作当"logit / 原始量"用，
+    sigmoid 反解 ρ、softmax 反解 β/w 都需要动作有界且不能把 logit 推到
+    ±10 以上（否则 softmax 退化成硬 one-hot，梯度消失）。裸线性输出在
+    DDPG 里会随 Q 值无界增长，正是 dd_test 里 ep_ret 上下翻的直接原因。
+
+    per-dim 缩放（per_dim_scale）：动作向量各维的"合理量程"差别很大——
+    ρ 与 g_s 是单个 sigmoid，±1.4 就覆盖全区间；κ 均值+偏差、β/w 的 logits
+    在均分点附近只需 ±1 以内。整向量共用一个 out_scale 时，κ 偏差维被放大
+    到 ±2 会直接把部分用户的 κ 顶到上下界（实测 dd_v3_s0：kap 偏差 std=1.70，
+    β/w logits std 也到 1.6，等于每拍都在"极化分配"）。这里给每维一个缩放，
+    默认 1.0，由 DDPGAgent 按 env.ACT_LAYOUT 注入。
+    """
+
+    def __init__(self, in_dim: int, out_dim: int, hidden: int, out_scale: float,
+                 per_dim_scale: np.ndarray | None = None):
+        super().__init__()
+        self.body = MLP(in_dim, out_dim, hidden)
+        self.out_scale = float(out_scale)
+        s = np.ones(out_dim, dtype=np.float32) if per_dim_scale is None \
+            else np.asarray(per_dim_scale, dtype=np.float32).reshape(-1)
+        if s.size != out_dim:
+            raise ValueError(f"per_dim_scale 长度 {s.size} ≠ out_dim {out_dim}")
+        # register_buffer 让缩放随 state_dict 一起存取
+        self.register_buffer("scale", torch.tensor(s))
+
+    def forward(self, x):
+        return torch.tanh(self.body(x)) * self.out_scale * self.scale
+
+
+def _per_dim_scale(act_dim: int, cfg_rl: Dict) -> np.ndarray:
+    """按 env.ACT_LAYOUT（rho | κ均值 | κ逐用户偏差 | β | w | g_s）给出逐维输出缩放。
+
+    量程依据：decode_action 的 tanh→sigmoid/softmax 反解在均分点附近需要的
+    原始动作幅度。ρ、g_s 单点 sigmoid 覆盖全区间约需 ±1.4；κ 偏差维的作用是
+    "让各用户的 κ 略有差异"，偏差本身已被 env.KAPPA_DEV_SCALE 放大与中心化，
+    因此不需要大输出；β/w 在均分点 logits 全 0，轻微偏移即能形成倾斜。
+    """
+    # 维数不足 3+3K 时（K 未知）整体回退为 1.0
+    k = (act_dim - 3) // 3 if act_dim >= 6 else 0
+    if k <= 0 or act_dim != 3 + 3 * k:
+        return np.ones(act_dim, dtype=np.float32)
+    s = np.ones(act_dim, dtype=np.float32)
+    s[0] = float(cfg_rl.get("scale_rho", 0.6))
+    s[1] = float(cfg_rl.get("scale_kappa_mu", 0.5))
+    s[2:2 + k] = float(cfg_rl.get("scale_kappa_dev", 0.3))
+    s[2 + k:2 + 2 * k] = float(cfg_rl.get("scale_beta", 0.5))
+    s[2 + 2 * k:2 + 3 * k] = float(cfg_rl.get("scale_w", 0.5))
+    s[1 + 3 * k] = float(cfg_rl.get("scale_share", 0.6))
+    return s
+
+
+class TwinCritic(nn.Module):
+    """TD3 式双 Q：取 min 抑制过高估计（DDPG 在稀疏正奖励任务上常见病）。"""
+
+    def __init__(self, in_dim: int, hidden: int):
+        super().__init__()
+        self.q1 = MLP(in_dim, 1, hidden)
+        self.q2 = MLP(in_dim, 1, hidden)
+
+    def forward(self, x, a):
+        xa = torch.cat([x, a], -1)
+        return self.q1(xa), self.q2(xa)
 
 
 class ActorCritic(nn.Module):
@@ -218,9 +285,18 @@ class PPOAgent:
 # DDPG（备选，用于论文里做算法对比）
 # ----------------------------------------------------------------------
 class DDPGAgent:
-    """简化 DDPG：确定性 actor + 双 critic + 目标网络 + 高斯探索噪声。
+    """DDPG → TD3-lite：确定性 tanh actor + 双 Q 取小 + 目标网络 + 高斯探索噪声。
 
-    只保留最基本要素，方便对照"on-policy vs off-policy"的收敛差异。
+    ★ 2026-12-19 重写。第一版（线性 actor + 单一 critic + 无观测归一化）
+      在 K=8 上跑不出东西：ep_ret 在 0.0 ~ 0.4 之间乱跳，多 seed 评测
+      uok 只有 0.256，低于 Even 的 0.522。三条根因：
+        (1) 无界的线性输出 —— decode_action 里的 softmax 会退化成 one-hot；
+        (2) 单一 critic 在稀疏正奖励（大部分时隙 reward≈0）上系统性高估；
+        (3) obs 含 snr_db 等量级到 1e2 的分量，未归一化时网络几乎只学这一维。
+      现改为：tanh 有界输出、双 Q 取 min、按 2 阶矩在线标准化观测。
+
+    与 PPO 的口径对齐：动作同样映射到 [-out_scale, out_scale]，因此
+    EvenPolicy 的"均分动作"对两者是同一个点，对照公平。
     """
 
     name = "DDPG"
@@ -228,64 +304,123 @@ class DDPGAgent:
     def __init__(self, obs_dim: int, act_dim: int, cfg: Dict, seed: int = 0):
         c = cfg["rl"]
         torch.manual_seed(seed)
+        self.rng = np.random.default_rng(seed)
         h = int(c["hidden"])
         self.out_scale = float(c.get("out_scale", 1.0))
-        self.actor = MLP(obs_dim, act_dim, h)
-        self.actor_t = MLP(obs_dim, act_dim, h)
+        self.per_dim_scale = _per_dim_scale(act_dim, c)
+        self.actor = TanhActor(obs_dim, act_dim, h, self.out_scale, self.per_dim_scale)
+        self.actor_t = TanhActor(obs_dim, act_dim, h, self.out_scale, self.per_dim_scale)
         self.actor_t.load_state_dict(self.actor.state_dict())
-        self.critic = MLP(obs_dim + act_dim, 1, h)
-        self.critic_t = MLP(obs_dim + act_dim, 1, h)
+        self.critic = TwinCritic(obs_dim + act_dim, h)
+        self.critic_t = TwinCritic(obs_dim + act_dim, h)
         self.critic_t.load_state_dict(self.critic.state_dict())
         self.opt_a = torch.optim.Adam(self.actor.parameters(), lr=float(c["lr_actor"]))
         self.opt_c = torch.optim.Adam(self.critic.parameters(), lr=float(c["lr_critic"]))
         self.gamma = float(c["gamma"])
-        self.tau = 0.005
-        self.noise = float(c.get("ddpg_noise", 0.3))
+        self.tau = float(c.get("ddpg_tau", 0.005))
+        # actor 延迟更新（TD3 的 policy delay）：critic 先稳住再动 actor
+        self.policy_delay = int(c.get("ddpg_policy_delay", 2))
+        # 目标策略平滑：给 a2 加小噪声并截断，抑制 Q 在尖峰动作上过拟合
+        self.tpol = float(c.get("ddpg_target_noise", 0.2))
+        self.tpol_clip = float(c.get("ddpg_target_noise_clip", 0.5))
+        # 探索噪声：σ 随训练步数**线性衰减**（σ0 → σ_end）。不衰减时后半程
+        # 采样点仍以 O(σ0) 抖动，TD 目标一直在"噪声动作"的 Q 值上回归，
+        # 奖励曲线会像 dd_test 那样上下翻（0.27 / 0.22 / 0.00 / 0.18 …）。
+        self.noise0 = float(c.get("ddpg_noise", 0.3))
+        self.noise_end = float(c.get("ddpg_noise_end", 0.08))
+        self.decay_steps = int(c.get("ddpg_noise_decay_steps", 6000))
+        self.noise = self.noise0
+        self._t = 0
+        self._upd = 0
+        # 观测标准化：递推 2 阶矩（均值 + 方差），前 100 步只用均值、方差置 1，
+        # 避免开头几步被单样本方差放大成极端值。
+        self._on = np.zeros(obs_dim, dtype=np.float64)
+        self._ov = np.ones(obs_dim, dtype=np.float64)
+        self._oseen = 0
         self.obs_dim, self.act_dim = obs_dim, act_dim
 
-    def _pi(self, x):
-        return self.actor(x) * self.out_scale
+    # ---------------- 观测归一化 ----------------
+    def _norm_obs(self, obs: np.ndarray) -> np.ndarray:
+        x = np.asarray(obs, dtype=np.float64)
+        self._oseen += 1
+        lr = max(1.0 / self._oseen, 1e-3)
+        self._on += lr * (x - self._on)
+        self._ov += lr * ((x - self._on) ** 2 - self._ov)
+        std = np.sqrt(np.maximum(self._ov, 1e-6)) if self._oseen > 100 else np.ones_like(self._ov)
+        return np.clip((x - self._on) / std, -10.0, 10.0).astype(np.float32)
 
     @torch.no_grad()
+    def _norm_batch(self, obs: np.ndarray) -> torch.Tensor:
+        std = np.sqrt(np.maximum(self._ov, 1e-6)) if self._oseen > 100 else np.ones_like(self._ov)
+        z = np.clip((np.asarray(obs, dtype=np.float64) - self._on) / std, -10.0, 10.0)
+        return torch.as_tensor(z, dtype=torch.float32)
+
+    def set_progress(self, t: int) -> None:
+        """由 runner 每步调用，用于探索噪声退火。"""
+        self._t = int(t)
+        frac = min(1.0, self._t / max(self.decay_steps, 1))
+        self.noise = self.noise0 + (self.noise_end - self.noise0) * frac
+
+    # ---------------- 动作 ----------------
+    @torch.no_grad()
     def select(self, obs: np.ndarray, deterministic: bool = False):
-        o = torch.as_tensor(obs, dtype=torch.float32).unsqueeze(0)
-        a = self._pi(o).squeeze(0).numpy()
+        o = torch.as_tensor(self._norm_obs(obs), dtype=torch.float32).unsqueeze(0)
+        a = self.actor(o).squeeze(0).numpy()
         if not deterministic:
-            a = a + np.random.normal(0, self.noise, size=a.shape)
+            a = a + self.rng.normal(0, self.noise, size=a.shape)
+            # 与训练分布保持一致：噪声后的动作也截断回 actor 的输出范围
+            a = np.clip(a, -self.out_scale, self.out_scale)
         return a, 0.0, 0.0
 
     def update(self, batch: Dict[str, np.ndarray]) -> Dict[str, float]:
-        o = torch.as_tensor(batch["obs"], dtype=torch.float32)
+        o = self._norm_batch(batch["obs"])
+        o2 = self._norm_batch(batch["obs2"])
         a = torch.as_tensor(batch["act"], dtype=torch.float32)
         r = torch.as_tensor(batch["rew"], dtype=torch.float32).unsqueeze(-1)
-        o2 = torch.as_tensor(batch["obs2"], dtype=torch.float32)
         d = torch.as_tensor(batch["done"], dtype=torch.float32).unsqueeze(-1)
 
         with torch.no_grad():
             a2 = self.actor_t(o2)
-            q2 = self.critic_t(torch.cat([o2, a2], -1))
-            y = r + self.gamma * (1 - d) * q2
-        q = self.critic(torch.cat([o, a], -1))
-        c_loss = F.mse_loss(q, y)
+            if self.tpol > 0:
+                eps = torch.randn_like(a2) * self.tpol
+                a2 = torch.clamp(a2 + eps, -self.out_scale, self.out_scale)
+            q1t, q2t = self.critic_t(o2, a2)
+            y = r + self.gamma * (1 - d) * torch.min(q1t, q2t)
+        q1, q2 = self.critic(o, a)
+        c_loss = F.mse_loss(q1, y) + F.mse_loss(q2, y)
         self.opt_c.zero_grad(); c_loss.backward(); self.opt_c.step()
+        self._upd += 1
 
-        pi_a = self.actor(o)
-        a_loss = -self.critic(torch.cat([o, pi_a], -1)).mean()
-        self.opt_a.zero_grad(); a_loss.backward(); self.opt_a.step()
-
-        for t, s in ((self.actor_t, self.actor), (self.critic_t, self.critic)):
-            for pt, ps in zip(t.parameters(), s.parameters()):
-                pt.data.mul_(1 - self.tau).add_(self.tau * ps.data)
-        return {"ddpg/q_loss": float(c_loss), "ddpg/pi_loss": float(a_loss)}
+        a_loss = torch.zeros(())
+        if self._upd % max(self.policy_delay, 1) == 0:
+            pi_a = self.actor(o)
+            q1p, _ = self.critic(o, pi_a)
+            a_loss = -q1p.mean()
+            self.opt_a.zero_grad(); a_loss.backward(); self.opt_a.step()
+            for t, s in ((self.actor_t, self.actor), (self.critic_t, self.critic)):
+                for pt, ps in zip(t.parameters(), s.parameters()):
+                    pt.data.mul_(1 - self.tau).add_(self.tau * ps.data)
+        return {"ddpg/q_loss": float(c_loss.detach()), "ddpg/pi_loss": float(a_loss.detach())}
 
     def save(self, path: str):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-        torch.save({"actor": self.actor.state_dict(), "obs_dim": self.obs_dim, "act_dim": self.act_dim}, path)
+        torch.save({"actor": self.actor.state_dict(), "obs_dim": self.obs_dim,
+                    "act_dim": self.act_dim,
+                    # 归一化统计量必须一起存，否则评测时相同的 obs 会被
+                    # 映射成与训练时不同的输入，等于换了个策略
+                    "obs_mean": self._on, "obs_var": self._ov}, path)
 
     def load(self, path: str):
-        ckpt = torch.load(path, map_location="cpu")
+        # ★ PyTorch ≥2.6 的 torch.load 默认 weights_only=True，而本 checkpoint
+        #   里还存了 numpy 数组（观测归一化的均值/方差），会被"安全反序列化"
+        #   拒收。文件是本机自己训练产出的，显式关掉即可（其余键仍是纯权重）。
+        ckpt = torch.load(path, map_location="cpu", weights_only=False)
         self.actor.load_state_dict(ckpt["actor"])
-
+        if "obs_mean" in ckpt:
+            self._on = np.asarray(ckpt["obs_mean"], dtype=np.float64)
+            self._ov = np.asarray(ckpt["obs_var"], dtype=np.float64)
+            self._oseen = 10**9                     # 锁定统计量，评测时不再更新
+        
     def n_params(self) -> int:
         return sum(p.numel() for p in self.actor.parameters()) + \
                sum(p.numel() for p in self.critic.parameters())

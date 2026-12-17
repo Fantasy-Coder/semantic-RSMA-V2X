@@ -72,9 +72,10 @@ class EvenPolicy(BasePolicy):
     def act(self, obs, env, deterministic=True):
         K = env.K
         g_raw = _inv_share(self._g(env), env)
-        # 中间 2K 维（β 与 w 的 softmax logits）全 0 ⇒ β=w=1/K 均匀
-        return np.concatenate([[self.rho_raw], np.full(K, self.kappa_raw),
-                               np.zeros(2 * K), np.full(K, g_raw)])
+        # 布局 rho | κ 均值 | κ 逐用户偏差(K) | β logits(K) | w logits(K) | g_s
+        # 均分 κ ⇒ 均值维取 kappa_raw、偏差维全 0；β/w 的 logits 全 0 ⇒ 1/K
+        return np.concatenate([[self.rho_raw, self.kappa_raw],
+                               np.zeros(K), np.zeros(2 * K), [g_raw]])
 
     def _g(self, env) -> float:
         """默认取动作窗口中点（= shared_ratio 的 YAML 默认值）。"""
@@ -118,8 +119,10 @@ class TiltedEvenPolicy(BasePolicy):
         g = 0.5 * (env.g_min + env.g_max) if self.g_mid is None \
             else float(np.clip(self.g_mid, env.g_min, env.g_max))
         g_raw = _inv_share(g, env)
-        return np.concatenate([[self.rho_raw], np.full(K, self.kappa_raw),
-                               np.zeros(K), tilt_logits, np.full(K, g_raw)])
+        # 布局 rho | κ 均值 | κ 逐用户偏差(K) | β logits(K) | w logits(K) | g_s
+        # κ 均分 ⇒ 偏差维全 0；w 的 logits = −tilt·ln γ0 ⇒ softmax 后 ∝ γ0^(−tilt)
+        return np.concatenate([[self.rho_raw, self.kappa_raw],
+                               np.zeros(K), tilt_logits, np.zeros(K), [g_raw]])
 
 
 class SNRGreedyPolicy(BasePolicy):
@@ -230,16 +233,20 @@ class SNRGreedyPolicy(BasePolicy):
         # 4) 共享比例：g_s 影响的是"公共流搬几个基座单元"，与 ρ/β/w 的
         #    瞬时有界动作不同，这里在窗口内做一维格点搜索，直接问环境
         #    "哪个 g 让本状态回报最高"（公共流越弱，最优 g 越小）。
-        head = np.concatenate([[float(_inv_sigmoid(rho))],
-                               _inv_kappa(kappa, env.kappa_min, env.kappa_max),
-                               logits_b, logits_w])
+        #    布局：rho | κ均值 | κ逐用户偏差(K) | β logits(K) | w logits(K) | g_s
+        #    κ 均值取逐用户 κ 的均值、偏差取中心化后的 κ_raw，经 KAPPA_DEV_SCALE
+        #    折算后 decode_action 能复现同一组逐用户 κ。
+        kap_raw = np.asarray(_inv_kappa(kappa, env.kappa_min, env.kappa_max), dtype=float)
+        dev = (kap_raw - float(np.mean(kap_raw))) / max(env.KAPPA_DEV_SCALE, 1e-9)
+        head = np.concatenate([[float(_inv_sigmoid(rho)), float(np.mean(kap_raw))],
+                               dev, logits_b, logits_w])
         best_g, best_r = env.g_min, -1e18
         for g in np.linspace(env.g_min, env.g_max, 7):
-            cand = np.concatenate([head, np.full(K, _inv_share(g, env))])
+            cand = np.concatenate([head, [_inv_share(g, env)]])
             r_val = env.evaluate(cand).reward
             if r_val > best_r:
                 best_g, best_r = float(g), float(r_val)
-        return np.concatenate([head, np.full(K, _inv_share(best_g, env))])
+        return np.concatenate([head, [_inv_share(best_g, env)]])
 
 
 class ModelBasedPolicy(BasePolicy):
@@ -258,33 +265,41 @@ class ModelBasedPolicy(BasePolicy):
         self.n_gen = n_gen
         self.rng = np.random.default_rng(seed)
         self.sigma0 = sigma0
-        self._seeds = None
+        self._seed_pols = None
+        self._seed_k = None
 
     def act(self, obs, env, deterministic=True):
         D = env.act_dim
-        if self._seeds is None:
-            self._seeds = [SNRGreedyPolicy(), EvenPolicy(),
-                           EvenPolicy(rho_mid=0.3, kappa_mid=0.6),
-                           EvenPolicy(rho_mid=0.5, kappa_mid=0.4)]
+        # 种子动作缓存按 K 区分：dd_bench 会在同一进程里换 K 复评，若缓存跨 K
+        # 复用，动作长度与 env.act_dim 对不上（27 vs 20）。
+        if self._seed_k != env.K or self._seed_pols is None:
+            self._seed_k = env.K
+            self._seed_pols = [SNRGreedyPolicy(), EvenPolicy(),
+                               EvenPolicy(rho_mid=0.3, kappa_mid=0.6),
+                               EvenPolicy(rho_mid=0.5, kappa_mid=0.4)]
         # 起点：种子线性组合的均值 + 几个"均分带宽、均分功率"的显式起点
         # （κ=0.5 / 0.7 / 1.0 三点，覆盖"压缩换吞吐"与"不压缩保保真度"两端）
-        seed_acts = [s.act(obs, env) for s in self._seeds]
+        seed_acts = [s.act(obs, env) for s in self._seed_pols]
+        g_mid_raw = _inv_share(0.5 * (env.g_min + env.g_max), env)
+
+        def _pack(r0: float, k0) -> np.ndarray:
+            """按 rho | κ均值 | κ偏差(K) | β | w | g_s 组装动作；k0 可为标量或逐用户数组。"""
+            k = np.clip(np.broadcast_to(np.asarray(k0, dtype=float), (env.K,)),
+                        env.kappa_min + 1e-6, env.kappa_max - 1e-6)
+            kr = _inv_kappa(k, env.kappa_min, env.kappa_max)
+            dev = (kr - np.mean(kr)) / max(env.KAPPA_DEV_SCALE, 1e-9)
+            return np.concatenate([[float(_inv_sigmoid(r0)), float(np.mean(kr))],
+                                   dev, np.zeros(2 * env.K), [g_mid_raw]])
+
         for k0, r0 in ((1.0, 0.1), (0.7, 0.2), (0.5, 0.3)):
-            seed_acts.append(np.concatenate([[float(_inv_sigmoid(r0))],
-                                             np.full(env.K, _inv_kappa(k0, env.kappa_min, env.kappa_max)),
-                                             np.zeros(2 * env.K),
-                                             np.full(env.K, _inv_share(0.5 * (env.g_min + env.g_max), env))]))
+            seed_acts.append(_pack(r0, k0))
         # "注水带宽 + 不压缩"的起点：让 RSMA 的公共流起作用
-        seed_acts.append(np.concatenate([[float(_inv_sigmoid(0.35))],
-                                         np.full(env.K, _inv_kappa(1.0 - 1e-6, env.kappa_min, env.kappa_max)),
-                                         np.zeros(2 * env.K),
-                                         np.full(env.K, _inv_share(0.5 * (env.g_min + env.g_max), env))]))
+        seed_acts.append(_pack(0.35, 1.0 - 1e-6))
         # 两个极端 g 的起点：不分流（≈OMA）与高共享（看公共流扛不扛得住）
         for g0 in (env.g_min, env.g_max):
-            seed_acts.append(np.concatenate([[float(_inv_sigmoid(0.35))],
-                                             np.full(env.K, _inv_kappa(1.0 - 1e-6, env.kappa_min, env.kappa_max)),
-                                             np.zeros(2 * env.K),
-                                             np.full(env.K, _inv_share(g0, env))]))
+            base = _pack(0.35, 1.0 - 1e-6)
+            base[-1] = _inv_share(g0, env)
+            seed_acts.append(base)
         centers = seed_acts + [np.mean(seed_acts, axis=0)]
         # 先在种子里挑最好的做起点，避免均值点本身不可行
         best_idx = int(np.argmax([env.evaluate(c).reward for c in centers]))

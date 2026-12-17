@@ -149,9 +149,28 @@ rl:
   # 策略输出尺度：末层默认初始化输出只有 ±0.1 量级，而动作需要 ±1~2
   # （softmax 下 logit 差 2 才明显偏向某用户）。out_scale 把初始策略
   # 铺开到动作空间 O(1) 量级，init_log_std 定初始高斯探索噪声。
-  out_scale: 4.0
+  # ★ 上限受 env._repair 的 ±3 截断约束：out_scale > 3 时 tanh 已饱和在
+  #   ±out_scale、再被钳到 ±3，梯度过不了两层限幅，actor 长期停在边界
+  #   （实测 dd_td3_s0：ρ_raw 卡 −3.89、κ 卡 ±4、w 卡成 one-hot）。
+  #   取 2.0 既覆盖 [0.25,0.9] 的 ρ/κ 全区间（sigmoid 端点约需 ±1.4），
+  #   又给 tanh 留出线性区。
+  out_scale: 2.0
+  # 逐维输出缩放（乘在 out_scale 之后，按 env.ACT_LAYOUT 的维段生效）：
+  # 各维的"合理量程"并不相同。ρ/g_s 单点 sigmoid 覆盖 [0.25,0.9] 约需 ±1.4，
+  # 而 κ 偏差、β/w 的 logits 在均分点本应接近 0（±0.5 已能形成明显倾斜）。
+  # 整向量共用一个 out_scale 时，实测 dd_v3_s0 的 kap 偏差 std=1.70、β/w logits
+  # std≈1.6，等于每拍都在极化分配、部分用户 κ 顶到边界。故分别缩放。
+  scale_rho: 0.6
+  scale_kappa_mu: 0.5
+  scale_kappa_dev: 0.3
+  scale_beta: 0.5
+  scale_w: 0.5
+  scale_share: 0.6
   init_log_std: -0.35  # exp(-0.35)≈0.70
-  ddpg_noise: 0.5      # DDPG 动作噪声（与 init_log_std 同量级）
+  ddpg_noise: 0.5      # DDPG 动作噪声初值（与 init_log_std 同量级）
+  ddpg_noise_end: 0.08 # 训练末尾的噪声下限（线性退火，避免后半程 TD 目标抖动）
+  ddpg_noise_decay_steps: 6000
+  ddpg_utd: 2          # DDPG 每步更新次数（一次交互、多次梯度更新）
   action_space: grouped  # grouped（按流分组输出，仿真默认） / joint（整体输出）
   # 动作校验层：DRL 输出不合约束时按比例投影回可行域
   use_action_repair: true

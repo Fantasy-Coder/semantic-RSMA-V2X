@@ -105,6 +105,7 @@ class StepInfo:
     bit_rate: np.ndarray = field(default_factory=lambda: np.zeros(0))
     rate_sem: np.ndarray = field(default_factory=lambda: np.zeros(0))  # 约束④口径谱效
     owed_units: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    owed_private: np.ndarray = field(default_factory=lambda: np.zeros(0))  # 私有流本拍送达的增量单元数（补发记账口径）
     fidelity: np.ndarray = field(default_factory=lambda: np.zeros(0))
     fidelity_common: float = 0.0  # 公共码字保真度 ρ_c（已乘 psuc_c）；G=0 时为 0
     owed_common: float = 0.0      # 公共流本拍送达的基座单元数（≤G）
@@ -203,6 +204,10 @@ class RSMAV2XEnv:
         self._traj_shadow: np.ndarray | None = None
         # 上一时隙生效的共享比例（进观测，见 _obs）
         self._last_gs = 0.0
+        # 上一拍反馈（进观测；见 reset() 中同名常量的说明）
+        self._prev_fid = 0.5
+        self._prev_ok = 0.0
+        self._prev_deliv = 0.5
         # 可靠性诊断钩子：置为 dict 时由 _block 写入 (r_emit, 块长, 包长)
         self._dbg_psuc: dict | None = None
 
@@ -211,15 +216,17 @@ class RSMAV2XEnv:
     # ------------------------------------------------------------------
     @property
     def obs_dim(self) -> int:
-        # 逐用户 3 维（速度/距离/阴影 或信道特征）+ 全局 3 维 + 共享比例 1 维：
-        # 上一时隙生效的 g_s 反馈给智能体——公共流的"基座覆盖率"是自己
-        # 上一拍做的决定，若不进观测，策略就无法判断"我正处在分流还是不分流"。
-        return 3 * self.K + 4
+        # 逐用户 3 维（距离/阴影/速度）+ 全局 6 维：
+        #   平均饱和、平均 SNR、上一拍 g_s、上一拍保真度、上一拍达标率、
+        #   上一拍交付比。后三项是“动作后果”的闭环反馈（见 _obs / step）。
+        #   t/episode_len 已移除（详见 docs/实验记录 §7）。
+        return 3 * self.K + 6
 
     @property
     def act_dim(self) -> int:
-        # 1(ρ) + K(κ) + K(β) + K(w) + K(共享候选 g̃)
-        return 1 + 4 * self.K
+        # 1(ρ) + 1(κ 公共均值) + K(κ 逐用户偏差) + K(β) + K(w) + 1(共享比例 g_s)
+        # 注：g_s 是**全小区一个**组播决策，故只占 1 维（见 decode_action）。
+        return 3 + 3 * self.K
 
     # ------------------------------------------------------------------
     # 重置 / 推进
@@ -233,6 +240,15 @@ class RSMAV2XEnv:
         self._last_gs = 0.0
         self.t = 0
         self.prev_satisfaction = 0.0
+        # 观测里的"上一拍反馈"（见 _obs 与 docs/实验记录 §7）：
+        #   _prev_fid   上一拍私人流平均保真度（ρ 律的负载信号）
+        #   _prev_ok    上一拍达标率
+        #   _prev_deliv 上一拍私有流交付比（1 视为达标；<1 表示没搬完）
+        # 初值取"中性略差"（fid=0.5、大步长），让第一拍先走"稳"的动作，
+        # 不要给成 0 触发"反正都是坏的"的取向。
+        self._prev_fid = 0.5
+        self._prev_ok = 0.0
+        self._prev_deliv = 0.5
         # 每个用户每时隙的业务量随用户数增大（V2X 拥塞场景）
         base_n = float(self.cfg["resource"].get("semantic_units_per_slot", 12.0))
         load_gain = float(self.cfg["resource"].get("load_gain", 0.0))
@@ -293,6 +309,19 @@ class RSMAV2XEnv:
         else:
             self.channel.step(self.slot_s)
         self.prev_satisfaction = float(np.mean(info.satisfaction))
+        # ★ 上一拍反馈进观测（2026-12-18 修，见 docs/实验记录 §7）：
+        #   旧观测只有「设施状态（距离/阴影/速度）+ t/30 + 平均饱和」，
+        #   **没有任何“我上次那个动作的后果”**。actor 于是学出一条与状态
+        #   无关的时间表：dbg_actor.py 实锤 ρ 维只对 obs_t 敏感（t=0.1 →
+        #   a_ρ≈+1.1；t=0.9 → a_ρ≈−1.18），同一 obs 换 g_s 只动 ±0.05。
+        #   同一条时间表在 100 步 rollout 里把 ρ 一路压到 0.247、κ 压到
+        #   0.47、uok 归零 ⇒ 不是 g_s 反馈导致的正反馈，而是缺反馈导致的
+        #   “开环脚本化”。这三项是物理量而非 t 的函数，给出后 actor 才有
+        #   条件把 ρ/κ 学成状态反馈律。
+        self._prev_fid = float(np.mean(info.fidelity))
+        self._prev_ok = float(info.ok_rate)
+        # 私有流交付比（= 饱和率 sat，≥1 视为搬完），与评价口径同源
+        self._prev_deliv = float(info.mean_sat)
         done = self.t >= self.episode_len
         return self._obs(), info.reward, done, info
 
@@ -367,31 +396,45 @@ class RSMAV2XEnv:
     #   输出的共享候选 g̃_k，取 g_s = min_k g̃_k —— 与 1-layer RSMA 把
     #   公共码字速率取 min_k C_{c,k}（Yang 2023 式 (5)）同一逻辑：
     #   公共部分必须**所有接收者都能解出来**，否则该用户还原不了。
-    ACT_LAYOUT = "rho|kappa(K)|beta(K)|w(K)|share(K)"
+    ACT_LAYOUT = "rho|kappa(K)|beta(K)|w(K)|share(1)"
+
+    # κ 维的"逐用户"输出改成"公共均值 + 逐用户偏差"：当 K 较大时，纯 K 维
+    # 各自独立输出会退化成 one-hot（softmax 类饱和），实测 κ 卡在 ±out_scale
+    # 两端、每个用户取值分化到极值，奖励反而比均分更差。拆成
+    #   a_kappa = mean + dev_k,  dev_k 减均值 ⇒ 各自有界、整体可控
+    KAPPA_DEV_SCALE = 0.5
 
     def decode_action(self, a_raw: np.ndarray) -> Dict[str, np.ndarray]:
         """把动作向量解包成物理参数。使用 sigmoid / softmax，天然有界。
 
         · rho     = rho_min + (rho_max−rho_min)·sigmoid(a[0])      ∈ [0.05,0.90]
         · κ_k     = κ_min   + (κ_max−κ_min)  ·sigmoid(a[1+k])      ∈ [0.25,1.0]
+                    （见 KAPPA_DEV_SCALE：第 1 维是公共均值，其后 K 维是偏差）
         · β       = softmax(a[1+K : 1+2K])                         Σβ=1
         · w       = w_floor/K + (1−w_floor)·softmax(a[1+2K : 1+3K]) Σw=1，w_k≥w_floor/K
-        · g̃_k     = g_s_min+(g_s_max−g_s_min)·sigmoid(a[1+3K+k])  ∈ [g_s_min, g_s_max]
-        · g_s     = min_k g̃_k（组播门槛：最弱成员能承载的共享量）
+        · g̃       = g_s_min+(g_s_max−g_s_min)·sigmoid(a[1+3K])     ∈ [g_s_min, g_s_max]
+          共享语义基座比例 g_s 是**全小区一个**组播决策（公共流只广播一份），
+          而不是逐用户 K 个候选各取 min —— 后者只要有一个用户输出偏低就把
+          全体拉残（实测 g_s=min_k g̃_k 在 actor 学偏时塌到 0.02，而均分
+          g=0.4 时 reward 高 4 倍）。K 个"候选"里取 min 也没有物理含义：
+          基座是所有接收者共同解码的那一份内容。
           带宽下界的物理意义：任何用户至少分到均分份额的 w_floor 倍，
           防止"把带宽压到近乎 0、却因分母极小而抬高 S-SE"的退化解。
         """
         a = np.asarray(a_raw, dtype=float).reshape(-1)
         K = self.K
         rho = self.rho_min + (self.rho_max - self.rho_min) * _sigmoid(a[0])
-        kappa = self.kappa_min + (self.kappa_max - self.kappa_min) * _sigmoid(a[1:1 + K])
-        beta = _softmax(a[1 + K:1 + 2 * K])
-        w_raw = _softmax(a[1 + 2 * K:1 + 3 * K])
+        kap_mu = a[1]
+        kap_dev = a[2:2 + K]
+        kap_dev = kap_dev - float(np.mean(kap_dev))       # 中心化：均值维管整体、偏差维管分散
+        kappa = self.kappa_min + (self.kappa_max - self.kappa_min) * _sigmoid(
+            kap_mu + self.KAPPA_DEV_SCALE * kap_dev)
+        beta = _softmax(a[2 + K:2 + 2 * K])
+        w_raw = _softmax(a[2 + 2 * K:2 + 3 * K])
         w = self.w_floor / K + (1.0 - self.w_floor) * w_raw
-        g_raw = _sigmoid(a[1 + 3 * K:1 + 4 * K])
-        g_each = self.g_min + (self.g_max - self.g_min) * g_raw
+        g_s = self.g_min + (self.g_max - self.g_min) * _sigmoid(a[1 + 3 * K])
         return {"rho": float(rho), "kappa": kappa, "beta": beta, "w": w,
-                "share": g_each, "g_s": float(np.min(g_each))}
+                "share": np.full(K, float(g_s)), "g_s": float(g_s)}
 
     def _repair(self, a_raw: np.ndarray) -> np.ndarray:
         """动作校验层：数值卫生 + 软边界压缩。"""
@@ -566,10 +609,19 @@ class RSMAV2XEnv:
             par["rho"] = float(self.public_weight)
 
         # --- 计算功耗与发射功率共享总功率（Zhao 2025：压缩耗电挤占发射功率） ---
+        #   ★ 2026-12-18 修（"压缩太狠反而拿满发射功率"的退化解）：κ 越小，
+        #     编码器要保留的信息越多、算力功耗越大 ⇒ 可发功率越小。旧版把
+        #     压缩功耗**加**进总功耗后才截断（p_tx = p_max − p_comp，且
+        #     power_violation = (p_comp + p_tx − p_max)/p_max ≡ 0），κ→0.25
+        #     时空出的功率全给了私有流，智能体可以靠"一切压到最狠"白拿 SINR。
+        #     现按**同一预算**核算：总功耗 p_comp + p_tx 恒等于 p_max（p_tx 已被
+        #     截断成 p_max − p_comp），越预算只可能来自 p_comp 自身，此时
+        #     p_tx 只剩 p_max (1−ε) 的余量，power_violation 如实记录。
         p_enc = self.sem.compute_power(kappa)
         p_comp = p_enc * w if self.comp_scale_by_bw else p_enc
         p_comp_total = float(np.sum(p_comp))
-        p_tx_total = max(self.p_max - p_comp_total, 1e-4)
+        p_tx_budget = max(self.p_max - p_comp_total, 0.0)
+        p_tx_total = max(p_tx_budget, 1e-4)
 
         snr0 = self.channel.snr_linear(1.0)
         snr_db = 10.0 * np.log10(np.maximum(snr0, 1e-12))     # 单位功率 SNR（作图用）
@@ -793,6 +845,8 @@ class RSMAV2XEnv:
             #   否则 sat 分母写 N_p、分子却被 N 截断，g>0 时 NOMA 白拿分。
             owed, fid_p, psuc, t_tx, t_enc = self._block(
                 kappa, sinr_p, np.ones_like(b_p), p_comp, n_units=N_p, num_units=N_p)
+            # 私有流本拍送达量：NOMA 只有一条私有链路，owed 即 owed_p
+            owed_p = owed
             fid = fid_p
             rate_priv = np.log2(1.0 + np.maximum(sinr_p, 1e-12))
             rate_sem = rate_priv
@@ -817,6 +871,7 @@ class RSMAV2XEnv:
             #     勉强还原（`_synth_fid` 传 fid_common=0 即为此），利用率天然更低。
             owed, fid_p, psuc, t_tx, t_enc = self._block(
                 kappa, sinr_p, b_p, p_comp, n_units=N_p, num_units=N_p)
+            owed_p = owed        # OMA 只有一条私有链路，owed 即 owed_p
             fid = fid_p
             rate_priv = self.sem.bit_rate_bps_hz(sinr_p, b_p)    # sinr_p 是全带宽口径 σ
             rate_sem = rate_priv
@@ -848,7 +903,12 @@ class RSMAV2XEnv:
         #         （欠账只针对私有流自己该搬的 N−G 个）。
         split_on = bool(rsma_on and G_s > 1e-9)
         n_pk = float(N_p)
-        owed_p = owed                                   # 本拍私有流实际搬运量
+        #   ★ 私有流补发记账口径（2026-12-18 修）：`owed` 在 RSMA 分支被合成成
+        #     min(owed_p+owed_c, N)，用它当"私有流本拍送达量"会把公共流搬的
+        #     基座单元算进私有饱和率（高 ρ·大 G 时私有流明明只送了几个增量，
+        #     却被记成"私有流快搬完了"），奖励函数里的 violation 因此失真。
+        #     私有饱和率只看 owed_p（`StepInfo.owed_private` 单列暴露）。
+        owed_p = owed_p                       # 本拍私有流实际搬运量（各分支均已赋值）
         sat_p = np.clip(owed_p / max(n_pk, 1e-9), 0.0, 1.0)
         rounds_p = np.clip(np.ceil(np.maximum(n_pk - owed_p, 0.0) / np.maximum(owed_p, 1e-9)),
                            0.0, 20.0)
@@ -888,7 +948,7 @@ class RSMAV2XEnv:
         #   · 每用户需求 U_k = N（私有增量 + 共享基座），有效量按 N 截断防重复计数。
         total_need = self.num_units
         prv_units = np.minimum(eff_private, total_need)          # = owed_p·ρ_k
-        prv_raw = np.minimum(owed, total_need)                   # 私有流本拍送达的单元数
+        prv_raw = np.minimum(owed_p, total_need)                 # 私有流本拍送达的增量单元数
         com_units = np.zeros_like(prv_units)                     # 每用户实际吃到的公共量
         com_eff = np.zeros_like(prv_units)                       # = com_units·ρ_c
         if split_on:
@@ -954,6 +1014,7 @@ class RSMAV2XEnv:
             bit_rate=rate_priv,   # 逐方法正确链路谱效（RSMA/OMA=私有块, NOMA=全带宽）
             rate_sem=rate_sem,   # 约束④口径谱效（user_ok 第四条硬约束用）
             owed_units=owed,
+            owed_private=owed_p,
             fidelity=fid,
             fidelity_common=float(fid_c),
             owed_common=float(owed_c),
@@ -980,12 +1041,20 @@ class RSMAV2XEnv:
         feat = self.channel.state_features().reshape(-1)      # K*3
         g = self.channel.snr_linear(1.0)
         mean_snr_db = float(np.mean(10 * np.log10(np.maximum(g, 1e-12))))
+        #    ★ 2026-12-18：**t/episode_len 不再进观测**。dbg_actor.py 实锤
+        #      它原本是 ρ 的**唯一**决定量（actor 把 ρ 学成了“进度条函数”，
+        #      与信道、与自己的动作都无关，见 docs/实验记录 §7）。删掉后
+        #      actor 只能靠信噪比与上一拍后果做决策；episode 长度对
+        #      “每拍独立达标”的目标本来也不该有信息。
         global_feat = np.array([
             self.prev_satisfaction,
-            self.t / float(self.episode_len),
             float(np.clip(mean_snr_db / 40.0, -1.5, 1.5)),
             # 上一时隙生效的共享比例 g_s（0 = 不分流 / 全靠私有流）
             float(np.clip(self._last_gs, 0.0, 1.0)),
+            # 上一拍的动作后果（闭环反馈，见 step()）
+            float(np.clip(self._prev_fid, 0.0, 1.0)),
+            float(np.clip(self._prev_ok, 0.0, 1.0)),
+            float(np.clip(self._prev_deliv, 0.0, 1.0)),
         ])
         return np.clip(np.concatenate([feat, global_feat]), -10.0, 10.0).astype(np.float32)
 
