@@ -73,6 +73,41 @@ class EvenPolicy(BasePolicy):
                                np.zeros(2 * K)])
 
 
+class TiltedEvenPolicy(BasePolicy):
+    """"调校均匀"：均匀分配 + 带宽向弱用户倾斜。
+
+    来源：scripts/zz_probe_reward.py 上的常数策略网格搜索（4 seed × 60 步，
+    120 组 (rho, κ, β模式, w模式)）。网格最优为
+         rho = 0.50, κ = 1.00, β 均匀, w ∝ 1/γ0（带宽偏弱用户）
+    其平均 reward 0.5908，比 EvenPolicy 的 0.5165 高约 14%。
+
+    两个结论值得在论文里写：
+      · w ∝ 1/γ0 在所有格点上普遍优于均匀带宽 —— 弱用户带宽少、SINR 低，
+        给它多分带宽比多分功率更划算（速率的对数-线性部分占主导）；
+      · κ 越低 reward 越差 —— 在当前奖励下"主动压缩"不被鼓励。这是当前
+        奖励设计的已知局限，不是物理结论（见论文讨论节）。
+
+    与 EvenPolicy 接口完全一致，可原样喂给 env.step()。
+    """
+
+    name = "Tilted-Even"
+
+    def __init__(self, rho_mid: float = 0.50, kappa_mid: float = 1.0,
+                 tilt: float = 1.0):
+        self.rho_raw = _inv_sigmoid(rho_mid)
+        self.kappa_mid = float(np.clip(kappa_mid, 0.251, 0.999))
+        self.kappa_raw = _inv_kappa(self.kappa_mid, 0.25, 1.0)
+        self.tilt = float(tilt)
+
+    def act(self, obs, env, deterministic=True):
+        K = env.K
+        snr0 = np.maximum(env.channel.snr_linear(1.0), 1e-12)
+        # softmax(-tilt·ln γ0) = γ0^(-tilt) 归一化：tilt=1 即 w ∝ 1/γ0
+        tilt_logits = -self.tilt * np.log(snr0)
+        return np.concatenate([[self.rho_raw], np.full(K, self.kappa_raw),
+                               np.zeros(K), tilt_logits])
+
+
 class SNRGreedyPolicy(BasePolicy):
     """按单位功率 SNR 做注水式分配（物理方向正确的经典启发式）。
 

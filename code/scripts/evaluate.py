@@ -34,8 +34,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src import (EvenPolicy, ModelBasedPolicy, RandomPolicy, RSMAV2XEnv,
-                 SNRGreedyPolicy, build_agent, build_cfg_from_args, get_parser,
-                 results_dir)
+                 SNRGreedyPolicy, TiltedEvenPolicy, build_agent,
+                 build_cfg_from_args, get_parser, results_dir)
 from src.drl import AgentPolicy
 from src.runner import evaluate_policy, write_rows_csv
 
@@ -52,7 +52,7 @@ def parse_args() -> argparse.Namespace:
     parser = get_parser("RSMA-V2X 语义通信：统一评估入口")
     parser.add_argument("--ckpt", default=None, help="DRL 权重路径（--policies 含 ppo 时必填）")
     parser.add_argument("--policies", default="even",
-                        help="逗号分隔：ppo / even / greedy / random / model")
+                        help="逗号分隔：ppo / even / tilted / greedy / random / model")
     parser.add_argument("--methods", default="all",
                         help="逗号分隔：rsma_sem / rsma_bit / noma_sem / oma_sem / all")
     parser.add_argument("--Ks", default="8", help="逗号分隔的用户数列表")
@@ -87,6 +87,8 @@ def build_policies(names: list[str], cfg: dict, ckpt: str | None, env: RSMAV2XEn
             out.append(AgentPolicy(agent, name="PPO"))
         elif name == "even":
             out.append(EvenPolicy())
+        elif name == "tilted":
+            out.append(TiltedEvenPolicy())
         elif name == "greedy":
             out.append(SNRGreedyPolicy())
         elif name == "random":
