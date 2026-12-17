@@ -1,55 +1,72 @@
-﻿"""逐项分解 reward：sse_rel / uok / (1-violation)，对照 Even*。
+﻿"""------------------------------------------------------------
+奖励分解实验：把 reward 拆成 s_se 项 / uok 项 / violation 项，看每种策略各自卡在哪一项。
 
-DDPG 的 reward 比 Even* 低 0.06，到底丢在哪一项？三项各自的加权贡献列出来。
+reward = 0.40·min(s_se_net/(6K),1.5) + 0.40·mean(uok) + 0.20·(1−viol) − 功率罚
+所以直接从 info 里取原始量重算三项，不用猜权重从哪来。
+------------------------------------------------------------
 """
-import os, sys
+import os
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+import argparse
+
 import numpy as np
-from src import RSMAV2XEnv, build_agent, build_cfg_from_args, get_parser, EvenPolicy
+
+from src import RSMAV2XEnv, EvenPolicy, RandomPolicy, build_agent, build_cfg_from_args, get_parser
+from src.baselines import TiltedEvenPolicy, SNRGreedyPolicy
 from src.drl import AgentPolicy
 
-ap = get_parser("reward 分解")
-ap.add_argument("--ckpt", required=True)
-ap.add_argument("--K", type=int, default=8)
-ap.add_argument("--steps", type=int, default=100)
-a = ap.parse_args()
-cfg = build_cfg_from_args(a)
-K = a.K
-ref = float(cfg.get("reward", {}).get("sse_ref_per_user", 8.75)) * K
+CKPT = "checkpoints/dd_bc_kap50v2/agent.pt"
 
 
-def run(pol):
-    rows = []
-    for seed in (2000, 2001, 2002, 2003):
-        env = RSMAV2XEnv(cfg, seed=seed)
-        env.fixed_share = 0.65
-        obs = env.reset(K, 50.0)
-        for t in range(a.steps):
-            x = pol(obs, env)
-            obs, r, done, info = env.step(x, env.METHOD_RSMA_SEM)
-            rows.append([float(info.s_se_net), float(info.ok_rate),
-                         float(np.mean(info.violation)),
-                         float(np.mean(info.delay_ms)),
-                         float(np.mean(info.success_prob)),
-                         float(np.max(info.kappa))])
-            if done:
-                obs = env.reset(K, 50.0)
-    return np.array(rows, dtype=float).mean(0)
+def split_reward(info, K, w):
+    sse = min(float(info.s_se_net) / (6.0 * K), 1.5)
+    uok = float(np.mean(info.user_ok))
+    viol = float(np.mean(info.violation))
+    return np.array([w["sse"] * sse, w["uok"] * uok, w["viol"] * (1.0 - viol)])
 
 
-env0 = RSMAV2XEnv(cfg, seed=2000)
-o0 = env0.reset(K, 50.0)
-ag = build_agent("ddpg", o0.size, env0.act_dim, cfg, seed=0)
-ag.load(a.ckpt)
-p_ddpg = AgentPolicy(ag, name="d")
-even = EvenPolicy(rho_mid=0.4, kappa_mid=0.5, g_mid=0.65)
+def main():
+    ap = get_parser("奖励分解")
+    ap.add_argument("--K", type=int, default=8)
+    ap.add_argument("--steps", type=int, default=100)
+    ap.add_argument("--seeds", type=int, default=4)
+    a = ap.parse_args()
+    cfg = build_cfg_from_args(a)
+    w = dict(sse=0.40, uok=0.40, viol=0.20)
 
-for name, pol in [("Even*", lambda o, e: even.act(o, e, deterministic=True)),
-                  ("DDPG", lambda o, e: p_ddpg.act(o, e, deterministic=True))]:
-    sse, ok, vi, dl, ps, kmax = run(pol)
-    r_sse = 0.40 * min(sse / ref, 1.5)
-    r_ok = 0.40 * ok
-    r_ld = 0.20 * (1 - vi)
-    print(f"{name:6s} R={r_sse + r_ok + r_ld:.4f} = sse {r_sse:.4f} ({sse:.0f}/{ref:.0f})"
-          f" + ok {r_ok:.4f} ({ok:.3f}) + load {r_ld:.4f} (viol {vi:.3f})"
-          f"   [delay {dl:.1f}ms psuc {ps:.3f} kappa_max {kmax:.3f}]")
+    env0 = RSMAV2XEnv(cfg, seed=0)
+    obs0 = env0.reset(a.K, 50.0)
+    dd = AgentPolicy(build_agent("ddpg", obs0.size, env0.act_dim, cfg, seed=0))
+    dd.agent.load(CKPT)
+    dd.deterministic = True
+
+    pols = [("Even@best-g", EvenPolicy(rho_mid=0.40, kappa_mid=0.50, g_mid=0.65)),
+            ("Even", EvenPolicy()), ("Tilted-Even", TiltedEvenPolicy()),
+            ("SNR-Greedy", SNRGreedyPolicy()), ("Random", RandomPolicy()),
+            ("DDPG-BC", dd)]
+
+    print(f"{'policy':14s} {'R':>7s} {'sse项':>7s} {'截断?':>6s} {'ok项':>7s} {'uok':>6s} {'viol项':>7s} {'viol':>6s}")
+    for nm, p in pols:
+        acc = []
+        for s in range(2000, 2000 + a.seeds):
+            e = RSMAV2XEnv(cfg, seed=s)
+            if nm == "Even@best-g":
+                e.fixed_share = 0.65
+            obs = e.reset(a.K, 50.0)
+            for _ in range(a.steps):
+                act = p.act(obs, e)
+                obs, r, done, info = e.step(np.asarray(act), e.METHOD_RSMA_SEM)
+                acc.append(np.concatenate([split_reward(info, a.K, w),
+                                           [r, float(np.mean(info.user_ok)),
+                                            float(np.mean(info.violation))]]))
+                if done:
+                    obs = e.reset(a.K, 50.0)
+        m = np.mean(acc, axis=0)
+        print(f"{nm:14s} {m[3]:7.4f} {m[0]:7.4f} {'YES' if m[0] >= 0.6 - 1e-9 else 'no':>6s} "
+              f"{m[1]:7.4f} {m[4]:6.3f} {m[2]:7.4f} {m[5]:6.3f}")
+
+
+if __name__ == "__main__":
+    main()
