@@ -38,9 +38,10 @@ class EvenPolicy(BasePolicy):
     def act(self, obs, env):
         K = env.K
         a = np.zeros(env.act_dim)
-        a[0] = 0.0                                  # p_c_frac ≈ 0.2（sigmoid(0) 对应中点）
+        a[0] = 0.0                                  # p_c_frac = 0.02+0.58·σ(0) = 0.31
         a[1:1 + K] = 0.0                            # 均匀 softmax
-        a[1 + K:1 + 2 * K] = 3.0                    # ρ→1（sigmoid(3)≈0.95）
+        # 与 zhao_train.even_action 一致：ρ = 0.9（decode: ρ=0.25+0.75·σ(a_r)）
+        a[1 + K:1 + 2 * K] = np.log((0.9 - env.p.rho_min) / (1.0 - 0.9))
         return a
 
 
@@ -54,6 +55,30 @@ class RandomPolicy(BasePolicy):
         return self.rng.uniform(-2.0, 2.0, size=env.act_dim)
 
 
+def _encode_solver_action(env, sol, rho_c: float = 0.2) -> np.ndarray:
+    """把 solver 的解 (a, rho, p_c) 编码为 env 的动作向量。
+
+    ★ 必须按 `zhao_env.decode_action` 的**仿射** sigmoid 反解（2026-12-19 审计修复）：
+        p_c_frac = rho_c_min + (rho_c_max−rho_c_min)·σ(a[0])
+        rho_k    = rho_min   + (1−rho_min)·σ(a[1+K+k])
+      旧版直接把目标值当 logit（ρ_target/(1−ρ_target) / p_c/(1−p_c)），
+      导致 p_c=0.2 被解成 0.136、ρ=0.25 被解成 0.4375，Ref+ 被系统性低估。
+      动作会给 clip 到 ±3，所以 ρ 的可表示区间只有 [rho_min+(1−rho_min)σ(−3), 1−ρ_min−…]≈[0.2856,0.9644]。
+    """
+    K = env.K
+    p = env.p
+    a = np.zeros(env.act_dim)
+    t = (rho_c - env.rho_c_min) / (env.rho_c_max - env.rho_c_min)
+    t = float(np.clip(t, 1e-4, 1 - 1e-4))
+    a[0] = float(np.clip(np.log(t / (1 - t)), -3.0, 3.0))
+    a[1:1 + K] = np.log(np.maximum(np.asarray(sol["a"], dtype=float)
+                                  / max(float(np.sum(sol["a"])), 1e-9), 1e-9))
+    t2 = np.clip((np.asarray(sol["rho"], dtype=float) - p.rho_min) / (1.0 - p.rho_min),
+                 1e-4, 1 - 1e-4)
+    a[1 + K:1 + 2 * K] = np.clip(np.log(t2 / (1 - t2)), -3.0, 3.0)
+    return a
+
+
 class ZhaoRefPolicy(BasePolicy):
     """照抄 Zhao 的参照解：Algorithm 1 定 ρ + 闭式 a（MRT 等功率）。"""
 
@@ -64,15 +89,7 @@ class ZhaoRefPolicy(BasePolicy):
         sol = env.p.solve(g0, rho_c=0.2)
         if sol is None:
             return EvenPolicy().act(obs, env)
-        K = env.K
-        p_comp = env.p.p0 * float(np.sum(env.p.load(sol["rho"])))
-        P_tx = max(env.p.P_max - p_comp, 1e-6)
-        a = np.zeros(env.act_dim)
-        a[0] = np.log(max(sol["p_c"] / P_tx, 1e-4) / max(1 - sol["p_c"] / P_tx, 1e-4))
-        a[1:1 + K] = np.log(np.maximum(sol["a"] / max(float(np.sum(sol["a"])), 1e-9), 1e-9))
-        rho = np.clip(sol["rho"], env.p.rho_min + 1e-4, 1 - 1e-4)
-        a[1 + K:1 + 2 * K] = np.log(rho / (1 - rho))
-        return a
+        return _encode_solver_action(env, sol, rho_c=0.2)
 
 
 class ZhaoCoordPolicy(ZhaoRefPolicy):
@@ -85,14 +102,7 @@ class ZhaoCoordPolicy(ZhaoRefPolicy):
         sol = env.p.solve_coord(g0, rho_c=0.2)
         if sol is None:
             return EvenPolicy().act(obs, env)
-        K = env.K
-        a = np.zeros(env.act_dim)
-        a[0] = np.log(max(sol["p_c"] / max(sol["p_c"] / 0.2, 1e-9), 1e-4)
-                      / max(1 - sol["p_c"] / max(sol["p_c"] / 0.2, 1e-9), 1e-4))
-        a[1:1 + K] = np.log(np.maximum(sol["a"] / max(float(np.sum(sol["a"])), 1e-9), 1e-9))
-        rho = np.clip(sol["rho"], env.p.rho_min + 1e-4, 1 - 1e-4)
-        a[1 + K:1 + 2 * K] = np.log(rho / (1 - rho))
-        return a
+        return _encode_solver_action(env, sol, rho_c=0.2)
 
 
 def evaluate(policy, cfg, K, speed, seeds, episodes, repair_cmin=False, overrides=None):
@@ -139,6 +149,8 @@ def main() -> int:
     ap.add_argument("--rho-min", type=float, default=None, help="覆盖 rho_min")
     ap.add_argument("--interference-legacy", action="store_true",
                     help="退回等增益最坏干扰（interference_exact=False）")
+    ap.add_argument("--dist-power", action="store_true",
+                    help="启用 β 功率分配动作（动作 3K+1，ZhaoParams.dist_power=True）")
     args = ap.parse_args()
     cfg = load_config()
     seeds = [2000 + i for i in range(args.seeds)]
@@ -151,6 +163,8 @@ def main() -> int:
         overrides["rho_min"] = args.rho_min
     if args.interference_legacy:
         overrides["interference_exact"] = False
+    if args.dist_power:
+        overrides["dist_power"] = True
     pols = [ZhaoRefPolicy(), ZhaoCoordPolicy(), EvenPolicy(), RandomPolicy(seed=0)]
     rows = []
     for p in pols:

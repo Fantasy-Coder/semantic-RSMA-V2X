@@ -64,6 +64,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--no-eval", action="store_true", help="跳过训后快评")
     ap.add_argument("--repair-cmin", action="store_true",
                     help="开启 c_min 可行性投影（ZhaoParams.repair_cmin）")
+    ap.add_argument("--dist-power", action="store_true",
+                    help="启用 β 功率分配动作（动作 3K+1，ZhaoParams.dist_power=True）")
     return ap.parse_args()
 
 
@@ -96,6 +98,7 @@ def even_action(env) -> np.ndarray:
 def train(args, cfg, out_dir):
     env = ZhaoSemanticEnv(cfg, seed=args.seed)
     env.p.repair_cmin = bool(args.repair_cmin)
+    env.p.dist_power = bool(getattr(args, "dist_power", False))
     obs = env.reset(K=args.K, speed_kmh=args.speed)
     # ★ 维度以 _obs() 的真实返回为准：当前 src/zhao_env.py 的 obs_dim 属性按
     #   2K+3 计算，但 _obs() 实际拼的是 feat(K)+a_prev(K)+rho_prev(K)+glob(3)
@@ -209,11 +212,12 @@ def train(args, cfg, out_dir):
 # ----------------------------------------------------------------------
 # 快评：DDPG vs Even（同一批 eval seed，完整 episode）
 # ----------------------------------------------------------------------
-def evaluate(make_act, cfg, K, speed, seeds, episodes, repair_cmin=False):
+def evaluate(make_act, cfg, K, speed, seeds, episodes, repair_cmin=False, dist_power=False):
     sums, oks, rews, powers = [], [], [], []
     for seed in seeds:
         env = ZhaoSemanticEnv(cfg, seed=seed)
         env.p.repair_cmin = bool(repair_cmin)
+        env.p.dist_power = bool(dist_power)
         for _ in range(episodes):
             obs = env.reset(K=K, speed_kmh=speed)
             while True:
@@ -240,6 +244,8 @@ def quick_eval(args, cfg, agent, out_dir):
     seeds = [args.eval_seed_base + i for i in range(args.eval_seeds)]
     # Even 动作解码自检（打印到日志，证明 ρ 确实落在 0.9）
     probe = ZhaoSemanticEnv(cfg, seed=seeds[0])
+    probe.p.dist_power = bool(getattr(args, "dist_power", False))
+    probe.p.repair_cmin = bool(args.repair_cmin)
     probe.reset(K=args.K, speed_kmh=args.speed)
     par = probe.decode_action(even_action(probe))
     print(f"[eval] Even action decode: p_c_frac={par['p_c_frac']:.4f} "
@@ -253,7 +259,7 @@ def quick_eval(args, cfg, agent, out_dir):
         ("Even", lambda o, e: even_action(e)),
     ]:
         r = evaluate(make_act, cfg, args.K, args.speed, seeds, args.eval_episodes,
-                     repair_cmin=args.repair_cmin)
+                     repair_cmin=args.repair_cmin, dist_power=args.dist_power)
         r["policy"] = name
         results[name] = r
         rows.append(r)

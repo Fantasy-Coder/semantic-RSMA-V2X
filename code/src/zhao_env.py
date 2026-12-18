@@ -50,7 +50,7 @@ class ZhaoSemanticEnv:
 
     @property
     def act_dim(self) -> int:
-        return 2 * self.K + 1
+        return (3 * self.K + 1) if getattr(self.p, "dist_power", False) else (2 * self.K + 1)
 
     # ---------------- 观测 ----------------
     def _obs(self) -> np.ndarray:
@@ -100,8 +100,11 @@ class ZhaoSemanticEnv:
         p_comp = self.p.p0 * float(np.sum(self.p.load(par["rho"])))
         P_tx = max(self.p.P_max - p_comp, 1e-6)
         p_c = par["p_c_frac"] * P_tx
-        p_k = (P_tx - p_c) / max(self.K, 1)
-        r_c, r_p, r_0c = self.p.rsma_rates(g0, p_c, np.full(self.K, p_k))
+        if "beta" in par:
+            p_k_arr = (P_tx - p_c) * par["beta"]          # β 功率分配（dist_power=True）
+        else:
+            p_k_arr = np.full(self.K, (P_tx - p_c) / max(self.K, 1))
+        r_c, r_p, r_0c = self.p.rsma_rates(g0, p_c, p_k_arr)
         # 公共速率分配：按构造 Σa_k = r_0c，a_k≥0
         a = par["a_frac"] * r_0c
         # c_min 可行性投影（可选，ZhaoParams.repair_cmin）：把 a 投影到 c_k≥c_min 的可行单纯形。
@@ -112,7 +115,7 @@ class ZhaoSemanticEnv:
                 a = a_lo + (r_0c - float(np.sum(a_lo))) * par["a_frac"]
         c = self.p.semantic_rate(a, r_p, par["rho"])
         pen_c = 5.0 * max(0.0, self.p.c_min - float(np.min(c))) / self.p.c_min
-        pen_p = 5.0 * max(0.0, self.p.power_used(p_c, np.full(self.K, p_k), par["rho"])
+        pen_p = 5.0 * max(0.0, self.p.power_used(p_c, p_k_arr, par["rho"])
                          - self.p.P_max) / self.p.P_max
         reward = float(np.sum(c)) / self.c_scale - 1.0 - pen_c - pen_p
         self.channel.step(self.slot_s)
@@ -126,7 +129,7 @@ class ZhaoSemanticEnv:
             "c": c,
             "c_min": float(np.min(c)),
             "c_min_ok": bool(np.all(c >= self.p.c_min - 1e-6)),
-            "power": self.p.power_used(p_c, np.full(self.K, p_k), par["rho"]),
+            "power": self.p.power_used(p_c, p_k_arr, par["rho"]),
             "r_0c": r_0c, "a": a, "rho": par["rho"],
             "p_c_frac": par["p_c_frac"], "reward": reward,
         }
@@ -145,4 +148,9 @@ class ZhaoSemanticEnv:
         a_frac = np.exp(a_logit - np.max(a_logit))
         a_frac = a_frac / max(float(np.sum(a_frac)), 1e-9)
         rho = self.p.rho_min + (1.0 - self.p.rho_min) / (1.0 + np.exp(-rho_logit))
-        return {"p_c_frac": float(p_c_frac), "a_frac": a_frac, "rho": rho}
+        out = {"p_c_frac": float(p_c_frac), "a_frac": a_frac, "rho": rho}
+        if getattr(self.p, "dist_power", False):
+            b_logit = a[1 + 2 * self.K:1 + 3 * self.K]
+            b = np.exp(b_logit - np.max(b_logit))
+            out["beta"] = b / max(float(np.sum(b)), 1e-12)
+        return out

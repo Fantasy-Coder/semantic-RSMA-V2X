@@ -57,6 +57,9 @@ class ZhaoParams:
     #   把动作给出的 a 投影为 a_k = a_lo,k + (r_0^c − Σa_lo)·a_frac,k，从而**硬满足**式(12e)。
     #   默认关闭（不改变已有实验）；开时 zhao_env.step 内生效。
     repair_cmin: bool = False
+    # 私有流功率分配 β：False = 等功率（P_tx−p_c)/K（动作 2K+1，历史口径）；
+    #   True = β 为动作（softmax 归一，动作 3K+1）—— 扩展实验（2026-12-19）。
+    dist_power: bool = False
     B_seg: np.ndarray = field(init=False)
 
     def __post_init__(self):
