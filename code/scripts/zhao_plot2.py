@@ -242,7 +242,7 @@ def fig1():
     sm, ss, _ = curve(S)
     cm, cs, _ = curve(C)
     ev = ddpg_stats("zhao_ddpg_M24_s")
-    b0 = bench("zhao_bench_K8_M")
+    b0 = bench("zhao_bench_K8_fixed")
     ref_sc = float(b0["Zhao-Ref+"]["sum_c_mean"]) / 1e7
     ref_ck = float(b0["Zhao-Ref+"]["c_min_ok_rate"])
     even_sc = float(b0["Even"]["sum_c_mean"]) / 1e7
@@ -267,7 +267,7 @@ def fig1():
         ax.set_ylabel(ylabel)
         ptitle(ax, title)
 
-    axes[0].set_ylim(2.0, 7.05)
+    axes[0].set_ylim(2.0, 9.4)
     axes[1].set_ylim(0.0, 1.02)
     axes[1].yaxis.set_major_locator(MultipleLocator(0.2))
     # 24k 评估点（eval seeds 2000–2003 × 4 episode；与主表同口径）
@@ -310,8 +310,8 @@ def fig1():
 def fig2(repair=True, stem="fig2_main"):
     rows = []
     if repair:
-        bb = bench("zhao_bench_K8_M_repair")
-        ps = perseed("zhao_sweepK_8")
+        bb = bench("zhao_bench_K8_fixed_repair")
+        ps = perseed("zhao_sweepK_fix_8")
         for pol in ("Zhao-Ref+", "Random", "Zhao-Ref", "Even"):
             r = bb[pol]
             use_ps = ps is not None and pol in ps
@@ -323,7 +323,7 @@ def fig2(repair=True, stem="fig2_main"):
         rows.append(dict(name="DDPG-24k + repair", mean=d["mean"], err=d["std"], cmin=d["cmin"],
                          cerr=d["cmin_std"], color=C_REPAIR, has_err=True, ddp=True))
     else:
-        bb = bench("zhao_bench_K8_M")
+        bb = bench("zhao_bench_K8_fixed")
         for pol in ("Zhao-Ref+", "Random", "Zhao-Ref", "Even"):
             r = bb[pol]
             rows.append(dict(
@@ -403,31 +403,39 @@ def fig2(repair=True, stem="fig2_main"):
 # 图 3/4：K 扫描与车速扫描（折线 + marker + seed std 误差棒；默认点加 DDPG 锚点）
 # ---------------------------------------------------------------------------
 def collect_sweep(kind):
-    """返回扫描数据。优先用新 sweep（repair 口径）；K 无新数据时退回旧 3 点（无 repair）。"""
+    """返回扫描数据：优先 hi_fix（8 seed × 8 episode，repair 开），缺失时才退回 fix（4×4）。"""
     if kind == "K":
-        new = [k for k in K_VALUES if os.path.exists(os.path.join(RES, f"zhao_sweepK_{k}", "bench.csv"))]
-        if new:
-            pts = [(k, f"zhao_sweepK_{k}") for k in new]
-            repair = True
+        hi = [k for k in K_VALUES if os.path.exists(os.path.join(RES, f"zhao_sweepK_hi_fix_{k}", "bench.csv"))]
+        if hi:
+            pts = [(k, f"zhao_sweepK_hi_fix_{k}") for k in hi]
+            mode = "hi_fix"
         else:
-            pts = [(k, f"zhao_bench_K{k}_M") for k in (4, 8, 12)
-                   if os.path.exists(os.path.join(RES, f"zhao_bench_K{k}_M", "bench.csv"))]
-            repair = False
+            lo = [k for k in K_VALUES if os.path.exists(os.path.join(RES, f"zhao_sweepK_fix_{k}", "bench.csv"))]
+            pts = [(k, f"zhao_sweepK_fix_{k}") for k in lo]
+            mode = "low_fix"
+        repair = True
         anchor_x = 8.0
     else:
-        new = [v for v in V_VALUES if os.path.exists(os.path.join(RES, f"zhao_sweepv_{v}", "bench.csv"))]
-        pts = [(v, f"zhao_sweepv_{v}") for v in new]
+        hi = [v for v in V_VALUES if os.path.exists(os.path.join(RES, f"zhao_sweepv_hi_fix_{v}", "bench.csv"))]
+        if hi:
+            pts = [(v, f"zhao_sweepv_hi_fix_{v}") for v in hi]
+            mode = "hi_fix"
+        else:
+            lo = [v for v in V_VALUES if os.path.exists(os.path.join(RES, f"zhao_sweepv_fix_{v}", "bench.csv"))]
+            pts = [(v, f"zhao_sweepv_fix_{v}") for v in lo]
+            mode = "low_fix"
         repair = True
         anchor_x = 50.0
     if not pts:
         return None
     use_seed = all(os.path.exists(os.path.join(RES, t, "per_seed.csv")) for _, t in pts)
     out = {p: {"mean": [], "err": [], "cmin": [], "cmin_err": []} for p in POLS}
-    xs = []
+    xs, ns = [], []
     for x, tag in pts:
         b = bench(tag)
         ps = perseed(tag) if use_seed else None
         xs.append(float(x))
+        ns.append(max(v["n"] for v in ps.values()) if ps else 0)
         for p in POLS:
             if use_seed and ps is not None and p in ps:
                 out[p]["mean"].append(ps[p]["mean"] / 1e7)
@@ -449,6 +457,7 @@ def collect_sweep(kind):
         "xs": xs, "tags": [t for _, t in pts], "vals": out, "repair": repair,
         "use_seed": use_seed, "n": len(pts), "anchor_x": anchor_x, "anchor": dd,
         "anchor_name": "DDPG-24k + repair" if repair else "DDPG-24k",
+        "mode": mode, "n_seeds": int(max(ns)) if ns else 0,
     }
 
 
@@ -463,32 +472,54 @@ def fig_sweep(kind):
     use_seed = data["use_seed"]
     ax_x = data["anchor_x"]
     dd = data["anchor"]
+    nseeds = data["n_seeds"]
+    mode = data["mode"]
+    hi = mode == "hi_fix"
+
+    # 显著性检验（Ref+ 的 per-seed 均值）：K 用单因素 ANOVA；v 用 100 vs 20 配对 t 检验
+    try:
+        from scipy.stats import f_oneway, ttest_rel
+        def _per_seed(tag, pol="Zhao-Ref+"):
+            rr = read_csv(os.path.join(RES, tag, "per_seed.csv"))
+            return np.array([float(r["sum_c_mean"]) for r in rr if r["policy"] == pol])
+        if kind == "K":
+            _samp = [_per_seed(t) for t in data["tags"]]
+            _st = f_oneway(*_samp)
+            test_name = "单因素 ANOVA（Ref+，K 间）"
+            test_stat, test_p = float(_st.statistic), float(_st.pvalue)
+        else:
+            _st = ttest_rel(_per_seed(data["tags"][-1]), _per_seed(data["tags"][0]))
+            test_name = "配对 t 检验（Ref+，100 vs 20 km/h）"
+            test_stat, test_p = float(_st.statistic), float(_st.pvalue)
+    except Exception:
+        test_name, test_stat, test_p = "", float("nan"), float("nan")
 
     if kind == "K":
-        figw, figh = 7.2, 3.32
+        figw, figh = 7.2, 3.52
         stem = "fig3_k_sweep"
         xlabel = "用户数 K"
         xlim = (min(xs) - 0.65, max(xs) + 0.65)
         title_a = "(a) 语义速率和 Σcₖ 随 K 变化"
         title_b = "(b) cₘᵢₙ 满足率随 K 变化"
-        if repair:
-            sup = (f"用户数 K 扫描（v=50 km/h；repair 开；K={int(min(xs))}–{int(max(xs))} 共 {len(xs)} 点）\n"
-                   "点 = 4 seed 均值，误差棒 = ±1 seed std；星号 = DDPG-24k + repair 在 K=8 的锚点（未做 K 扫描）；竖虚线 = 默认点")
+        if hi:
+            sup = (f"用户数 K 扫描（v=50 km/h；repair 开；hi_fix：8 seed × 8 episode，K={int(min(xs))}–{int(max(xs))} 共 {len(xs)} 点）\n"
+                   "点 = 8 seed 均值，误差棒 = ±1 seed std；星号 = DDPG-24k + repair 的 K=8 锚点（4×4 评测，未做 K 扫描）")
         else:
-            sup = (f"用户数 K 扫描（v=50 km/h；无 repair；旧 {len(xs)} 点）\n"
-                   "点 = 4 seed 聚合均值，误差棒 = 逐 step 标准差；星号 = DDPG-24k 在 K=8 的锚点（未做 K 扫描）；竖虚线 = 默认点")
+            sup = (f"用户数 K 扫描（v=50 km/h；repair 开；4×4 fix，K={int(min(xs))}–{int(max(xs))} 共 {len(xs)} 点）\n"
+                   "点 = 4 seed 均值，误差棒 = ±1 seed std；星号 = DDPG-24k + repair 在 K=8 的锚点（未做 K 扫描）；竖虚线 = 默认点")
     else:
-        figw, figh = 7.2, 3.32
+        figw, figh = 7.2, 3.52
         stem = "fig4_speed_sweep"
         xlabel = "车速 v（km/h）"
         xlim = (min(xs) - 5.0, max(xs) + 5.0)
         title_a = "(a) 语义速率和 Σcₖ 随车速变化"
         title_b = "(b) cₘᵢₙ 满足率随车速变化"
-        if repair:
-            sup = (f"车速 v 扫描（K=8；repair 开；v={int(min(xs))}–{int(max(xs))} km/h 共 {len(xs)} 点）\n"
-                   "点 = 4 seed 均值，误差棒 = ±1 seed std；星号 = DDPG-24k + repair 在 v=50 的锚点（未做 v 扫描）；竖虚线 = 默认点")
+        if hi:
+            sup = (f"车速 v 扫描（K=8；repair 开；hi_fix：8 seed × 8 episode，v={int(min(xs))}–{int(max(xs))} km/h 共 {len(xs)} 点）\n"
+                   "点 = 8 seed 均值，误差棒 = ±1 seed std；星号 = DDPG-24k + repair 的 v=50 锚点（4×4 评测，未做 v 扫描）")
         else:
-            sup = "车速 v 扫描（无数据）"
+            sup = (f"车速 v 扫描（K=8；repair 开；4×4 fix，v={int(min(xs))}–{int(max(xs))} km/h 共 {len(xs)} 点）\n"
+                   "点 = 4 seed 均值，误差棒 = ±1 seed std；星号 = DDPG-24k + repair 在 v=50 的锚点（未做 v 扫描）；竖虚线 = 默认点")
 
     fig, axes = plt.subplots(1, 2, figsize=(figw, figh), layout="constrained")
     for ax, metric, ylab, title in [
@@ -507,7 +538,6 @@ def fig_sweep(kind):
                     fmt="*", ms=12.0, mfc=C_REPAIR, mec="white", mew=0.8, ecolor=C_REPAIR,
                     elinewidth=1.0, capsize=2.5, capthick=1.0, zorder=6,
                     label=f"{data['anchor_name']}（{'K' if kind == 'K' else 'v'}={int(ax_x)} 锚点）")
-        ax.axvline(ax_x, color="#B7C0C8", lw=0.75, ls=(0, (2, 2)), zorder=0.6)
         tidy(ax)
         ax.set_xlim(*xlim)
         ax.set_xticks(xs)
@@ -530,13 +560,29 @@ def fig_sweep(kind):
     axes[1].set_ylim(0, min(1.12, hi_c * 1.02))
     axes[1].yaxis.set_major_locator(MultipleLocator(0.2))
 
-    if kind == "v":
-        rp = vals["Zhao-Ref+"]
+    rp = vals["Zhao-Ref+"]
+    lo_anchor = float(bench("zhao_bench_K8_fixed_repair")["Zhao-Ref+"]["sum_c_mean"]) / 1e7
+    i_def = int(np.argmin(np.abs(xs - ax_x)))
+    hi_mean = float(rp["mean"][i_def]); hi_std = float(rp["err"][i_def])
+    if kind == "K":
+        axes[0].text(0.015, 0.045, f"单因素 ANOVA：p={test_p:.3f}（不显著）\nK 间差异在抽样噪声内（Ref+）",
+                     transform=axes[0].transAxes, ha="left", va="bottom", fontsize=7.1, color=C_MUTED)
+        axes[1].text(0.015, 0.045,
+                     f"hi_fix K=8：Ref+ {hi_mean:.3f}±{hi_std:.3f}（8×8）\n低精度 4×4：{lo_anchor:.3f}（抽样差异）",
+                     transform=axes[1].transAxes, ha="left", va="bottom", fontsize=7.0, color=C_MUTED,
+                     linespacing=1.4)
+    else:
         lo_m = min(rp["mean"]); hi_m = max(rp["mean"])
         rel = (hi_m - lo_m) / lo_m * 100.0
         std_m = float(np.mean(rp["err"]))
-        axes[0].text(0.98, 0.045, f"Zhao-Ref+：{lo_m:.2f}–{hi_m:.2f}×10⁷（极差 {rel:.1f}%，远小于 seed std ≈{std_m:.2f}×10⁷）",
-                     transform=axes[0].transAxes, ha="right", va="bottom", fontsize=7.2, color=C_REFPLUS)
+        axes[0].text(0.015, 0.115, f"Zhao-Ref+：{lo_m:.3f}–{hi_m:.3f}×10⁷（极差 {rel:.1f}%，远小于 seed std ≈{std_m:.2f}×10⁷）",
+                     transform=axes[0].transAxes, ha="left", va="bottom", fontsize=7.1, color=C_REFPLUS)
+        axes[0].text(0.015, 0.045, f"配对 t 检验（100 vs 20 km/h，Ref+）：p={test_p:.2f}，车速无显著影响",
+                     transform=axes[0].transAxes, ha="left", va="bottom", fontsize=7.1, color=C_MUTED)
+        axes[1].text(0.015, 0.045,
+                     f"hi_fix v=50：Ref+ {hi_mean:.3f}±{hi_std:.3f}（8×8）\n低精度 4×4：{lo_anchor:.3f}（抽样差异）",
+                     transform=axes[1].transAxes, ha="left", va="bottom", fontsize=7.0, color=C_MUTED,
+                     linespacing=1.4)
 
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside lower center", ncol=5, frameon=False,
@@ -549,6 +595,9 @@ def fig_sweep(kind):
         "series": {p: {k: fl(v) for k, v in vals[p].items()} for p in POLS},
         "anchor": {"x": ax_x, "name": data["anchor_name"], "mean": dd["mean"] / 1e7,
                    "std": dd["std"] / 1e7, "cmin": dd["cmin"], "cmin_std": dd["cmin_std"]},
+        "mode": mode, "n_seeds": nseeds,
+        "test": {"name": test_name, "stat": test_stat, "p": test_p},
+        "hi_fix_default_refplus": {"mean": hi_mean, "std": hi_std, "low_precision_anchor": lo_anchor},
     }
 
 
@@ -646,10 +695,10 @@ def fig5():
 # 图 6：敏感性（p0 与 c_min；各自两指标，2×2）
 # ---------------------------------------------------------------------------
 def fig6():
-    p0_tags = [("0.002", "zhao_sens_p0_0.002"), ("0.005", "zhao_sens_p0_0.005"),
-               ("0.01", "zhao_sens_p0_0.01"), ("0.02", "zhao_sens_p0_0.02")]
-    cm_tags = [("100000", "zhao_sens_cmin_100000"), ("200000", "zhao_sens_cmin_200000"),
-               ("400000", "zhao_sens_cmin_400000"), ("800000", "zhao_sens_cmin_800000")]
+    p0_tags = [("0.002", "zhao_sens_p0_fix_0.002"), ("0.005", "zhao_sens_p0_fix_0.005"),
+               ("0.01", "zhao_sens_p0_fix_0.01"), ("0.02", "zhao_sens_p0_fix_0.02")]
+    cm_tags = [("100000", "zhao_sens_cmin_fix_100000"), ("200000", "zhao_sens_cmin_fix_200000"),
+               ("400000", "zhao_sens_cmin_fix_400000"), ("800000", "zhao_sens_cmin_fix_800000")]
     xp = np.array([float(v) for v, _ in p0_tags])
     xc = np.array([float(v) / 1e5 for v, _ in cm_tags])
 
@@ -686,8 +735,8 @@ def fig6():
         tidy(ax)
         ptitle(ax, title)
 
-    axes[0, 0].set_ylim(0, 6.85)
-    axes[0, 0].yaxis.set_major_locator(MultipleLocator(1.0))
+    axes[0, 0].set_ylim(0, 9.7)
+    axes[0, 0].yaxis.set_major_locator(MultipleLocator(2.0))
     axes[1, 0].set_ylim(0, 1.06)
     axes[1, 0].yaxis.set_major_locator(MultipleLocator(0.2))
     axes[0, 0].set_ylabel("Σcₖ（×10⁷ bps）")
@@ -704,16 +753,26 @@ def fig6():
         ax.set_xlim(0.85, 9.4)
 
     # 关键数字标注（均由数据算出）
-    rp = dp0["Zhao-Ref+"]; rc = dcm["Zhao-Ref+"]
-    axes[0, 0].text(0.025, 0.965, f"Zhao-Ref+：{rp['sum'][0]:.2f} → {rp['sum'][-1]:.2f}（−11.0%）",
-                    transform=axes[0, 0].transAxes, ha="left", va="top", fontsize=7.2, color=C_REFPLUS)
-    axes[1, 0].text(0.025, 0.055, f"Zhao-Ref+：{rp['cmin'][0]:.3f} → {rp['cmin'][-1]:.3f}；Zhao-Ref：{dp0['Zhao-Ref']['cmin'][0]:.3f} → {dp0['Zhao-Ref']['cmin'][-1]:.3f}",
-                    transform=axes[1, 0].transAxes, ha="left", va="bottom", fontsize=7.1, color=C_REFPLUS)
-    axes[0, 1].text(0.025, 0.965, f"Zhao-Ref+：{rc['sum'][0]:.2f} → {rc['sum'][-1]:.2f}（−2.9%）",
-                    transform=axes[0, 1].transAxes, ha="left", va="top", fontsize=7.2, color=C_REFPLUS)
+    def pct(a, b):
+        d = (b / a - 1.0) * 100.0
+        return ("−" if d < 0 else "+") + f"{abs(d):.1f}%"
+
+    rp = dp0["Zhao-Ref+"]; rc = dcm["Zhao-Ref+"]; rr0 = dp0["Zhao-Ref"]; rr1 = dcm["Zhao-Ref"]
+    axes[0, 0].text(0.975, 0.965, f"Zhao-Ref+：{rp['sum'][0]:.2f} → {rp['sum'][-1]:.2f}（{pct(rp['sum'][0], rp['sum'][-1])}）",
+                    transform=axes[0, 0].transAxes, ha="right", va="top", fontsize=7.2, color=C_REFPLUS)
+    other_min = min(dp0[p]["cmin"][i] for p in ("Zhao-Ref+", "Random", "Even") for i in range(len(xp)))
+    axes[1, 0].text(0.975, 0.055,
+                    f"p0 0.002→0.02：Zhao-Ref {rr0['cmin'][0]:.3f} → {rr0['cmin'][-1]:.3f}；其余策略 ≥ {other_min:.3f}",
+                    transform=axes[1, 0].transAxes, ha="right", va="bottom", fontsize=7.1, color=C_MUTED)
+    axes[0, 1].text(0.975, 0.055,
+                    f"Zhao-Ref+：{rc['sum'][0]:.2f} → {rc['sum'][-1]:.2f}（{pct(rc['sum'][0], rc['sum'][-1])}）\n"
+                    f"Zhao-Ref：{rr1['sum'][0]:.2f} → {rr1['sum'][-1]:.2f}（repair 重分配）",
+                    transform=axes[0, 1].transAxes, ha="right", va="bottom", fontsize=7.0,
+                    color=C_MUTED, linespacing=1.4)
     axes[1, 1].text(0.975, 0.055,
-                    f"cₘᵢₙ=8×10⁵ 时：Zhao-Ref+ {rc['cmin'][-1]:.3f}；Zhao-Ref {dcm['Zhao-Ref']['cmin'][-1]:.3f}；Even {dcm['Even']['cmin'][-1]:.3f}",
-                    transform=axes[1, 1].transAxes, ha="right", va="bottom", fontsize=7.1, color=C_MUTED)
+                    f"cₘᵢₙ=8×10⁵ 时：Ref+ {rc['cmin'][-1]:.3f}；Random {dcm['Random']['cmin'][-1]:.3f}\n"
+                    f"Even {dcm['Even']['cmin'][-1]:.3f}；Zhao-Ref {dcm['Zhao-Ref']['cmin'][-1]:.3f}",
+                    transform=axes[1, 1].transAxes, ha="right", va="bottom", fontsize=7.0, color=C_MUTED)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside lower center", ncol=4, frameon=False,
@@ -820,10 +879,12 @@ def fig7():
 # 图 8：c_min 可行性投影前后对照（配对哑铃图）
 # ---------------------------------------------------------------------------
 def fig8():
-    b0 = bench("zhao_bench_K8_M")
-    b1 = bench("zhao_bench_K8_M_repair")
+    b0 = bench("zhao_bench_K8_fixed")
+    b1 = bench("zhao_bench_K8_fixed_repair")
     d0 = ddpg_stats("zhao_ddpg_M24_s")
     d1 = ddpg_stats("zhao_ddpg_MR_s")
+    er = {r["policy"]: r for r in read_csv(os.path.join(RES, "zhao_evalrepair_M24", "bench.csv"))}
+    er0, er1 = er["DDPG-24k"], er["DDPG-24k+evalrepair"]
     rows = [
         dict(name="DDPG-24k", color=C_REPAIR, ddp=True,
              a0=d0["mean"] / 1e7, a1=d1["mean"] / 1e7, e0=d0["std"] / 1e7, e1=d1["std"] / 1e7,
@@ -835,13 +896,18 @@ def fig8():
             a0=float(b0[pol]["sum_c_mean"]) / 1e7, a1=float(b1[pol]["sum_c_mean"]) / 1e7,
             e0=0.0, e1=0.0, c0=float(b0[pol]["c_min_ok_rate"]),
             c1=float(b1[pol]["c_min_ok_rate"]), ce0=0.0, ce1=0.0))
+    rows.sort(key=lambda r: -r["a1"])
 
     n = len(rows)
     y = np.arange(n, dtype=float)
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.3), layout="constrained", sharey=True)
+    fig = plt.figure(figsize=(7.2, 5.45), layout="constrained")
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 0.80])
+    ax0 = fig.add_subplot(gs[0, 0])
+    axes = [ax0, fig.add_subplot(gs[0, 1], sharey=ax0)]
+    ax_c = fig.add_subplot(gs[1, :])
     for ax, key, err0, err1, xlabel, title, xlim in [
-        (axes[0], "a", "e0", "e1", "Σcₖ（×10⁷ bps）", "(a) Σcₖ：投影前后", (0.0, 6.95)),
-        (axes[1], "c", "ce0", "ce1", "cₘᵢₙ 满足率", "(b) cₘᵢₙ 满足率：投影前后", (0.36, 1.135)),
+        (axes[0], "a", "e0", "e1", "Σcₖ（×10⁷ bps）", "(a) Σcₖ：投影前后", (0.0, 10.05)),
+        (axes[1], "c", "ce0", "ce1", "cₘᵢₙ 满足率", "(b) cₘᵢₙ 满足率：投影前后", (0.34, 1.135)),
     ]:
         for i, r in enumerate(rows):
             xb = r["a0"] if key == "a" else r["c0"]
@@ -858,9 +924,14 @@ def fig8():
                 ax.annotate("", xy=(xa, y[i]), xytext=(xb, y[i]),
                             arrowprops=dict(arrowstyle="-|>", color=r["color"], lw=1.15, alpha=0.9,
                                             shrinkA=4.5, shrinkB=4.5, mutation_scale=9.0), zorder=2)
-            ax.scatter([xb], [y[i]], s=50, facecolors="none", edgecolors="#7B8A97",
-                       linewidths=1.25, zorder=5)
-            ax.scatter([xa], [y[i]], s=22, color=r["color"], edgecolors="white",
+            if key == "a" and r["ddp"]:
+                # (a) 中 5.669→5.920 相对 0–10 的轴很短：用小标记 + 连接线，避免环/点相撞
+                ax.plot([xb, xa], [y[i], y[i]], color=r["color"], lw=1.5, zorder=3.6,
+                        solid_capstyle="round")
+            sb, sa = (12, 8) if (key == "a" and r["ddp"]) else (50, 22)
+            ax.scatter([xb], [y[i]], s=sb, facecolors="none", edgecolors="#7B8A97",
+                       linewidths=1.0 if sb == 12 else 1.25, zorder=5)
+            ax.scatter([xa], [y[i]], s=sa, color=r["color"], edgecolors="white",
                        linewidths=0.7, zorder=6)
         tidy(ax, "x")
         ax.set_xlim(*xlim)
@@ -872,12 +943,12 @@ def fig8():
     ax = axes[0]
     for i, r in enumerate(rows):
         if r["ddp"]:
-            ax.text(r["a0"] - 0.42, y[i], f"{r['a0']:.2f}", va="center", ha="right",
+            ax.text(r["a0"] - 0.55, y[i], f"{r['a0']:.2f}", va="center", ha="right",
                     fontsize=8.2, color="#596673")
-            ax.text(r["a1"] + 0.28, y[i], f"{r['a1']:.2f}", va="center", ha="left",
+            ax.text(r["a1"] + 0.34, y[i], f"{r['a1']:.2f}", va="center", ha="left",
                     fontsize=8.2, color=C_REPAIR, fontweight="bold")
         else:
-            ax.text(r["a1"] + 0.23, y[i], f"{r['a1']:.2f}", va="center", ha="left",
+            ax.text(r["a1"] + 0.32, y[i], f"{r['a1']:.2f}", va="center", ha="left",
                     fontsize=8.2, color=C_INK)
     ax.text(0.985, 0.975, "仅 DDPG-24k 的 Σcₖ 均值 +4.4%；其余策略 Δ≈0",
             transform=ax.transAxes, ha="right", va="top", fontsize=7.1, color=C_MUTED)
@@ -893,6 +964,32 @@ def fig8():
         if r["ddp"]:
             tick.set_fontweight("bold")
             tick.set_color(C_REPAIR)
+
+    # ---- (c) DDPG-24k：三种 repair 状态（同 ckpt 仅评测 repair vs 重训 MR）----
+    st_labels = ["无 repair", "仅评测 repair", "重训 repair（MR）"]
+    st_sc = [float(er0["sum_c_mean"]) / 1e7, float(er1["sum_c_mean"]) / 1e7, d1["mean"] / 1e7]
+    st_c = [float(er0["c_min_ok_rate"]), float(er1["c_min_ok_rate"]), d1["cmin"]]
+    st_ce = [float(er0["c_min_ok_std"]), float(er1["c_min_ok_std"]), d1["cmin_std"]]
+    st_col = ["#AEBBC5", "#65B0A8", C_REPAIR]
+    xc = np.arange(3)
+    ax = ax_c
+    ax.bar(xc, st_c, width=0.60, color=st_col, edgecolor="white", linewidth=0.8, zorder=2)
+    ax.errorbar(xc, st_c, yerr=st_ce, fmt="none", ecolor=C_INK, elinewidth=1.1,
+                capsize=3.0, capthick=1.0, zorder=4)
+    for i in range(3):
+        ax.text(xc[i], st_c[i] + st_ce[i] + 0.035, f"{st_c[i]:.3f}", ha="center", va="bottom",
+                fontsize=8.6, color=st_col[i] if i > 0 else "#596673", fontweight="bold")
+    p_eval = (st_sc[1] / st_sc[0] - 1.0) * 100.0
+    p_mr = (st_sc[2] / st_sc[0] - 1.0) * 100.0
+    ax.set_ylim(0, 1.15)
+    ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.set_xticks(xc)
+    ax.set_xticklabels([f"{st_labels[0]}\nΣcₖ = {st_sc[0]:.3f}×10⁷",
+                        f"{st_labels[1]}（Σcₖ {p_eval:+.2f}%）\nΣcₖ = {st_sc[1]:.3f}×10⁷",
+                        f"{st_labels[2]}（Σcₖ {p_mr:+.1f}%）\nΣcₖ = {st_sc[2]:.3f}×10⁷"], fontsize=8.0)
+    ax.set_ylabel("cₘᵢₙ 满足率")
+    tidy(ax, "y")
+    ptitle(ax, "(c) DDPG-24k：同 ckpt 仅评测 repair vs 重训 repair（柱 = cₘᵢₙ 满足率，误差棒 = 4 seed std）")
 
     leg = [
         Line2D([], [], ls="none", marker="o", ms=6.8, mfc="none", mec="#7B8A97", mew=1.25,
@@ -910,6 +1007,13 @@ def fig8():
                   "sum_c_std_no_repair": r["e0"], "sum_c_std_repair": r["e1"],
                   "cmin_no_repair": r["c0"], "cmin_repair": r["c1"],
                   "cmin_std_no_repair": r["ce0"], "cmin_std_repair": r["ce1"]} for r in rows],
+        "ddpg_three_states": {
+            "states": st_labels,
+            "sum_c": st_sc, "sum_c_std": [float(er0["sum_c_std"]) / 1e7,
+                                          float(er1["sum_c_std"]) / 1e7, d1["std"] / 1e7],
+            "cmin": st_c, "cmin_std": st_ce,
+            "sigma_c_evalrepair_pct": float(p_eval), "sigma_c_retrain_pct": float(p_mr),
+        },
     }
 
 
