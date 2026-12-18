@@ -1,0 +1,25 @@
+== PSCom-RSMA+ boundary diagnostic (default point: p0=0.005, Pmax=1, B=10MHz, noise x1) ==
+policy=PSCom-RSMA+(含p_c=0边界) sum_c=8.8620467908e+07 c_min_ok=1.000000 reward=+2.484745 n=480 time=22.5s
+pc_selected counts (480 steps)={'0.00': 450, '0.05': 12, '0.10': 8, '0.20': 10}; pc0_selected=450; fallback=0
+comparison: SDMA=8.860180e7 (actual old result), RSMA(fixed0.2)=8.522278e7, RSMA+ =8.787891e7
+
+== solver-level equivalence at p_c=0: solve_coord(g0, rho_c=0.0) vs solve_sdma(env.p,g0), all 480 default steps ==
+steps=480 max|sum_c diff|=0.000000e+00 max|rho diff|=0.000000e+00 c_min_ok mismatches=0 None/mismatch=0 time=5.7s
+=> at p_c=0, the RSMA solver (solve_coord) and SDMA solver (solve_sdma) give the same solution on all 480 anchor steps.
+
+== first-step finer pc probe (seed 2000, ep0, t0): solver sum_c vs pc ==
+pc=0.000: solver sum_c=7.661159e+07 c_min_ok=True
+pc=0.010: solver sum_c=7.639561e+07 c_min_ok=True
+pc=0.020: solver sum_c=7.617835e+07 c_min_ok=True
+pc=0.030: solver sum_c=7.595923e+07 c_min_ok=True
+pc=0.040: solver sum_c=7.573788e+07 c_min_ok=True
+pc=0.050: solver sum_c=7.551344e+07 c_min_ok=True
+pc=0.075: solver sum_c=7.494112e+07 c_min_ok=True
+pc=0.100: solver sum_c=7.435374e+07 c_min_ok=True
+pc=0.150: solver sum_c=7.313099e+07 c_min_ok=True
+pc=0.200: solver sum_c=7.183913e+07 c_min_ok=True
+pc=0.300: solver sum_c=6.901905e+07 c_min_ok=True
+pc=0.400: solver sum_c=6.582460e+07 c_min_ok=True
+pc=0.500: solver sum_c=6.215878e+07 c_min_ok=True
+SDMA pack: sum_c=7.661159e+07
+=> sum_c is monotone decreasing in pc on this step; the optimum is the boundary pc=0 (== SDMA), not a finer-grid issue.

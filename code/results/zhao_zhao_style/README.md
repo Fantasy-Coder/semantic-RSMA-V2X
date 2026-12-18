@@ -1,34 +1,37 @@
-# zhao_zhao_style —— 照抄 Zhao §IV 的 4 类单变量扫描（K=8, v=50, 4×4, repair on）
+# zhao_zhao_style —— 照抄 Zhao §IV 的 4 类扫描（修订：6 线，含 PSCom-RSMA+）
 
-完整报告：`docs/结果-Zhao-第七批-照抄Zhao仿真.md`（项目 `docs/` 目录）。
+完整报告：`docs/结果-Zhao-第七批-照抄Zhao仿真.md`。
+
+## 6 条线
+
+`PSCom-RSMA+`（proposed，pc 网格 {0.05,0.10,0.20,0.30,0.40,0.50} × solve_coord；`src/zhao_rsmaplus.py`）、
+`PSCom-RSMA(0.2)`（旧 Ref+，固定 pc=0.2，保留对照）、`PSCom-NOMA`、`PSCom-SDMA`、
+`Non-semantic-RSMA`（`src/zhao_baselines.py`）、`DDPG-24k`（4 ckpt zero-shot、无 repair，n=1920）。
+解析线 n_steps=480（4 seeds × 4 eps × 30）。协议与 `zhao_bench_K8_fixed_repair` 相同。
 
 ## 文件
 
-- `sweep_p0.csv` / `sweep_pmax.csv` / `sweep_bandwidth.csv` / `sweep_noise.csv`
-  —— 任务要求的 6 列：`param_value, policy, sum_c_mean, c_min_ok, reward, n_steps`。
-- `sweep_*_per_seed.csv`：每 (point, policy, eval seed) 一行（DDPG 为 4 ckpt 的 seed 均值）。
-- `sweep_*_summary.csv`：另含 `sum_c_seed_std` 等（误差棒）、`power_mean`、`p_comp_share_mean`。
-- `anchor_check.json`：PSCom-RSMA 默认点与 `zhao_bench_K8_fixed_repair` 的 Ref+ 行逐位相同（diff 0.0）；DDPG 默认点与 4 个 `eval_quick.csv` 均值差 7.45e-9；**PASS**。
-- `checks.txt`：动作空间饱和值、p_c=0/1 / ρ=1 对齐抽查、Non-semantic `c_scale` 恢复抽查（全 True）。
-- `formula_audit.txt`：3 个 baseline pack vs 公式手算，逐用户 c 最大绝对差 0.0。
-- `fig10_realized_comp_share_from_p0.csv`：p0 扫描的 realized `p_comp/P_max` 诊断（**不是**第⑤独立扫描；第⑤按任务允许跳过，理由见报告 §6）。
-- `run_log.txt` / `manifest.json`：运行日志与配置。
-- `../zhao_zhao_style_smoke/`：1 seed × 1 episode smoke（不引用数值）。
+- `sweep_{p0,pmax,bandwidth,noise}.csv`：6 列主表（6 线；p0 36 行，pmax 30，B 24，noise 24）。
+- `sweep_<scan>_rsmaplus.csv`：RSMA+ 单线 6 列副表。
+- `sweep_<scan>_per_seed.csv` / `_summary.csv`：seed 明细与 seed std、power、p_comp share。
+- `prior_5line_backup/`：首轮 5 线（旧 PSCom-RSMA=固定0.2）原始 CSV/锚点/日志备份。
+- `anchor_check.json` / `anchor_check_rsmaplus.json`：旧 0.2 默认点与锚点 diff=0.0；RSMA+ 默认点 87,878,913.7054 ≥ 锚点 85,222,775.9395（+2.656e6）；DDPG 锚点差 7.45e-9；PASS。
+- `rsmaplus_pc_choice.csv`：每点 480 拍选中的 pc 分布（默认 462/480 选 0.05；B20/40 全选 0.05）。
+- `rsmaplus_boundary_diagnostic.txt`：默认点"含 p_c=0 边界"诊断 88,620,467.91 > SDMA 88,601,802.74；480 步 `solve_coord(pc=0)`≡`solve_sdma`（逐位）；首步 pc 细网格探针。
+- `checks.txt`、`formula_audit.txt`、`fig10_realized_comp_share_from_p0.csv`、`manifest.json`、`run_log*.txt`。
 
-## 5 条线
+## 核心答案
 
-`PSCom-RSMA` = `zhao_bench.ZhaoCoordPolicy`（Ref+）；`PSCom-NOMA` / `PSCom-SDMA` /
-`Non-semantic-RSMA` = `src/zhao_baselines.py` 的标准特例实现（**Zhao 原文未给显式公式，本文声明**）；
-`DDPG-24k` = 4 个 `checkpoints/zhao_ddpg_M24_s*/agent.pt` zero-shot、无 repair（n_steps=1920=4×480；
-解析线 n_steps=480）。
+按指定 pc 网格，**RSMA+ 默认 87.8789 < SDMA 88.6018（−0.82%，p=.0029）**，19 个扫描点中 9 高 10 低；
+根因是网格不含 `p_c=0`（SDMA 所在点），而默认 env 不可表示 p_c=0。默认 480 拍中 462 拍选中网格下限 0.05。
+加入 p_c=0 候选（需该拍 pin env，同 SDMA 做法）后默认 88.6205 > SDMA 88.6018。RSMA+ 相对旧固定 0.2 全 19 点提升（+3.12% 默认，配对 p<.05）。
 
-## 复现
+## 复现（在 code/ 下）
 
 ```powershell
-cd E:\Graduation_project\mid-term\code
 $env:PYTHONIOENCODING='utf-8'
+# 全新 6 线一键重跑
 & 'E:\Graduation_project\mid-term\envs\rsma_sem\python.exe' scripts\zhao_sweep_zhao.py --tag zhao_zhao_style
+# 本版实际执行：仅补算 RSMA+ 并合并（约 90s，8 workers）
+& 'E:\Graduation_project\mid-term\envs\rsma_sem\python.exe' scripts\zhao_sweep_rsmaplus.py --workers 8
 ```
-
-注意：3 个 baseline 策略会在 `act()` 中设置 `env` 实例的 p_c 映射 / p0 / rho_min，以让 p_c=0/1、ρ=1
-在评测环境里真正可执行（详见报告 §1.2）；`zhao_bench.evaluate` 每策略新建 env，Ref+ 与锚点不变。

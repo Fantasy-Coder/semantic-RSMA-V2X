@@ -1,0 +1,51 @@
+{
+  "tag": "zhao_orig_setting_smoke",
+  "K": 4,
+  "M": 8,
+  "Pmax_W": 1.0,
+  "speed_kmh": "ignored (static block fading)",
+  "seeds": [
+    2000
+  ],
+  "episodes_per_seed": 1,
+  "episode_len": 30,
+  "repair_cmin": true,
+  "policies": [
+    "PSCom-RSMA+",
+    "PSCom-RSMA(0.2)",
+    "PSCom-SDMA",
+    "PSCom-NOMA",
+    "Non-semantic-RSMA"
+  ],
+  "ddpg": {
+    "included": false,
+    "reason": "无可用的 K=4 zero-shot 权重：全部 DDPG ckpt 的 obs_dim=27/act_dim=17 或 25（K=8 训练），K=4 需 obs_dim=15/act_dim=9；且信道/γ0 分布已变。"
+  },
+  "scans": {
+    "p0": {
+      "values": [
+        0.001,
+        0.002,
+        0.005,
+        0.01,
+        0.02,
+        0.05
+      ],
+      "default": 0.005
+    }
+  },
+  "files": [
+    "boundary_pc_choice.csv",
+    "ddpg_probe.json",
+    "default_consistency.json",
+    "gamma0_per_episode.csv",
+    "gamma0_summary.json",
+    "pc_profile_default.csv",
+    "pc_profile_default_summary.json",
+    "summary.json",
+    "summary.md",
+    "sweep_p0.csv",
+    "sweep_p0_per_seed.csv",
+    "sweep_p0_summary.csv"
+  ]
+}

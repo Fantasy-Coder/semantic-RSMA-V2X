@@ -9,7 +9,12 @@
       "max_abs_diff": 0.0,
       "c_min_ok_diff": 0.0,
       "reward_diff": 0.0,
-      "pass": true
+      "pass": true,
+      "rsmaplus": {
+        "sum_c_mean": 87878913.70543508,
+        "delta_vs_anchor": 2656137.765934661,
+        "pass": true
+      }
     },
     {
       "scan": "pmax",
@@ -19,7 +24,12 @@
       "max_abs_diff": 0.0,
       "c_min_ok_diff": 0.0,
       "reward_diff": 0.0,
-      "pass": true
+      "pass": true,
+      "rsmaplus": {
+        "sum_c_mean": 87878913.70543508,
+        "delta_vs_anchor": 2656137.765934661,
+        "pass": true
+      }
     },
     {
       "scan": "bandwidth",
@@ -29,7 +39,12 @@
       "max_abs_diff": 0.0,
       "c_min_ok_diff": 0.0,
       "reward_diff": 0.0,
-      "pass": true
+      "pass": true,
+      "rsmaplus": {
+        "sum_c_mean": 87878913.70543508,
+        "delta_vs_anchor": 2656137.765934661,
+        "pass": true
+      }
     },
     {
       "scan": "noise",
@@ -39,7 +54,12 @@
       "max_abs_diff": 0.0,
       "c_min_ok_diff": 0.0,
       "reward_diff": 0.0,
-      "pass": true
+      "pass": true,
+      "rsmaplus": {
+        "sum_c_mean": 87878913.70543508,
+        "delta_vs_anchor": 2656137.765934661,
+        "pass": true
+      }
     }
   ],
   "ddpg_anchor": {

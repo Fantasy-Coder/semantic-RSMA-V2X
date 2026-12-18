@@ -1,0 +1,308 @@
+{
+  "tag": "zhao_orig_setting_smoke",
+  "generated_at": "2026-12-18 22:51:30",
+  "setting": {
+    "K": 4,
+    "M": 8,
+    "Pmax_W": 1.0,
+    "B_hz": 10000000.0,
+    "PL": "128.1+37.6*log10(d_km)",
+    "shadow_std_db": 4.0,
+    "d_min_m": 50.0,
+    "d_max_m": 500.0,
+    "noise_psd_dbm_hz": -174,
+    "noise_figure_db": 7,
+    "block_fading": "static per episode; reset(K, speed) ignores speed",
+    "semantic_params": "ZhaoParams defaults (p0=0.005, c_min=2e5, rho_min=0.25, C=(1,.7,.4,.25), A=(-1,-3,-6)); Zhao only says 'same as [23]'",
+    "MRT": "equal private power; env.p.M=8 and channel.n_ant=8; no SCA beamforming"
+  },
+  "protocol": {
+    "seeds": [
+      2000
+    ],
+    "episodes_per_seed": 1,
+    "episode_len": 30,
+    "repair_cmin": true,
+    "n_steps_per_policy_per_point": 30
+  },
+  "policies": [
+    "PSCom-RSMA+",
+    "PSCom-RSMA(0.2)",
+    "PSCom-SDMA",
+    "PSCom-NOMA",
+    "Non-semantic-RSMA"
+  ],
+  "rsmaplus": {
+    "impl": "PSComRSMAPlusBoundaryPolicy",
+    "pc_grid": [
+      0.0,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5
+    ],
+    "note": "含 p_c=0 边界；选中 0 时 pin env rho_c 映射 [-1e-4,1e-4]"
+  },
+  "scans": {
+    "p0": {
+      "values": [
+        0.001,
+        0.002,
+        0.005,
+        0.01,
+        0.02,
+        0.05
+      ],
+      "default": 0.005,
+      "unit": "W"
+    }
+  },
+  "pmax_dbm": [
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40
+  ],
+  "default_consistency": {
+    "status": "SKIP",
+    "checks": []
+  },
+  "gamma0": {
+    "user_gamma0": {
+      "n": 4,
+      "linear_min": 366.7216397240799,
+      "linear_mean": 19519.271584529324,
+      "linear_max": 76551.4342589265,
+      "db_mean_linear": 42.90463606736306,
+      "db_geo_mean": 32.384789318708116,
+      "db_p0": 25.64336537818445,
+      "db_p5": 25.78423730585545,
+      "db_p25": 26.347725016539442,
+      "db_p50": 27.52812928831249,
+      "db_p75": 33.56519359048116,
+      "db_p95": 45.78466537411465,
+      "db_p100": 48.83953332002303
+    },
+    "episode_min_gamma0": {
+      "n": 1,
+      "linear_min": 366.7216397240799,
+      "linear_mean": 366.7216397240799,
+      "linear_max": 366.7216397240799,
+      "db_mean_linear": 25.64336537818445,
+      "db_geo_mean": 25.64336537818445,
+      "db_p0": 25.64336537818445,
+      "db_p5": 25.64336537818445,
+      "db_p25": 25.64336537818445,
+      "db_p50": 25.64336537818445,
+      "db_p75": 25.64336537818445,
+      "db_p95": 25.64336537818445,
+      "db_p100": 25.64336537818445
+    }
+  },
+  "pc_profile_default": {
+    "n_episodes": 1,
+    "profile_pc": [
+      0.0,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      0.95,
+      0.99,
+      1.0
+    ],
+    "mean_sum_c_by_pc": {
+      "0.00": 296929208.4276213,
+      "0.05": 316643047.7296535,
+      "0.10": 332616652.25913656,
+      "0.20": 358498837.1522357,
+      "0.30": 380097266.7283544,
+      "0.40": 399666923.365229,
+      "0.50": 418507483.90934813,
+      "0.60": 437637571.48464024,
+      "0.70": 458142037.5050526,
+      "0.80": 481501614.51126254,
+      "0.90": 509440862.540767,
+      "0.95": 522093804.4183103,
+      "0.99": 492595165.79196894,
+      "1.00": 337768536.25119114
+    },
+    "best_pc_hist": {
+      "0.00": 0,
+      "0.05": 0,
+      "0.10": 0,
+      "0.20": 0,
+      "0.30": 0,
+      "0.40": 0,
+      "0.50": 0,
+      "0.60": 0,
+      "0.70": 0,
+      "0.80": 0,
+      "0.90": 0,
+      "0.95": 1,
+      "0.99": 0,
+      "1.00": 0
+    },
+    "mean_best_sum_c": 522093804.4183103,
+    "mean_sum_c_at_pc0": 296929208.4276213,
+    "mean_sum_c_at_pc050": 418507483.90934813,
+    "mean_sum_c_at_pc090": 509440862.540767,
+    "mean_sum_c_at_pc100": 337768536.25119114
+  },
+  "wide_pc_diag": null,
+  "ddpg": {
+    "included": false,
+    "reason": "无可用的 K=4 zero-shot 权重：全部 DDPG ckpt 的 obs_dim=27/act_dim=17 或 25（K=8 训练），K=4 需 obs_dim=15/act_dim=9；且信道/γ0 分布已变。",
+    "needed_for_K4": {
+      "obs_dim": 15,
+      "act_dim": 9
+    },
+    "n_ckpts": 21,
+    "ckpts": [
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_M24_s0\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_M24_s1\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_M24_s2\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_M24_s3\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_MR_s0\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_MR_s1\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_MR_s2\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_MR_s3\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_MRd_s0\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 25
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_MRd_s1\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 25
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_MRd_s2\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 25
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_MRd_s3\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 25
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_M_s0\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_M_s1\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_M_s2\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_M_s3\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_s0\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_s1\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_s2\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_s3\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      },
+      {
+        "ckpt": "checkpoints\\zhao_ddpg_v2\\agent.pt",
+        "obs_dim": 27,
+        "act_dim": 17
+      }
+    ]
+  },
+  "default_ranking": [
+    {
+      "policy": "PSCom-RSMA+",
+      "sum_c_mean": 366411417.31001467,
+      "c_min_ok": 1.0
+    },
+    {
+      "policy": "PSCom-RSMA(0.2)",
+      "sum_c_mean": 313864349.1566105,
+      "c_min_ok": 1.0
+    },
+    {
+      "policy": "PSCom-NOMA",
+      "sum_c_mean": 273030938.8547666,
+      "c_min_ok": 1.0
+    },
+    {
+      "policy": "PSCom-SDMA",
+      "sum_c_mean": 259956524.17432004,
+      "c_min_ok": 1.0
+    },
+    {
+      "policy": "Non-semantic-RSMA",
+      "sum_c_mean": 100019159.7136136,
+      "c_min_ok": 1.0
+    }
+  ],
+  "elapsed_s": 7.941680192947388
+}

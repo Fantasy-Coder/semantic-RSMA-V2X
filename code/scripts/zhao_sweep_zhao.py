@@ -4,8 +4,9 @@
 协议与 `results/zhao_bench_K8_fixed_repair` 完全一致：
     K=8, v=50 km/h, seeds=2000..2003 × 4 episode × 30 step = 480 step/策略/点,
     repair_cmin=True（除 DDPG-24k 为无 repair 权重 zero-shot，按定义 repair=False）。
-每点 5 条线：
-    PSCom-RSMA         = zhao_bench.ZhaoCoordPolicy（Ref+：ρ 坐标搜索 + 闭式 a）
+每点 6 条线（2026-12-18 补线 RSMA+ 后）：
+    PSCom-RSMA+        = p_c_frac 小网格 {0.05,...,0.50} × solve_coord（proposed；src/zhao_rsmaplus.py）
+    PSCom-RSMA(0.2)    = zhao_bench.ZhaoCoordPolicy（旧 Ref+：固定 p_c_frac=0.2，保留作对照）
     PSCom-NOMA         = src.zhao_baselines.PSComNOMAPolicy
     PSCom-SDMA         = src.zhao_baselines.PSComSDMAPolicy
     Non-semantic-RSMA  = src.zhao_baselines.NonSemanticRSMAPolicy
@@ -55,9 +56,11 @@ from src.zhao_baselines import (  # noqa: E402
     PSComNOMAPolicy,
     PSComSDMAPolicy,
 )
+from src.zhao_rsmaplus import PSComRSMAPlusPolicy  # noqa: E402
 from zhao_bench import ZhaoCoordPolicy  # noqa: E402
 
-POLICY_ORDER = ["PSCom-RSMA", "PSCom-NOMA", "PSCom-SDMA", "Non-semantic-RSMA", "DDPG-24k"]
+POLICY_ORDER = ["PSCom-RSMA+", "PSCom-RSMA(0.2)", "PSCom-NOMA", "PSCom-SDMA",
+                "Non-semantic-RSMA", "DDPG-24k"]
 REQUIRED_FIELDS = ["param_value", "policy", "sum_c_mean", "c_min_ok", "reward", "n_steps"]
 
 # 扫描定义：values / default / p 覆盖 / env 侧设置
@@ -233,8 +236,10 @@ def evaluate_ddpg(cfg, K, speed, seeds, episodes, overrides, env_setup=None,
 
 
 def _make_policy(label):
-    if label == "PSCom-RSMA":
-        return ZhaoCoordPolicy()          # name 属性为 Zhao-Ref+，输出按标签 PSCom-RSMA 记
+    if label == "PSCom-RSMA+":
+        return PSComRSMAPlusPolicy()
+    if label == "PSCom-RSMA(0.2)":
+        return ZhaoCoordPolicy()          # name 属性为 Zhao-Ref+，输出按标签记
     if label == "PSCom-NOMA":
         return PSComNOMAPolicy()
     if label == "PSCom-SDMA":
@@ -255,7 +260,8 @@ def _write_csv(path, fields, rows):
 
 
 def verify_anchor(out_dir, scans, ddpg_included, seeds, episodes):
-    """默认点 PSCom-RSMA 与 zhao_bench_K8_fixed_repair/bench.csv 对账。"""
+    """默认点：PSCom-RSMA(0.2) 与 zhao_bench_K8_fixed_repair 逐位对账；
+    并确认 PSCom-RSMA+ 默认点 ≥ 锚点（proposed 至少包含 pc=0.2 这个候选）。"""
     ref_path = os.path.join(ROOT, "results", "zhao_bench_K8_fixed_repair", "bench.csv")
     if not os.path.exists(ref_path):
         return {"status": "reference_missing"}
@@ -271,7 +277,7 @@ def verify_anchor(out_dir, scans, ddpg_included, seeds, episodes):
             continue
         with open(p, encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
-        hit = [r for r in rows if r["policy"] == "PSCom-RSMA"
+        hit = [r for r in rows if r["policy"] == "PSCom-RSMA(0.2)"
                and abs(float(r["param_value"]) - float(spec["default"])) < 1e-12]
         if not hit:
             continue
@@ -281,12 +287,22 @@ def verify_anchor(out_dir, scans, ddpg_included, seeds, episodes):
         dr = abs(float(r["reward"]) - float(ref["Zhao-Ref+"]["reward_mean"]))
         ok = bool(ds <= 1e-6 * max(1.0, abs(float(ref["Zhao-Ref+"]["sum_c_mean"])))
                   and dk <= 1e-12 and dr <= 1e-9)
+        # PSCom-RSMA+ 默认点：应 ≥ 锚点（proposed 的候选集包含 pc=0.2）
+        hitp = [r for r in rows if r["policy"] == "PSCom-RSMA+"
+                and abs(float(r["param_value"]) - float(spec["default"])) < 1e-12]
+        plus = None
+        if hitp:
+            sp = float(hitp[0]["sum_c_mean"])
+            ref_s = float(ref["Zhao-Ref+"]["sum_c_mean"])
+            plus = {"sum_c_mean": sp, "delta_vs_anchor": sp - ref_s,
+                    "pass": bool(sp >= ref_s - 1e-9)}
         checks.append({"scan": scan, "default": float(spec["default"]),
                        "sum_c_mean": float(r["sum_c_mean"]),
                        "ref_sum_c_mean": float(ref["Zhao-Ref+"]["sum_c_mean"]),
                        "max_abs_diff": ds, "c_min_ok_diff": dk, "reward_diff": dr,
-                       "pass": ok})
-    result = {"status": "PASS" if checks and all(c["pass"] for c in checks) else "FAIL",
+                       "pass": ok, "rsmaplus": plus})
+    plus_ok = all((c.get("rsmaplus") or {}).get("pass", True) for c in checks)
+    result = {"status": "PASS" if checks and all(c["pass"] for c in checks) and plus_ok else "FAIL",
               "checks": checks}
     # DDPG 锚点：与 4 个 zhao_ddpg_M24_s*/eval_quick.csv 的 DDPG 行均值对账
     if ddpg_included:

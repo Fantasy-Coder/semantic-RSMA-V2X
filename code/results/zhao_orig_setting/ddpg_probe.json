@@ -1,0 +1,116 @@
+{
+  "included": false,
+  "reason": "无可用的 K=4 zero-shot 权重：全部 DDPG ckpt 的 obs_dim=27/act_dim=17 或 25（K=8 训练），K=4 需 obs_dim=15/act_dim=9；且信道/γ0 分布已变。",
+  "needed_for_K4": {
+    "obs_dim": 15,
+    "act_dim": 9
+  },
+  "n_ckpts": 21,
+  "ckpts": [
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_M24_s0\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_M24_s1\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_M24_s2\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_M24_s3\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_MR_s0\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_MR_s1\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_MR_s2\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_MR_s3\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_MRd_s0\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 25
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_MRd_s1\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 25
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_MRd_s2\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 25
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_MRd_s3\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 25
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_M_s0\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_M_s1\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_M_s2\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_M_s3\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_s0\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_s1\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_s2\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_s3\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    },
+    {
+      "ckpt": "checkpoints\\zhao_ddpg_v2\\agent.pt",
+      "obs_dim": 27,
+      "act_dim": 17
+    }
+  ]
+}

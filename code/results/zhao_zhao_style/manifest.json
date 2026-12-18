@@ -11,15 +11,28 @@
   "episodes_per_seed": 4,
   "episode_len": 30,
   "repair_cmin": true,
-  "ddpg": {
-    "included": true,
-    "repair_cmin": false,
-    "checkpoints": [
-      "checkpoints\\zhao_ddpg_M24_s0\\agent.pt",
-      "checkpoints\\zhao_ddpg_M24_s1\\agent.pt",
-      "checkpoints\\zhao_ddpg_M24_s2\\agent.pt",
-      "checkpoints\\zhao_ddpg_M24_s3\\agent.pt"
-    ]
+  "policies": [
+    "PSCom-RSMA+",
+    "PSCom-RSMA(0.2)",
+    "PSCom-NOMA",
+    "PSCom-SDMA",
+    "Non-semantic-RSMA",
+    "DDPG-24k"
+  ],
+  "rsmaplus": {
+    "added": true,
+    "definition": "argmax over pc in {0.05,0.10,0.20,0.30,0.40,0.50} of ZhaoParams.solve_coord(g0, rho_c=pc); encode with _encode_solver_action(env, sol, rho_c=sol['p_c_frac'])",
+    "pc_grid": [
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5
+    ],
+    "env_modified": false,
+    "old_label_renamed": "PSCom-RSMA(0.2)",
+    "backup": "prior_5line_backup/"
   },
   "scans": {
     "p0": {
@@ -62,13 +75,6 @@
       "default": 1.0
     }
   },
-  "policies": [
-    "PSCom-RSMA",
-    "PSCom-NOMA",
-    "PSCom-SDMA",
-    "Non-semantic-RSMA",
-    "DDPG-24k"
-  ],
   "anchor_check": {
     "status": "PASS",
     "checks": [
@@ -80,7 +86,12 @@
         "max_abs_diff": 0.0,
         "c_min_ok_diff": 0.0,
         "reward_diff": 0.0,
-        "pass": true
+        "pass": true,
+        "rsmaplus": {
+          "sum_c_mean": 87878913.70543508,
+          "delta_vs_anchor": 2656137.765934661,
+          "pass": true
+        }
       },
       {
         "scan": "pmax",
@@ -90,7 +101,12 @@
         "max_abs_diff": 0.0,
         "c_min_ok_diff": 0.0,
         "reward_diff": 0.0,
-        "pass": true
+        "pass": true,
+        "rsmaplus": {
+          "sum_c_mean": 87878913.70543508,
+          "delta_vs_anchor": 2656137.765934661,
+          "pass": true
+        }
       },
       {
         "scan": "bandwidth",
@@ -100,7 +116,12 @@
         "max_abs_diff": 0.0,
         "c_min_ok_diff": 0.0,
         "reward_diff": 0.0,
-        "pass": true
+        "pass": true,
+        "rsmaplus": {
+          "sum_c_mean": 87878913.70543508,
+          "delta_vs_anchor": 2656137.765934661,
+          "pass": true
+        }
       },
       {
         "scan": "noise",
@@ -110,7 +131,12 @@
         "max_abs_diff": 0.0,
         "c_min_ok_diff": 0.0,
         "reward_diff": 0.0,
-        "pass": true
+        "pass": true,
+        "rsmaplus": {
+          "sum_c_mean": 87878913.70543508,
+          "delta_vs_anchor": 2656137.765934661,
+          "pass": true
+        }
       }
     ],
     "ddpg_anchor": {
