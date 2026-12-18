@@ -132,9 +132,13 @@ DDPG 训练采用 4 个 seed（0–3），分别训练 12k 与 24k 交互步；a
 
 表 5-1 的排序为 Zhao-Ref+ > DDPG-24k > DDPG-12k > Random > Zhao-Ref > Even。DDPG-24k 的 $\sum_k c_k$ 达 Ref+ 的 99.4%，`c_min_ok` 以 0.880 反超 Ref+ 的 0.815，reward 为 1.070，与 Ref+ 的 1.062 基本持平。Zhao-Ref 仅 2.631e7、接近 Even，验证了 3.3 节关于 MRT 等功率下贪婪压缩退化的判断。所有策略的功率均为 1.000 W，说明发射预算用尽。
 
+![图 5-1 K=8 主表：Σc_k 与 c_min 满足率（4 seed×4 episode；误差棒=seed 标准差）](../code/figs/zhao/fig2_main.png)
+
 ## 5.2 训练步数：12k → 24k
 
 将 DDPG 从 12k 步延长到 24k 步后，$\sum_k c_k$ 由 5.245e7 升至 5.669e7，seed 间标准差由 4.79e6 降至 2.40e6，`c_min_ok` 由 0.832 升至 0.880，reward 由 0.806 升至 1.070；24k 的 4 个 seed 为 5.914/5.338/5.705/5.719×10⁷。此时 DDPG 达 Zhao-Ref+ 的 99.4%，`c_min_ok` 反超（0.880 vs 0.815），reward 1.070 对 1.062；12k 时约 8% 的差距主要来自训练步数不足。数据来源：`docs/结果-Zhao-第三批-W优化与24k.md` §1；`code/results/zhao_ddpg_M_s*/eval_quick.csv`、`code/results/zhao_ddpg_M24_s*/eval_quick.csv`。
+
+![图 5-2 DDPG 24k 训练曲线（4 个训练 seed，细线单 seed，粗线均值；虚线=Zhao-Ref+，点线=Even）](../code/figs/zhao/fig1_learning.png)
 
 ## 5.3 K 扫描
 
@@ -149,6 +153,8 @@ DDPG 训练采用 4 个 seed（0–3），分别训练 12k 与 24k 交互步；a
 **表 5-2 数据来源：** `docs/结果-Zhao-第二批-1M.md` §2；`code/results/zhao_bench_K{4,8,12}_M/bench.csv`。
 
 排序在 $K=4/8/12$ 上一致：Zhao-Ref+ > Random > Even ≈ 照抄的 Algorithm 1。$K$ 越大，`c_min_ok` 越难满足（Ref+ 从 1.000 降到 0.815 再降到 0.677），与"用户数增加→每用户可用功率/公共速率下降"一致。该扫描只覆盖参照与启发式基线，未重训 DDPG，故不能据此声称 DDPG 的 $K$ 泛化性。
+
+![图 5-3 K 扫描：Σc_k 与 c_min 满足率随 K 的变化](../code/figs/zhao/fig3_k_sweep.png)
 
 ## 5.4 W 优化结果
 
@@ -171,6 +177,8 @@ DDPG 训练采用 4 个 seed（0–3），分别训练 12k 与 24k 交互步；a
 
 全 480 步协议（每步都做 W 优化）复核：MRT 标量式 97.06 Mbps → W-opt 373.44 Mbps（+287.6%，480/480 步提升，配对差 +276.38 ± 118.27 Mbps），W-opt 可行率 480/480、`c_min_ok` 480/480、平均公共功率 5.39%。该 MRT 97.06 为直接标量式，与主表 Ref+ 的 57.02 口径不同（后者经 env 动作参数化、固定 $\rho_c=0.2$ 与 $\rho$ 坐标搜索），不可混比。
 
+![图 5-4 W 波束优化 vs MRT（480 步全协议；右图为逐 step 配对差分布）](../code/figs/zhao/fig4_w_opt.png)
+
 ## 5.5 掩码基线
 
 **表 5-4 掩码/SNR 自适应基线（K=8，4 评测 seed × 4 episode = 480 步/策略）**
@@ -186,6 +194,8 @@ DDPG 训练采用 4 个 seed（0–3），分别训练 12k 与 24k 交互步；a
 **表 5-4 数据来源：** `docs/结果-Zhao-第三批-W优化与24k.md` §3；`code/results/zhao_mask_K8/bench.csv`、`summary.md`。
 
 表 5-4 中 `Q_ok` 全为 0：B0 轨迹中 47.4% 的 user-step 连 top1 都不够（$\gamma$ 低于 $\gamma_{\rm sem}-10\log_{10}N=4.11$ dB），故"同一拍 8 个用户全部达标"的步数为 0。B2 将逐用户 `Q_ok_user` 由 0.249 提到 0.526（+27.7 pp）、mean Q 由 0.482 提到 0.688；但 $\sum_k c_k$ 由 2.516e7 降至 1.786e7（−29%），`c_min_ok` 由 0.629 跌到 0.060（mean q=0.470）。B1 的 mean Q 随 $\theta$ 增大而升，但 `c_min_ok` 与 $\sum_k c_k$ 单调下降，`Q_ok` 仍全为 0。按 Go/No-Go 判据：`Q_ok` 提升 0.0 pp < 10 pp，且 B2 的 `c_min_ok=0.060` < 0.60，判定 No-Go；B3（DDPG-Mask）未训练。掩码只保留为质量—速率权衡的负结果，不进入主贡献。
+
+![图 5-5 掩码的质量–速率权衡（左：mean Q vs Σc_k；右：Q_ok_user vs c_min_ok）](../code/figs/zhao/fig6_mask_tradeoff.png)
 
 ## 5.6 c_min 可行性投影与敏感性
 
@@ -227,6 +237,10 @@ DDPG 训练采用 4 个 seed（0–3），分别训练 12k 与 24k 交互步；a
 - $p_0$ 从 0.002 增到 0.02：Ref+ 的 $\sum c$ 降 11%、`c_min_ok` 降 11pp，排序不变（Ref+ > Random > Even）→ 结论对 $p_0$ 稳健。
 - $c_{\min}$ ≤ 2e5 时投影后基本全满足；4e5 起 `c_min_ok` 开始下降，8e5 时 Ref+ 只有 0.617。默认 2e5 位于"约束开始咬住但还可满足"的合理区间。
 - 注：$c_{\min}=8\times10^5$ 时 `solve_coord` 全部候选不可行，已修为返回 `None` 并回退；该点是敏感性表的边界行。
+![图 5-6 c_min 可行性投影前后对比](../code/figs/zhao/fig7_repair.png)
+
+![图 5-7 p0 / c_min 敏感性（repair 开）](../code/figs/zhao/fig5_sensitivity.png)
+
 # 第 6 章 结论与局限
 
 ## 6.1 结论
