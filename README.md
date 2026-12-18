@@ -20,6 +20,12 @@
 
 **排序与 Zhao 原文部分一致**：RSMA 类最高、非语义最差一致；但 NOMA 与 SDMA 的次序不同（原文 NOMA 略低于 SDMA；本文 V2X-LOS 下 NOMA 3.617e8 > SDMA 1.826e8）。
 
+## 小创新：学习—解析混合策略（DDPG-A）
+
+保留 DDPG 对公共功率占比 $p_c$ 的输出（均值 0.862），把 $\rho$ 交给 7 点坐标搜索、$\mathbf a$ 交给闭式解（解析层）：
+**2.5098e8 → 3.4982e8 bps（+39.4%）= PSCom-RSMA+ 的 94.3%、NOMA 的 96.7%**（不重训，同一批 4 ckpt；`scripts/zhao_hybrid_eval.py`、`figs/los/fig_hybrid.png`、图 5-6 / 表 5-2）。
+中间变体 DDPG+闭式a = 2.6098e8（+4.0%）→ 差距主要在 $\rho$。
+
 ## 4 类单变量扫描（图在 `code/figs/los/`）+ 学习曲线
 
 | 图 | 内容 | 关键结论 |
