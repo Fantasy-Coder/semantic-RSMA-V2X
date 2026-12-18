@@ -178,7 +178,10 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
     lam_max = float(tcfg.get("dual_lambda_max", 2.0))
     dual_warm = int(tcfg.get("dual_warmup_episodes", 3))
     projection = str(tcfg.get("projection", "none")).lower()
-    total = int(min(int(rl["total_steps"]), 16000))   # DDPG 较慢，上限减半
+    # ★ 2026-12-19：原实现硬编码 min(total_steps, 16000)，把 4 万步的配置
+    #   悄悄截成 1.6 万步（文献里同类小网络训练 800–1000 episode ≈ 8–10 万步，
+    #   1.6 万步明显不足）。改为只受可配置上限保护，默认 20 万步。
+    total = int(min(int(rl["total_steps"]), int(rl.get("max_steps_cap", 200000))))
     warmup = 1000
     batch = 128
     # 每步更新次数：DDPG 的样本效率来自"一次环境交互、多次梯度更新"。
