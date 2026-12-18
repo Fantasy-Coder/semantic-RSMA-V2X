@@ -1,0 +1,7 @@
+﻿check,value,expected,n,note
+h 的逐实现范数误差 max_k | ||h_k||^2/gamma0_k - 1 |,7.771561172376096e-16,0.0,200,"h_k=sqrt(gamma0_k)u_k/||u_k|| (u_k~CN(0,I_M))"
+MRT 期望信号 |h_k^H u_k|^2/gamma0_k (u_k=h_k/||h_k||),1.0,1.0,1600,u_k 为单位功率 MRT 方向；p_k 倍后即 p_k*gamma0_k
+非目标对交叉干扰 E|h_k^H u_i|^2/gamma0_k (i!=k),0.24947182421044595,0.25,11200,std=0.1904; 旧等增益最坏假设=1.0；新 interference_exact=True 用 1/M
+公共波束对准最弱用户 j* 时，非目标 k 的 E|h_k^H u_j*|^2/gamma0_k,0.25051241022394427,0.25,1400,std=0.1901; 单个 w0 无法同时对所有 k 给 p_c*gamma0_k
+MRT 私有速率：真实 h 均值 vs rsma_rates(interference_exact=True) 的平均相对误差,0.013634726361678264,0.0,200,差异只来自有限样本的干扰实现涨落（期望干扰=p_i*gamma0_k/M）
+MRT 私有速率：真实 h 均值 vs 旧最坏假设的的平均相对误差,0.913592585670889,,200,旧假设把干扰写成 p_i*gamma0_k，明显低估

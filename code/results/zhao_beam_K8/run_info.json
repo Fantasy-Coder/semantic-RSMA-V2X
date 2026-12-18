@@ -1,0 +1,79 @@
+{
+  "generated_at": "2026-12-18T19:54:39",
+  "python": "3.10.22",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "elapsed_s": 224.4403519630432,
+  "args": {
+    "K": 8,
+    "speed": 50.0,
+    "seeds": 4,
+    "seed_base": 2000,
+    "episodes": 4,
+    "rho_c": 0.2,
+    "rho_from": "solve_coord",
+    "n_restarts": 8,
+    "n_iter": 600,
+    "n_iter_coord": 250,
+    "rho_pass": 1,
+    "rho_grid": [
+      1.0,
+      0.85,
+      0.7,
+      0.55,
+      0.4,
+      0.3,
+      0.25
+    ],
+    "no_rho_coord": false,
+    "no_fixed_rhoc": false,
+    "sanity_draws": 200,
+    "tag": "zhao_beam_K8",
+    "verbose_coord": false
+  },
+  "seeds": [
+    2000,
+    2001,
+    2002,
+    2003
+  ],
+  "K": 8,
+  "h_seed_base": 20261218,
+  "channel_model": "h_k = sqrt(gamma0_k) * u_k/||u_k||, u_k ~ CN(0,I_M), M=4",
+  "params": {
+    "B_hz": 10000000.0,
+    "P_max": 1.0,
+    "p0": 0.005,
+    "rho_min": 0.25,
+    "c_min": 200000.0,
+    "C": [
+      1.0,
+      0.7,
+      0.4,
+      0.25
+    ],
+    "A": [
+      -1.0,
+      -3.0,
+      -6.0
+    ],
+    "M": 4,
+    "interference_exact": true,
+    "rho_c_min": 0.02,
+    "rho_c_max": 0.6
+  },
+  "sanity": {
+    "cross_mean": 0.24947182421044595,
+    "cross_std": 0.19039726635486856,
+    "common_mean": 0.25051241022394427,
+    "norm_err": 7.771561172376096e-16,
+    "rel_exact": 0.013634726361678264,
+    "rel_old": 0.913592585670889
+  },
+  "paths": {
+    "bench": "E:\\Graduation_project\\mid-term\\code\\results\\zhao_beam_K8\\bench.csv",
+    "summary": "E:\\Graduation_project\\mid-term\\code\\results\\zhao_beam_K8\\summary.csv",
+    "summary_by_seed": "E:\\Graduation_project\\mid-term\\code\\results\\zhao_beam_K8\\summary_by_seed.csv",
+    "paired_gains": "E:\\Graduation_project\\mid-term\\code\\results\\zhao_beam_K8\\paired_gains.csv"
+  },
+  "note": "sum_c 主列单位为 bps（与现有 zhao_bench 一致）；*_mbps 列为除以 1e6 便于阅读。a 在每种方法下都按 ZhaoParams.optimal_a 取闭式最优（同一 rho 先比 W，c) 再改 rho）。"
+}
