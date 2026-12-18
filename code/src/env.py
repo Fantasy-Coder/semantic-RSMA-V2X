@@ -107,6 +107,10 @@ class StepInfo:
     owed_units: np.ndarray = field(default_factory=lambda: np.zeros(0))
     owed_private: np.ndarray = field(default_factory=lambda: np.zeros(0))  # 私有流本拍送达的增量单元数（补发记账口径）
     fidelity: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    # v2 口径的"分链保真度"：私有链 ρ_p（逐用户）与公共链 ρ_p·Λ（逐用户）。
+    # 二者用于 S-SE 的分子记账，也方便自检脚本逐项复算（见 scripts/selftest_v2.py）。
+    fidelity_private: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    fidelity_common_user: np.ndarray = field(default_factory=lambda: np.zeros(0))
     fidelity_common: float = 0.0  # 公共码字保真度 ρ_c（已乘 psuc_c）；G=0 时为 0
     owed_common: float = 0.0      # 公共流本拍送达的基座单元数（≤G）
     semantic_rate: np.ndarray = field(default_factory=lambda: np.zeros(0))
@@ -176,6 +180,38 @@ class RSMAV2XEnv:
         # SIC 残余：默认 -60 dB（理想 SIC），见 rsma.rsma_sinr
         self.sic_db = float(cfg.get("rsma", {}).get("sic_imperfection_db", -60.0))
 
+        # ------------------------------------------------------------------
+        # 口径开关（2026-12-19 新增；缺省 legacy 冻结全部历史结果）
+        #   metrics.mode = legacy | v2
+        #     legacy：保留中期口径（S-SE 私有项不乘保真度、RSMA 私有保真度不含 κ、
+        #             私有速率按 b·log2(1+σ) 少除一次带宽、约束④计入逐用户公共容量）
+        #     v2    ：修正后口径
+        #             (a) S-SE 私有项乘用户级保真度 ρ_k（论文 §2.5 的原意）
+        #             (b) RSMA 私有保真度改用 ρ_snr·κ^γ（论文 §2.2.2 的原意）
+        #             (c) 私有速率按 b·log2(1+γ)、γ=σ/b（契约见 semantic.py:273）
+        #             (d) 约束④的公共流分量改为「组播速率均分」r_c/K（Σa_k=r_c），
+        #                 而不是逐用户自身容量 C_c,k（后者不是实际可达速率）
+        #   reward.mode = legacy | v2
+        #     legacy：sse_ref = 6.0·K（单位错 1000 倍 ⇒ S-SE 项恒饱和）
+        #     v2    ：sse_ref = reward.sse_ref_per_user·K，缺省 6000/用户
+        # ------------------------------------------------------------------
+        met = cfg.get("metrics", {}) or {}
+        self.metrics_mode = str(met.get("mode", "legacy")).lower()
+        if self.metrics_mode not in ("legacy", "v2"):
+            raise ValueError(f"metrics.mode 只能取 legacy/v2，收到 {self.metrics_mode!r}")
+        rcfg = cfg.get("reward", {}) or {}
+        self.reward_mode = str(rcfg.get("mode", "legacy")).lower()
+        if self.reward_mode not in ("legacy", "v2"):
+            raise ValueError(f"reward.mode 只能取 legacy/v2，收到 {self.reward_mode!r}")
+        # S-SE 的奖励归一化基准（单元/s）：
+        #   legacy 用中期口径 6.0/用户（冻结历史，保持可复现）；
+        #   v2 用 reward.sse_ref_per_user_v2（缺省 6000/用户），
+        #   与 docs/实验记录 §6.6.2 的标定本意（K=8 ⇒ 4.8 万）一致。
+        legacy_ref = float(rcfg.get("sse_ref_per_user", 6.0))
+        v2_ref = float(rcfg.get("sse_ref_per_user_v2", 6000.0))
+        self.sse_ref_per_user = v2_ref if self.reward_mode == "v2" else legacy_ref
+        # 注意：K 在 reset 时才确定，故 sse_ref 用属性在 evaluate 内按 K 现算
+
         self.gamma = float(cfg["rl"]["gamma"])
         self.use_repair = bool(cfg["rl"]["use_action_repair"])
         self.action_space_mode = str(cfg["rl"].get("action_space", "grouped"))
@@ -219,6 +255,9 @@ class RSMAV2XEnv:
         self._prev_deliv = 0.5
         # 可靠性诊断钩子：置为 dict 时由 _block 写入 (r_emit, 块长, 包长)
         self._dbg_psuc: dict | None = None
+        # v2 的 S-SE 公共项逐用户保真度 ρ_p·Λ（RSMA 分支写入；其余为空）
+        self._sse_com_fid = np.zeros(0)
+        self._sse_priv_fid = np.zeros(0)
 
     # ------------------------------------------------------------------
     # 维度
@@ -468,6 +507,51 @@ class RSMAV2XEnv:
         """把"全带宽口径"的 SINR 折算到带宽份额 w 的子带上（噪声同比例缩小）。"""
         return np.maximum(np.asarray(sinr, dtype=float), 1e-12) / np.maximum(np.asarray(w, dtype=float), 1e-6)
 
+    def _private_rate(self, sinr_full: np.ndarray, b: np.ndarray) -> np.ndarray:
+        """私有块谱效（bps/Hz）。
+
+        legacy：直接把全带宽口径 σ 交给 bit_rate_bps_hz ⇒ b·log2(1+σ)，
+                少除了一次带宽（历史口径，冻结用）。
+        v2    ：先还原块内 SINR γ=σ/b 再乘 b ⇒ b·log2(1+γ)，与
+                semantic.py:273 的契约一致。
+        """
+        if self.metrics_mode == "v2":
+            return self.sem.bit_rate_bps_hz(self._to_band(sinr_full, b), b)
+        return self.sem.bit_rate_bps_hz(sinr_full, b)
+
+    def project_action(self, a_raw: np.ndarray) -> np.ndarray:
+        """解析可行性投影（v2 专用；消融开关 train.projection=kappa）。
+
+        依据 Zhao 2025 式(9)(13c)：语义速率
+            c_k = (a_k + r_k^p) / κ_k ≥ c_min
+          ⇔ κ_k ≤ (a_k + r_k^p) / c_min           （闭式上界）
+        对 κ 段做**整体下移**（保持逐用户偏差），直到最紧的用户可行；
+        若连 κ_min 都不可行，则取 κ_min（剩余违约交给对偶 λ）。
+        不改变 ρ/β/w/g 的语义，也不替代任何约束判定（判定仍走 evaluate）。
+        """
+        if self.metrics_mode != "v2":
+            return np.asarray(a_raw, dtype=float).copy()
+        a = np.asarray(a_raw, dtype=float).copy()
+        info = self.evaluate(a, method=self.METHOD_RSMA_SEM)
+        rate_p = np.asarray(info.bit_rate, dtype=float)
+        kappa = np.asarray(info.kappa, dtype=float)
+        common_share = float(info.common_rate) / float(max(self.K, 1))
+        k_hi = np.clip((rate_p + common_share) / max(self.min_rate, 1e-9),
+                       self.kappa_min, self.kappa_max)
+        span = max(self.kappa_max - self.kappa_min, 1e-9)
+        # decode_action 的 κ 由 raw = mu + KAPPA_DEV_SCALE·dev 过 sigmoid 得到；
+        # 逐用户把 raw 夹到 raw_hi，再重算 mu/dev，可保持逐用户可分（不是整体平移）。
+        dev = np.asarray(a[2:2 + self.K], dtype=float)
+        dev = dev - float(np.mean(dev))
+        raw = np.asarray(a[1], dtype=float) + self.KAPPA_DEV_SCALE * dev
+        t_hi = np.clip((k_hi - self.kappa_min) / span, 1e-4, 1 - 1e-4)
+        raw_hi = np.log(t_hi / (1.0 - t_hi))
+        raw_new = np.minimum(raw, raw_hi)
+        a[1] = float(np.clip(np.mean(raw_new), -3.0, 3.0))
+        a[2:2 + self.K] = np.clip(
+            (raw_new - a[1]) / self.KAPPA_DEV_SCALE, -3.0, 3.0)
+        return a
+
     # ------------------------------------------------------------------
     # 私有工具：语义层耦合（用户级合成保真度）
     #   ρ_k = ρ_p · [ g_s·Λ_k + (1−g_s) ]
@@ -665,6 +749,9 @@ class RSMAV2XEnv:
         _r_c_emit = 0.0
         gamma_min_db = 0.0
         G_s, N_p = self._partition()          # 共享基座 G 个 / 私有增量 N−G 个
+        # 每拍清零分链保真度缓存，避免上一拍残留（v2 的 S-SE 记账用）
+        self._sse_priv_fid = np.zeros(self.K)
+        self._sse_com_fid = np.zeros(self.K)
         # 共享基座 G=0：整个"分流"结构不存在，私有流必须自己搬全部 N 个
         # （否则 G=0 会变成"每人只搬 N 个里的 0 个"这种荒谬的免费午餐）。
         if G_s <= 1e-9:
@@ -695,8 +782,9 @@ class RSMAV2XEnv:
             #    w_k·B 块上，SIC 擦掉公共流后解码
             owed_p, fid_p, psuc_p, t_tx_p, t_enc_p = self._block(
                 kappa, sinr_p, b_p, p_comp, n_units=N_p, num_units=N_p)
-            rate_priv = self.sem.bit_rate_bps_hz(sinr_p, b_p)    # sinr_p 是全带宽口径 σ
-            rate_sem = rate_priv
+            rate_priv = self._private_rate(sinr_p, b_p)   # v2: b·log2(1+σ/b)
+            rate_sem = (rate_priv / np.clip(kappa, 1e-9, None)
+                        if self.metrics_mode == "v2" else rate_priv)
             # ② 公共流（组播）：只搬共享基座 S（G 个单元）；κ_c 按最弱成员
             #    编码（min κ → 包最小、最稳传）；速率 R_c = min_k C_c,k
             #    （逐用户全带宽公共谱效，含自有块与外块两份贡献）。
@@ -721,8 +809,18 @@ class RSMAV2XEnv:
                 r_c_k = (self.sem.bit_rate_bps_hz(sinr_c, w)
                          + (1.0 - w) * np.log2(1.0 + np.maximum(gamma_out, 0.0)))
                 r_c = float(np.min(r_c_k))                        # 组播由最慢接收者决定
-                # 约束④口径谱效：私有块谱效 + 公共流组播谱效（逐用户）
-                rate_sem = rate_priv + r_c_k
+                # 约束④口径「语义速率」。三种口径并列，v2 采用与 Zhao 2025
+                # 式(9)(13c) 一致的**源速率**定义：
+                #   c_k = (a_k + r_k^p) / κ_k ，a_k 为公共流分给 k 的速率
+                #   ⇒ 约束 c_k ≥ c_min 等价于 κ_k ≤ (a_k+r_k^p)/c_min（闭式上界）
+                # 这样 κ 既受保真度（目标）、编码时延（约束）牵制，又被语义速率
+                # 约束向下压，才构成真正的三方权衡；中期口径只是把私有块谱效
+                # 与逐用户自身公共容量相加，没有任何物理含义。
+                a_k = r_c / float(max(self.K, 1))          # Σ_k a_k = r_c
+                if self.metrics_mode == "v2":
+                    rate_sem = (rate_priv + a_k) / np.clip(kappa, 1e-9, None)
+                else:
+                    rate_sem = rate_priv + r_c_k
                 rate_tx_lo = rate_priv
                 rate_tx_hi = rate_priv
                 # 容量等效 SINR：γ_eff,k = 2^{C_c,k} − 1，把铺满全带宽的
@@ -759,6 +857,7 @@ class RSMAV2XEnv:
                 #       还要与私有速率取 min（公共流挤不出这个速率就对齐不了）；
                 #     · g_s=0（G=0）时没有基座可言：公共流不搬任何东西、
                 #       也不扣保真度，全程退化为"每用户自搬 N 个"。
+                fid_p_snr = None          # 仅 G>0 分支给"私有链保真度"赋值
                 if G_s > 1e-9:
                     gamma_c_min = float(np.min(gamma_eff))
                     fid_c = float(self.sem.effective_fidelity(
@@ -784,12 +883,23 @@ class RSMAV2XEnv:
                     # 解码、不需要基座；被覆盖的 G/N=g_s 个单元才吃条件解码
                     # 折扣。故 ρ_k = ρ_p·[g_s·Λ + (1−g_s)]，Λ=[ω+(1−ω)ρ_c]·ρ_kb。
                     gamma_p_db = 10.0 * np.log10(np.maximum(self._to_band(sinr_p, b_p), 1e-12))
-                    fid_p_snr = self.sem.fidelity(gamma_p_db)
+                    # ★ v2（2026-12-19）：论文 §2.2.2 的 ρ_eff = ρ_snr·κ^γ 必须在
+                    #   RSMA 支路也生效；历史口径只乘了 ρ_snr，κ 没有保真度代价。
+                    fid_p_snr = (self.sem.effective_fidelity(gamma_p_db, kappa)
+                                 if self.metrics_mode == "v2"
+                                 else self.sem.fidelity(gamma_p_db))
                     lambda_c = float(np.clip(
                         self.sem.conditional_fidelity(np.array([1.0]), fid_c,
                                                       kb_base)[0], 0.0, 1.0))
                     g_cover = min(G_s / max(self.num_units, 1e-9), 1.0)
                     fid = np.clip(fid_p_snr * (g_cover * lambda_c + (1.0 - g_cover)), 0.0, 1.0)
+                    # v2 的 S-SE 要按"每个单元由哪条链送达"分开记保真度：
+                    #   私有流送的是**未被基座覆盖**的 (1−g) 部分，保真度就是 ρ_p；
+                    #   公共流送的 g 部分走条件解码，保真度是 ρ_p·Λ。
+                    # 这样 Σ(单元×保真度) 与用户级合成式 ρ_p(1−g+gΛ) 完全等价，
+                    # 且不会把公共流的折扣重复算到私有单元头上。
+                    self._sse_com_fid = np.clip(fid_p_snr * lambda_c, 0.0, 1.0)
+                    self._sse_priv_fid = np.clip(fid_p_snr, 0.0, 1.0)
                 else:
                     # G=0：没有基座可言，公共流不搬任何东西、也不扣保真度，
                     # 退化为"每人自搬 N 个、κ 与 SNR 共同决定保真度"。
@@ -834,14 +944,20 @@ class RSMAV2XEnv:
                 #     用户最终看到的是合成后的 fid（含公共流基座）。若在此乘
                 #     fid_p，S-SE 区又用合成 fid，等于把保真度算了两遍。故这里
                 #     只记"私有流本拍送达的原始单元数"，保真度统一在 S-SE 区乘。
-                eff_private = owed_p.copy()
+                # ★ v2（2026-12-19）：S-SE 私有项乘该链自己的保真度 ρ_p（不是
+                #   用户级合成值；合成值把基座折扣也摊到私有单元上，重复扣分）。
+                #   legacy 只记原始单元数（论文 §2.5 声称乘了，历史实现没乘）。
+                _fid_priv_chain = fid_p_snr if fid_p_snr is not None else fid
+                eff_private = (owed_p * np.clip(_fid_priv_chain, 0.0, 1.0)
+                               if self.metrics_mode == "v2" else owed_p.copy())
                 eff_common = owed_c * np.clip(fid_c, 0.0, 1.0)
             else:
                 # 公共流关闭：全部账目退化为私有流（≡ OMA 口径）
                 owed, fid, psuc = owed_p, fid_p, psuc_p
                 t_enc, t_tx = t_enc_p, t_tx_p
                 common_rate = 0.0
-                eff_private = owed.copy()
+                eff_private = (owed * np.clip(fid, 0.0, 1.0)
+                               if self.metrics_mode == "v2" else owed.copy())
                 eff_common = np.zeros_like(eff_private)
             p_public = float(p_c)
         elif method == self.METHOD_NOMA_SEM:
@@ -868,12 +984,15 @@ class RSMAV2XEnv:
             owed_p = owed
             fid = fid_p
             rate_priv = np.log2(1.0 + np.maximum(sinr_p, 1e-12))
-            rate_sem = rate_priv
+            # v2：无公共流 ⇒ a_k=0，语义速率 c_k = r_k^p/κ_k（Zhao 式(9)）
+            rate_sem = (rate_priv / np.clip(kappa, 1e-9, None)
+                        if self.metrics_mode == "v2" else rate_priv)
             # 条件解码口径：NOMA 没有公共流 ⇒ 基座完全缺席，被基座覆盖的那
             # 部分单元只能靠 ω 底子还原，其余 (1−g_s) 部分仍靠私有流独立解码。
             # ρ_k = ρ_p·[g_s·ω + (1−g_s)]
             fid = self._synth_fid(fid, np.zeros_like(fid))
-            eff_private = owed.copy()
+            eff_private = (owed * np.clip(fid, 0.0, 1.0)
+                           if self.metrics_mode == "v2" else owed.copy())
             eff_common = np.zeros_like(eff_private)
         elif method == self.METHOD_OMA_SEM:
             p_p = p_tx_total * beta
@@ -892,14 +1011,22 @@ class RSMAV2XEnv:
                 kappa, sinr_p, b_p, p_comp, n_units=N_p, num_units=N_p)
             owed_p = owed        # OMA 只有一条私有链路，owed 即 owed_p
             fid = fid_p
-            rate_priv = self.sem.bit_rate_bps_hz(sinr_p, b_p)    # sinr_p 是全带宽口径 σ
-            rate_sem = rate_priv
+            rate_priv = self._private_rate(sinr_p, b_p)   # v2: b·log2(1+σ/b)
+            rate_sem = (rate_priv / np.clip(kappa, 1e-9, None)
+                        if self.metrics_mode == "v2" else rate_priv)
             # 同上：OMA 无公共流承载共享基座 ⇒ 全体用户 ρ_c=0
             fid = self._synth_fid(fid, np.zeros_like(fid))
-            eff_private = owed.copy()
+            eff_private = (owed * np.clip(fid, 0.0, 1.0)
+                           if self.metrics_mode == "v2" else owed.copy())
             eff_common = np.zeros_like(eff_private)
         else:
             raise ValueError(f"未知方法：{method}")
+
+        # v2：非分流分支（G=0 / NOMA / OMA）的单元全由私有链送达，
+        #     分链保真度就是用户级合成保真度；公共链恒为 0。
+        if self.metrics_mode == "v2" and not np.any(self._sse_priv_fid):
+            self._sse_priv_fid = np.clip(np.asarray(fid, dtype=float), 0.0, 1.0)
+            self._sse_com_fid = np.zeros(self.K)
 
         # --- 分流转发记账：私有流与公共流是**两条并行链路**，各有包长与补发 ---
         #   · 私有流包长 N_p = N−G（`_block` 已按 cap=N_p 截断交付量），
@@ -974,7 +1101,11 @@ class RSMAV2XEnv:
             # 基座是"真正的公共码字运输量"：最弱成员决定本拍最多搬 owed_c 个，
             # 且每用户只要补到 N 为止（防重复计数）。
             com_units = np.clip(total_need - prv_raw, 0.0, max(float(owed_c), 0.0))
-            com_eff = com_units * float(np.clip(fid_c, 0.0, 1.0))
+            if self.metrics_mode == "v2" and np.size(self._sse_com_fid) == com_units.size:
+                # v2：公共单元按"私有链保真度 × 条件解码折扣"记（见 RSMA 分支）
+                com_eff = com_units * np.clip(self._sse_com_fid, 0.0, 1.0)
+            else:
+                com_eff = com_units * float(np.clip(fid_c, 0.0, 1.0))
         # 诊断钩子（仅 scripts/zz_diag_*.py 读取，不参与决策）
         self._dbg_prv, self._dbg_com = prv_raw, com_units
         self._dbg_ok = user_ok.astype(float)
@@ -1026,7 +1157,7 @@ class RSMAV2XEnv:
         #   不是"最优解"），换工况时按 K 线性缩放，见 cfg 里的 sse_ref_per_user。
         # ------------------------------------------------------------------
         rcfg = self.cfg.get("reward", {}) or {}
-        sse_ref = float(rcfg.get("sse_ref_per_user", 8.75)) * float(self.K)
+        sse_ref = float(self.sse_ref_per_user) * float(self.K)
         w_sse = float(rcfg.get("w_sse", 0.40))
         w_ok = float(rcfg.get("w_ok", 0.40))
         w_load = float(rcfg.get("w_load", 0.20))
@@ -1056,6 +1187,8 @@ class RSMAV2XEnv:
             owed_units=owed,
             owed_private=owed_p,
             fidelity=fid,
+            fidelity_private=np.asarray(self._sse_priv_fid, dtype=float),
+            fidelity_common_user=np.asarray(self._sse_com_fid, dtype=float),
             fidelity_common=float(fid_c),
             owed_common=float(owed_c),
             semantic_rate=(prv_raw * np.clip(fid, 0.0, 1.0) + com_eff) * user_ok

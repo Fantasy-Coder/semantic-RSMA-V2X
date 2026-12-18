@@ -141,9 +141,43 @@ def train_ppo(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: floa
 # ----------------------------------------------------------------------
 # 训练：DDPG（off-policy，经验回放）
 # ----------------------------------------------------------------------
+def _constraint_violations(env: RSMAV2XEnv, info) -> np.ndarray:
+    """把 env.evaluate 的四条硬约束折成归一化违反量 v_i ∈ [0, 1]。
+
+    顺序：sat（饱和度不足）/ delay（超期比例）/ rel（可靠度不足）/ rate（谱效不足）。
+    归一化后量纲一致，对偶变量才能用同一个步长上升。
+    """
+    sat = np.asarray(info.satisfaction, dtype=float)
+    v_sat = float(np.mean(np.maximum(1.0 - sat, 0.0)))
+    delay = np.asarray(info.delay_ms, dtype=float) / max(env.deadline_s * 1e3, 1e-9)
+    v_delay = float(np.mean(np.maximum(delay - 1.0, 0.0)))
+    psuc = np.asarray(info.success_prob, dtype=float)
+    v_rel = float(np.mean(np.maximum(env.stop_prob - psuc, 0.0)) / max(env.stop_prob, 1e-9))
+    rate = np.asarray(info.rate_sem, dtype=float)
+    v_rate = float(np.mean(np.maximum(env.min_rate - rate, 0.0)) / max(env.min_rate, 1e-9))
+    return np.array([v_sat, v_delay, v_rel, v_rate], dtype=np.float64)
+
+
 def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: float | None,
                max_seconds: float) -> Dict[str, List]:
     rl = cfg["rl"]
+    # ------------------------------------------------------------------
+    # 训练目标（2026-12-19）：weighted = 现行固定权重奖励；
+    #                          cmdp     = 约束感知：max S-SE s.t. 四条约束，
+    #                                     用拉格朗日对偶变量 λ 处理（见 docs/口径-v2）
+    #   · 目标项 = min(S-SE / sse_ref, 1.5)，sse_ref = 6000·K（v2 口径）
+    #   · 约束项 v_i = 逐拍违反量（sat 不足 / 时延超限 / 可靠度不足 / 谱效不足）
+    #   · 训练奖励 = 目标项 − Σ_i λ_i·v_i，λ_i 按 episode 对偶上升，
+    #     这样"主指标"直接进目标，"达标"由 λ 而非人手权重来管。
+    # ------------------------------------------------------------------
+    tcfg = cfg.get("train", {}) or {}
+    rwd_mode = str(tcfg.get("reward", rl.get("train_reward", "weighted"))).lower()
+    use_cmdp = rwd_mode == "cmdp"
+    lam = np.zeros(4, dtype=np.float64)
+    eta = float(tcfg.get("dual_eta", 0.08))
+    lam_max = float(tcfg.get("dual_lambda_max", 2.0))
+    dual_warm = int(tcfg.get("dual_warmup_episodes", 3))
+    projection = str(tcfg.get("projection", "none")).lower()
     total = int(min(int(rl["total_steps"]), 16000))   # DDPG 较慢，上限减半
     warmup = 1000
     batch = 128
@@ -151,7 +185,8 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
     # 退火前（warmup 前）不更新；之后每步 utd 次。缺省 2 是 CPU 上
     # 与 PPO 同量级耗时、又明显快于 utd=1 的折中（configs 可覆盖）。
     utd = int(rl.get("ddpg_utd", 2))
-    hist: Dict[str, List] = {"step": [], "ep_ret": [], "sem_rate": [], "violation": [], "loss": []}
+    hist: Dict[str, List] = {"step": [], "ep_ret": [], "sem_rate": [], "violation": [],
+                            "loss": [], "lam0": [], "lam1": [], "lam2": [], "lam3": []}
     buf_o, buf_a, buf_r, buf_o2, buf_d = [], [], [], [], []
     # ★ 演员-批评家热启动（2026-12-18，rl.ddpg_seed_replay 指定 npz）：
     #   把启发式策略在**同一环境**里采到的 (s,a,r,s') 先灌进经验池。
@@ -196,36 +231,56 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
             print(f"  [DDPG] BC 预训练失败（{exc}），退回随机初始化", flush=True)
     obs_n = agent._norm_obs(obs)
     ep_ret, ep_len = 0.0, 0
+    ep_v = np.zeros(4, dtype=np.float64)      # 本 episode 的四条约束违反量（逐拍均值）
     t0 = time.time()
     step = 0
     while step < total and time.time() - t0 < max_seconds:
         if hasattr(agent, "set_progress"):
             agent.set_progress(step)
         a, _, _ = agent.select(obs)
+        # ★ 解析可行性投影（消融开关）：只对 κ 维做"当前信道下传得完"的闭式投影，
+        #   不改变 ρ/β/w/g 的语义，也不碰任何约束判定（判定仍走 env.evaluate）。
+        if projection == "kappa":
+            a = env.project_action(a)
         # ★ 分解实验（2026-12-18）：把动作的某一维按外部指定值覆盖，
         #   用于回答"到底是哪一维学不会"。训练与评测**同口径**覆盖
         #   （evaluate_policy 也读这两个键），否则训练/评测错配。
         a = _apply_overrides(env, np.asarray(a, np.float64), rl,
                              frac=step / max(total, 1))
         obs2, r, done, info = env.step(a, env.METHOD_RSMA_SEM)
+        # 约束违反量（与 env.evaluate 的 user_ok 四条一一对应）
+        v = _constraint_violations(env, info)
+        if use_cmdp:
+            r_train = float(min(info.s_se_net / max(env.sse_ref_per_user * env.K, 1e-9), 1.5)
+                            - float(lam @ v))
+        else:
+            r_train = float(r)
         # 角落诊断锚样本：每 500 步刷新一次 (obs, 采样动作)，供 actor 更新时对比
         if getattr(agent, "_diag", False) and step % 500 == 0:
             agent.set_diag_batch(obs_n, a)
         # select() 内部已推进过一次统计量，这里拿到与之对齐的下一观测表示
         obs2_n = agent._norm_obs(obs2)
-        buf_o.append(obs_n); buf_a.append(a); buf_r.append(r)
+        buf_o.append(obs_n); buf_a.append(a); buf_r.append(r_train)
         buf_o2.append(obs2_n); buf_d.append(float(done))
+        ep_v += v
         if len(buf_o) > 200_000:
             for b in (buf_o, buf_a, buf_r, buf_o2, buf_d):
                 del b[0]
         ep_ret += r; ep_len += 1; step += 1
         if done:
+            # 对偶上升：λ_i ← max(0, λ_i + η·v̄_i)，v̄ 为 episode 内逐拍均值。
+            # 前 dual_warmup 个 episode 只累积观测、不更新 λ（让目标项先起步）。
+            if use_cmdp and ep_len > 0 and len(hist["step"]) >= dual_warm:
+                lam = np.clip(lam + eta * (ep_v / max(ep_len, 1)), 0.0, lam_max)
+            ep_v = np.zeros(4, dtype=np.float64)
             obs = env.reset(num_users, speed_kmh)
             obs_n = agent._norm_obs(obs)
             hist["ep_ret"].append(ep_ret / max(ep_len, 1))
             hist["sem_rate"].append(float(np.mean(info.semantic_rate)))
             hist["violation"].append(info.violation)
             hist["step"].append(step)
+            hist["lam0"].append(float(lam[0])); hist["lam1"].append(float(lam[1]))
+            hist["lam2"].append(float(lam[2])); hist["lam3"].append(float(lam[3]))
             ep_ret, ep_len = 0.0, 0
         else:
             obs = obs2
@@ -255,7 +310,8 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
                 _ds = "  " + " ".join(f"{k}={v:+.3f}" for k, v in d.items())
             print(f"  [DDPG] step={step:6d}  ep_ret={_r_show:7.3f}  "
                   f"noise={getattr(agent, 'noise', float('nan')):.2f}  "
-                  f"{time.time() - t0:5.1f}s{_ds}", flush=True)
+                  f"lam={np.round(lam, 2).tolist()}  {time.time() - t0:5.1f}s{_ds}",
+                  flush=True)
     hist["train_seconds"] = time.time() - t0
     hist["actual_steps"] = step
     return hist
@@ -266,10 +322,18 @@ def train_ddpg(agent, env: RSMAV2XEnv, cfg: Dict, num_users: int, speed_kmh: flo
 # ----------------------------------------------------------------------
 def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
                     method: str, steps: int, seed: int = 0,
-                    freeze: bool = False, override: Dict | None = None) -> Dict[str, float]:
+                    freeze: bool = False, override: Dict | None = None,
+                    episodes: int | None = None) -> Dict[str, float]:
     """在给定 (K, 车速, 多址方式) 下评估一个策略，返回均值指标与推理时延。
 
     override：透传给 env.reset 的场景覆盖（如 {"num_units": N} 做负载扫描）。
+
+    ★ episodes（2026-12-19 新增）：按**完整 episode** 评估。
+      原因：episode_len=30 而中期主表跑 100 步，实际跨了 3–4 个 episode、
+      每个 episode 重新 reset 会抽到**不同随机几何**，指标随步数单调漂移
+      （K=8 同一策略：30 步 reward 0.41 → 100 步 0.67），跨策略比较因此不可比。
+      传 episodes=n 时，评估 n 个完整 episode（步数 = n×episode_len），
+      有效样本数从"4 个种子"变成"4n 个随机几何"，方差大幅下降。
     """
     env = RSMAV2XEnv(cfg, seed=seed)
     # ★ reset 必须在 policy.reset() 之前：env.reset 会按本次 K 重算 num_units /
@@ -285,7 +349,10 @@ def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
     uok, sseok, fidm, crate = [], [], [], []     # user_ok / s_se_ok / 保真度 / 公共流速率
     minsat, jain, psmin, dmax = [], [], [], []   # 最差满意度 / Jain / 最差 psuc / 最大时延
     ssenet = []                                  # 论文口径 S-SE（分母恒 1 份 T，见 env.py L912）
-    for _ in range(steps):
+    ep_len = int(getattr(env, "episode_len", 30))
+    n_steps = int(episodes) * ep_len if episodes else int(steps)
+    n_done = 0
+    for _ in range(n_steps):
         t0 = time.perf_counter()
         a = policy.act(obs, env, deterministic=True)
         # 分解实验（rl.fixed_kappa）：与训练同口径——评测时也把 κ 均值钉住，
@@ -312,6 +379,9 @@ def evaluate_policy(policy, cfg: Dict, num_users: int, speed_kmh: float | None,
         psmin.append(float(np.min(info.success_prob)))
         dmax.append(float(np.max(info.delay_ms)))
         if done:
+            n_done += 1
+            if episodes and n_done >= int(episodes):
+                break
             obs = env.reset(num_users, speed_kmh, override=override)
     return {
         "method": method,
