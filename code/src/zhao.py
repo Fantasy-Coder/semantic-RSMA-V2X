@@ -44,8 +44,12 @@ class ZhaoParams:
     C: tuple = (1.0, 0.70, 0.40, 0.25)      # 本文设定（D=3 段）
     A: tuple = (-1.0, -3.0, -6.0)           # 本文设定（A_d<0，越压越陡）
     # 公共流功率占比（对应 |w_0|²/P）的搜索范围
-    rho_c_min: float = 0.02
-    rho_c_max: float = 0.60
+    # 公共流功率占比 p_c/P_tx 的可取值范围。
+    # 2026-12-18 起放宽为 [0,1]：Zhao 原文的公共/私有功率分配由 W 决定，p_c 可在 [0,P_tx] 内任取；
+    # 旧版 [0.02,0.60] 是把 p_c 上限压到 0.60（再被 ±3 logit clip 压到 0.5725），
+    # 导致高 SNR 场景下 RSMA 的最优解（常 p_c→0.8–0.95 或 →1=NOMA）被截断。
+    rho_c_min: float = 0.0
+    rho_c_max: float = 1.0
     # 天线数 M：用于 MRT 独立瑞利下的干扰期望修正。
     #   MRT 波束 w_i = sqrt(p_i) h_i/||h_i||：|h_k^H w_i|² = p_i |h_k^H h_i|²/||h_i||²，
     #   独立瑞利 h 下 E|h_k^H h_i|²/||h_i||² = 1，而 γ0_k = ||h_k||²/σ² = M·(PL·N0B)⁻¹，

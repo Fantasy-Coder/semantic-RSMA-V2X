@@ -1,0 +1,67 @@
+{
+  "tag": "zhao_los_check2",
+  "K": 8,
+  "speed_kmh": 50.0,
+  "seeds": [
+    2000
+  ],
+  "episodes_per_seed": 1,
+  "episode_len": 30,
+  "repair_cmin": true,
+  "policies": [
+    "PSCom-RSMA+",
+    "PSCom-RSMA(0.2)",
+    "PSCom-NOMA",
+    "PSCom-SDMA",
+    "Non-semantic-RSMA",
+    "DDPG-24k"
+  ],
+  "rsmaplus": {
+    "added": true,
+    "definition": "argmax over pc in {0.05,0.10,0.20,0.30,0.40,0.50} of ZhaoParams.solve_coord(g0, rho_c=pc); encode with _encode_solver_action(env, sol, rho_c=sol['p_c_frac'])",
+    "pc_grid": [
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5
+    ],
+    "env_modified": false,
+    "old_label_renamed": "PSCom-RSMA(0.2)",
+    "backup": "prior_5line_backup/"
+  },
+  "scans": {
+    "p0": {
+      "values": [
+        0.001,
+        0.002,
+        0.005,
+        0.01,
+        0.02,
+        0.05
+      ],
+      "default": 0.005
+    }
+  },
+  "anchor_check": {
+    "status": "FAIL",
+    "checks": [
+      {
+        "scan": "p0",
+        "default": 0.005,
+        "sum_c_mean": 217528422.533088,
+        "ref_sum_c_mean": 85222775.93950042,
+        "max_abs_diff": 132305646.59358758,
+        "c_min_ok_diff": 0.0,
+        "reward_diff": 0.41174406753169923,
+        "pass": false,
+        "rsmaplus": {
+          "sum_c_mean": 390928053.2581127,
+          "delta_vs_anchor": 305705277.31861234,
+          "pass": true
+        }
+      }
+    ]
+  }
+}

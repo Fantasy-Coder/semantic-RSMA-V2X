@@ -58,7 +58,7 @@ NEW_LABEL = "PSCom-RSMA+"
 
 def _run_one(task):
     """worker：只算一个 (scan, value) 的 PSCom-RSMA+（480 步）。"""
-    scan, value, seeds, episodes, K, speed = task
+    scan, value, seeds, episodes, K, speed, cfg_path = task
     from src import load_config
     from src.zhao_rsmaplus import PSComRSMAPlusPolicy
     from zhao_sweep_zhao import SCAN_SPECS as SPECS, evaluate_policy
@@ -66,7 +66,7 @@ def _run_one(task):
     spec = SPECS[scan]
     pol = PSComRSMAPlusPolicy()
     agg, ps = evaluate_policy(
-        pol, load_config(), K, speed, seeds, episodes,
+        pol, load_config(cfg_path), K, speed, seeds, episodes,
         overrides=spec["overrides"](value), env_setup=spec["env_setup"],
         value=value, repair_cmin=True,
     )
@@ -120,6 +120,8 @@ def main() -> int:
     ap.add_argument("--scans", default="p0,pmax,bandwidth,noise")
     ap.add_argument("--tag", default="zhao_zhao_style")
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--config", default="configs/default.yaml",
+                    help="场景配置（V2X highway-LOS: configs/v2x_los.yaml）")
     args = ap.parse_args()
 
     out_dir = os.path.join(ROOT, "results", args.tag)
@@ -157,7 +159,7 @@ def main() -> int:
                              "请先跑 zhao_sweep_zhao.py（旧版或新版）")
 
     # 3) 并行补算 RSMA+
-    tasks = [(s, float(v), seeds, args.episodes, args.K, args.speed)
+    tasks = [(s, float(v), seeds, args.episodes, args.K, args.speed, args.config)
              for s in scans for v in SCAN_SPECS[s]["values"]]
     print(f"[rsmaplus] {len(tasks)} points × ({args.seeds} seeds × {args.episodes} ep × 30 step), "
           f"workers={args.workers}, PC grid=(0.05,0.10,0.20,0.30,0.40,0.50)", flush=True)

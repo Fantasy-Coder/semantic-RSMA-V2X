@@ -66,6 +66,8 @@ def parse_args() -> argparse.Namespace:
                     help="开启 c_min 可行性投影（ZhaoParams.repair_cmin）")
     ap.add_argument("--dist-power", action="store_true",
                     help="启用 β 功率分配动作（动作 3K+1，ZhaoParams.dist_power=True）")
+    ap.add_argument("--config", default="configs/default.yaml",
+                    help="场景配置（V2X highway-LOS: configs/v2x_los.yaml）")
     return ap.parse_args()
 
 
@@ -86,7 +88,9 @@ def even_action(env) -> np.ndarray:
     rho_min = float(env.p.rho_min)
     rho_target = 0.9
     a = np.zeros(env.act_dim, dtype=np.float64)
-    a[0] = 0.0
+    # p_c_frac 目标 0.31：按 env 的仿射 sigmoid 反解（ρ_c 范围放宽到 [0,1] 后不再用 a[0]=0）
+    _t = np.clip((0.31 - env.p.rho_c_min) / (env.p.rho_c_max - env.p.rho_c_min), 1e-4, 1 - 1e-4)
+    a[0] = float(np.clip(np.log(_t / (1 - _t)), -3.0, 3.0))
     a[1:1 + k] = 0.0
     a[1 + k:1 + 2 * k] = np.log((rho_target - rho_min) / (1.0 - rho_target))
     return a
@@ -297,7 +301,7 @@ def quick_eval(args, cfg, agent, out_dir):
 # ----------------------------------------------------------------------
 def main() -> int:
     args = parse_args()
-    cfg = load_config()
+    cfg = load_config(args.config)
     torch.manual_seed(args.seed)
 
     out_dir = os.path.join(CODE_DIR, "results", args.tag)

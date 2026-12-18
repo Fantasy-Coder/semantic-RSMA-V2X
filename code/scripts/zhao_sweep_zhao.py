@@ -342,9 +342,11 @@ def main() -> int:
     ap.add_argument("--tag", default="zhao_zhao_style")
     ap.add_argument("--no-ddpg", action="store_true", help="不跑 DDPG-24k zero-shot 线")
     ap.add_argument("--no-anchor-check", action="store_true")
+    ap.add_argument("--config", default="configs/default.yaml",
+                    help="场景配置（V2X highway-LOS: configs/v2x_los.yaml）")
     args = ap.parse_args()
 
-    cfg = load_config()
+    cfg = load_config(args.config)
     seeds = [args.seed_base + i for i in range(args.seeds)]
     scans = [s.strip() for s in args.scans.split(",") if s.strip()]
     for s in scans:

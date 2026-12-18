@@ -1,0 +1,128 @@
+# =====================================================================
+#  V2X highway-LOS 主场景（2026-12-18 建立；由 default.yaml 派生）
+#  - 路损: 3GPP TR 37.885 highway LOS: PL=38.77+16.7log10(d_m)+18.2log10(fc_GHz)
+#          fc=5.9GHz -> 86.20 dB @100 m, 10*alpha=16.7
+#  - 阴影 3 dB；RSU 覆盖 d in [30, 300] m
+#  - K=8, M=4, B=10MHz, Pmax=1W, NF=7dB, v=50km/h（其余与 default.yaml 相同）
+#  - 旧 UMa-NLOS 600m/6dB 设置保留为"最坏情形鲁棒性对照"（default.yaml）
+# =====================================================================
+seed: 2026
+device: cpu
+scenario:
+  area_size: 600.0
+  gnb_speed_kmh: 0
+  car_speed_min_kmh: 20
+  car_speed_max_kmh: 100
+  fc_ghz: 5.9
+  bandwidth_mhz: 10.0
+  noise_psd_dbm_hz: -174
+  noise_figure_db: 7.0
+  pathloss_alpha: 1.67
+  pathloss_ref_db: 86.2
+  pathloss_ref_m: 100.0
+  shadow_std_db: 3.0
+  n_antennas: 4
+  d_min_m: 30.0
+  d_max_m: 300.0
+rsma:
+  n_streams_private: 1
+  public_rate_target_bps: 0
+  sic_imperfection_db: -60.0
+  cross_block_leakage: 0.0
+semantic:
+  fam_a: 0.3
+  fam_k: 2.0
+  family_scale_db: 10.0
+  kappa_min: 0.25
+  kappa_max: 1.0
+  kappa_fidelity_exp: 1.0
+  fid_exp_snr_mid_db: 12.0
+  fid_exp_snr_width_db: 6.0
+  comp_p0_w: 0.02
+  comp_p1_w: 0.1
+  enc_delay_min_ms: 1.0
+  enc_delay_max_ms: 4.0
+  shared_ratio: 0.5
+  shared_ratio_min: 0.0
+  shared_ratio_max: 0.9
+  base_floor: 0.2
+  kb_rate_ref: 0.05
+  kb_rate_share: 0.5
+  kappa_c_agg: min
+resource:
+  total_power_w: 1.0
+  min_rate_bps_hz: 0.6
+  deadline_ms: 20.0
+  slot_ms: 5.0
+  target_success: 0.9
+  blk_len_symbols: 196
+  semantic_units_per_slot: 30.0
+  load_gain: 0.8
+  semantic_units_ref: 12.0
+  bits_per_semantic_unit: 64.0
+  stop_prob: 0.9
+rl:
+  algo: ppo
+  total_steps: 12000
+  rollout_len: 2048
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_ratio: 0.2
+  lr_actor: 0.0003
+  lr_critic: 0.001
+  epochs: 6
+  batch_size: 128
+  entropy_coef: 0.01
+  hidden: 64
+  out_scale: 2.0
+  scale_rho: 0.35
+  scale_kappa_mu: 0.5
+  scale_kappa_dev: 0.3
+  scale_beta: 0.5
+  scale_w: 0.5
+  scale_share: 0.6
+  init_log_std: -0.35
+  ddpg_noise: 0.5
+  ddpg_noise_end: 0.08
+  ddpg_noise_decay_steps: 6000
+  ddpg_utd: 2
+  ddpg_bc_alpha: 0.0
+  diag: false
+  actor: plain
+  action_space: grouped
+  use_action_repair: true
+  max_train_seconds: 1500
+  w_floor: 0.2
+reward:
+  sse_ref_per_user: 6.0
+  mode: legacy
+  sse_ref_per_user_v2: 6000.0
+  w_sse: 0.4
+  w_ok: 0.4
+  w_load: 0.2
+metrics:
+  mode: legacy
+train:
+  reward: weighted
+  dual_eta: 0.02
+  dual_lambda_max: 0.5
+  dual_warmup_episodes: 10
+  projection: none
+experiment:
+  num_users_default: 5
+  num_users_list:
+  - 3
+  - 5
+  - 8
+  - 12
+  speed_list_kmh:
+  - 20
+  - 50
+  - 100
+  eval_episodes: 200
+  methods:
+  - RSMA-Sem
+  - RSMA-Bit
+  - NOMA-Sem
+  - OMA-Sem
+  run_eval_sweeps: true

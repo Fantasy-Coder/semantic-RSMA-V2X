@@ -339,8 +339,12 @@ def marginal_at_zero(g0_steps, p, cur, sdma_rho=None):
     return out
 
 
-def homogeneous_counterfactual(g0_steps, p, pc_grid=PC_GRID_SWEEP):
-    """反事实：每拍把所有用户的 γ0 换成本拍几何均值（保持平均 dB 不变，消除用户间差异）。"""
+def homogeneous_counterfactual(g0_steps, p, pc_grid=(0.0, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50)):
+    """反事实：每拍把所有用户的 γ0 换成本拍几何均值（保持平均 dB 不变，消除用户间差异）。
+
+    这里故意只用 0–0.5 网格（与第七批 RSMA+ 上界一致）：在该反事实下 0.5 已 binding，
+    所以报告给出的 +12.75% 是下界。主扫描 PC_GRID_SWEEP 则延到 1.0 以找真正最优。
+    """
     N = len(g0_steps); K = g0_steps.shape[1]
     gm = np.exp(np.mean(np.log(g0_steps), axis=1))
     gh = np.repeat(gm[:, None], K, axis=1)

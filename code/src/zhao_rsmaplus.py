@@ -29,7 +29,9 @@ if _SCRIPTS_DIR not in sys.path:
 
 from zhao_bench import EvenPolicy, _encode_solver_action  # noqa: E402
 
-PC_FRAC_GRID_RSMAPLUS = (0.05, 0.10, 0.20, 0.30, 0.40, 0.50)
+# 2026-12-18 起：p_c_frac 放宽到 [0,1]、网格含 0（SDMA）与 1（NOMA）两个端点（端点用 env 映射 pin 精确表示）。
+PC_FRAC_GRID_RSMAPLUS = (0.0, 0.05, 0.10, 0.20, 0.30, 0.40, 0.50,
+                         0.60, 0.70, 0.80, 0.90, 0.95, 1.0)
 
 
 class PSComRSMAPlusPolicy:
@@ -48,6 +50,9 @@ class PSComRSMAPlusPolicy:
         pass
 
     def act(self, obs, env):
+        if not hasattr(env, "_zhao_rsmaplus_orig_pc"):
+            env._zhao_rsmaplus_orig_pc = (float(env.rho_c_min), float(env.rho_c_max))
+        orig = env._zhao_rsmaplus_orig_pc
         g0 = np.maximum(env.channel.snr_linear(1.0), 1e-12)
         best = None
         best_pc = None
@@ -62,9 +67,18 @@ class PSComRSMAPlusPolicy:
                 best_pc = float(pc)
         self.feasible_pc_counts.append(n_feasible)
         if best is None:
+            env.rho_c_min, env.rho_c_max = orig
             self.fallback_count += 1
             self.pc_selected.append(None)
             return EvenPolicy().act(obs, env)
+        # 端点 pc=0 与 pc=1 无法用 ±3 logit clip 表示（sigmoid(±3)=0.0474/0.9526），
+        # 故对端点拍把 env.rho_c_min/max 钉到 pc±1e-4（与 SDMA/NOMA 基线同做法），其余拍恢复 [0,1]。
+        if best_pc <= 0.0 + 1e-12:
+            env.rho_c_min, env.rho_c_max = -1e-4, 1e-4
+        elif best_pc >= 1.0 - 1e-12:
+            env.rho_c_min, env.rho_c_max = 1.0 - 1e-4, 1.0 + 1e-4
+        else:
+            env.rho_c_min, env.rho_c_max = orig
         sol = dict(best)                     # 不污染 solve_coord 返回对象
         sol["p_c_frac"] = float(best_pc)
         self.pc_selected.append(float(best_pc))
