@@ -141,7 +141,7 @@ class ZhaoSemanticEnv:
         if a.size != self.act_dim:
             raise ValueError(f"动作维度应为 {self.act_dim}，收到 {a.size}")
         a = np.nan_to_num(a, nan=0.0, posinf=3.0, neginf=-3.0)
-        a = np.clip(a, -3.0, 3.0)
+        a = np.clip(a, -8.0, 8.0)   # 2026-12-19 放宽：±3 会把 ρ 截到 [0.2856,0.9644]、a 的 one-hot 变成 3.7% 泄漏
         p_c_frac = self.rho_c_min + (self.rho_c_max - self.rho_c_min) / (1.0 + np.exp(-a[0]))
         a_logit = a[1:1 + self.K]
         rho_logit = a[1 + self.K:1 + 2 * self.K]

@@ -1,0 +1,47 @@
+{
+  "tag": "zhao_los2_B",
+  "K": 8,
+  "speed_kmh": 50.0,
+  "seeds": [
+    2000,
+    2001,
+    2002,
+    2003
+  ],
+  "episodes_per_seed": 4,
+  "episode_len": 30,
+  "repair_cmin": true,
+  "ddpg": {
+    "included": false,
+    "repair_cmin": false,
+    "checkpoints": []
+  },
+  "scans": {
+    "bandwidth": {
+      "values": [
+        5.0,
+        10.0,
+        20.0,
+        40.0
+      ],
+      "default": 10.0
+    },
+    "noise": {
+      "values": [
+        0.5,
+        1.0,
+        2.0,
+        4.0
+      ],
+      "default": 1.0
+    }
+  },
+  "policies": [
+    "PSCom-RSMA+",
+    "PSCom-RSMA(0.2)",
+    "PSCom-NOMA",
+    "PSCom-SDMA",
+    "Non-semantic-RSMA"
+  ],
+  "anchor_check": null
+}

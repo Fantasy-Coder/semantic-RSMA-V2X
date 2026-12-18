@@ -1,0 +1,20 @@
+{
+  "status": "FAIL",
+  "checks": [
+    {
+      "scan": "p0",
+      "default": 0.005,
+      "sum_c_mean": 248226316.50207618,
+      "ref_sum_c_mean": 85222775.93950042,
+      "max_abs_diff": 163003540.56257576,
+      "c_min_ok_diff": 0.0,
+      "reward_diff": 0.0009383920984182836,
+      "pass": false,
+      "rsmaplus": {
+        "sum_c_mean": 457957191.079447,
+        "delta_vs_anchor": 372734415.1399466,
+        "pass": true
+      }
+    }
+  ]
+}

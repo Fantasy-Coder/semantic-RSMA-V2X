@@ -1,0 +1,11 @@
+RSMA+ 补算 log  workers=8 seeds=[2000, 2001, 2002, 2003] episodes=4
+[bandwidth=5] sum_c=3.1959052886e+08 ok=1.000000 reward=+7.587492 pc={'0.999': 480} fallback=0
+[bandwidth=10] sum_c=6.0697939949e+08 ok=1.000000 reward=+7.156909 pc={'0.998': 74, '0.999': 406} fallback=0
+[bandwidth=20] sum_c=1.1349033820e+09 ok=1.000000 reward=+6.629550 pc={'0.995': 46, '0.998': 295, '0.999': 139} fallback=0
+[bandwidth=40] sum_c=2.1099561323e+09 ok=1.000000 reward=+6.099366 pc={'0.995': 292, '0.998': 180, '0.990': 8} fallback=0
+[noise=0.5] sum_c=6.3918105773e+08 ok=1.000000 reward=+7.587492 pc={'0.999': 480} fallback=0
+[noise=1] sum_c=6.0697939949e+08 ok=1.000000 reward=+7.156909 pc={'0.998': 74, '0.999': 406} fallback=0
+[noise=2] sum_c=5.6745169101e+08 ok=1.000000 reward=+6.629550 pc={'0.995': 46, '0.998': 295, '0.999': 139} fallback=0
+[noise=4] sum_c=5.2748903307e+08 ok=1.000000 reward=+6.099366 pc={'0.995': 292, '0.998': 180, '0.990': 8} fallback=0
+
+anchor: skipped

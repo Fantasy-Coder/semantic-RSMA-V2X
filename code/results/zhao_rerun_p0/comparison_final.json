@@ -1,0 +1,311 @@
+{
+  "generated_at": "2026-12-19T00:14:43",
+  "main_table_vs_rerun_p0_summary": {
+    "policies": [
+      "Non-semantic-RSMA",
+      "PSCom-NOMA",
+      "PSCom-RSMA(0.2)",
+      "PSCom-RSMA+",
+      "PSCom-SDMA"
+    ],
+    "rows": {
+      "PSCom-RSMA+": {
+        "diffs": {
+          "sum_c_mean": 0.0,
+          "sum_c_seed_std": 0.0,
+          "c_min_ok": 0.0,
+          "c_min_ok_seed_std": 0.0,
+          "reward": 0.0,
+          "reward_seed_std": 0.0,
+          "n_steps": 0.0
+        },
+        "max_abs_diff": 0.0
+      },
+      "PSCom-NOMA": {
+        "diffs": {
+          "sum_c_mean": 0.0,
+          "sum_c_seed_std": 0.0,
+          "c_min_ok": 0.0,
+          "c_min_ok_seed_std": 0.0,
+          "reward": 0.0,
+          "reward_seed_std": 0.0,
+          "n_steps": 0.0
+        },
+        "max_abs_diff": 0.0
+      },
+      "PSCom-RSMA(0.2)": {
+        "diffs": {
+          "sum_c_mean": 0.0,
+          "sum_c_seed_std": 0.0,
+          "c_min_ok": 0.0,
+          "c_min_ok_seed_std": 0.0,
+          "reward": 0.0,
+          "reward_seed_std": 0.0,
+          "n_steps": 0.0
+        },
+        "max_abs_diff": 0.0
+      },
+      "PSCom-SDMA": {
+        "diffs": {
+          "sum_c_mean": 0.0,
+          "sum_c_seed_std": 0.0,
+          "c_min_ok": 0.0,
+          "c_min_ok_seed_std": 0.0,
+          "reward": 0.0,
+          "reward_seed_std": 0.0,
+          "n_steps": 0.0
+        },
+        "max_abs_diff": 0.0
+      },
+      "Non-semantic-RSMA": {
+        "diffs": {
+          "sum_c_mean": 0.0,
+          "sum_c_seed_std": 0.0,
+          "c_min_ok": 0.0,
+          "c_min_ok_seed_std": 0.0,
+          "reward": 0.0,
+          "reward_seed_std": 0.0,
+          "n_steps": 0.0
+        },
+        "max_abs_diff": 0.0
+      }
+    },
+    "max_abs_diff": 0.0,
+    "pass": true
+  },
+  "four_scan_default_point": {
+    "values": {
+      "p0": 0.005,
+      "pmax": 1.0,
+      "bandwidth": 10.0,
+      "noise": 1.0
+    },
+    "policies": [
+      "Non-semantic-RSMA",
+      "PSCom-NOMA",
+      "PSCom-RSMA(0.2)",
+      "PSCom-RSMA+",
+      "PSCom-SDMA"
+    ],
+    "per_scan": {
+      "zhao_los_A/p0[0.005]": {
+        "main_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "summary_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "policies_match": true
+      },
+      "zhao_los_A/pmax[1.0]": {
+        "main_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "summary_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "policies_match": true
+      },
+      "zhao_los_B/bandwidth[10.0]": {
+        "main_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "summary_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "policies_match": true
+      },
+      "zhao_los_B/noise[1.0]": {
+        "main_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "summary_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "policies_match": true
+      },
+      "zhao_rerun_p0/p0[0.005]": {
+        "main_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "summary_row_max_abs_diff": {
+          "PSCom-RSMA+": 0.0,
+          "PSCom-RSMA(0.2)": 0.0,
+          "PSCom-NOMA": 0.0,
+          "PSCom-SDMA": 0.0,
+          "Non-semantic-RSMA": 0.0
+        },
+        "policies_match": true
+      }
+    },
+    "max_abs_diff": 0.0,
+    "pass": true,
+    "ddpg24k_rows_present": {
+      "zhao_los_A/p0[0.005]": false,
+      "zhao_los_A/pmax[1.0]": false,
+      "zhao_los_B/bandwidth[10.0]": false,
+      "zhao_los_B/noise[1.0]": false,
+      "zhao_rerun_p0/p0[0.005]": false
+    },
+    "ddpg24k_note": "All four reference sweeps and the rerun were executed with --no-ddpg; the analytic sweep CSVs contain 5 lines only. The DDPG-24k default point is anchored separately via eval_quick (4 ckpts), hybrid bench DDPG row, and main_table."
+  },
+  "ddpg24k_anchor": {
+    "eval_quick_4ckpt": {
+      "sum_c_mean": [
+        236663672.72284442,
+        257936695.3686815,
+        251710228.07641742,
+        257611058.26326567
+      ],
+      "reward_mean": [
+        2.1804382423240884,
+        2.4663069685154615,
+        2.3826290002217214,
+        2.4619264919338453
+      ],
+      "c_min_ok_rate": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "rerun_aggregate_4ckpt": {
+      "n_ckpt": 4,
+      "sum_c_mean": 250980413.60780227,
+      "sum_c_ckpt_std_ddof1": 9964219.374163903,
+      "c_min_ok_mean": 1.0,
+      "reward_mean": 2.372825175748779,
+      "reward_ckpt_std_ddof1": 0.13389888878258935,
+      "n_steps": 1920
+    },
+    "rerun_aggregate_vs_main_table_DDPG24k": {
+      "sum_c_mean": 0.0,
+      "sum_c_ckpt_std(or sum_c_seed_std)": 0.0,
+      "c_min_ok": 0.0,
+      "reward": 0.0,
+      "reward_ckpt_std(or reward_seed_std)": 0.0,
+      "n_steps": 0
+    },
+    "rerun_aggregate_vs_hybrid_ref_DDPG_row": {
+      "sum_c_mean": 0.0,
+      "sum_c_ckpt_std": 0.0,
+      "c_min_ok": 0.0,
+      "reward": 4.440892098500626e-16,
+      "n_steps": 0
+    },
+    "rerun_aggregate_vs_hybrid_rerun_DDPG_row": {
+      "sum_c_mean": 0.0,
+      "sum_c_ckpt_std": 0.0,
+      "c_min_ok": 0.0,
+      "reward": 4.440892098500626e-16,
+      "n_steps": 0
+    },
+    "hybrid_ref_DDPG_vs_main_table": {
+      "sum_c_mean": 0.0,
+      "sum_c_ckpt_std_vs_sum_c_seed_std": 0.0,
+      "c_min_ok": 0.0,
+      "reward": 4.440892098500626e-16,
+      "n_steps": 0.0
+    },
+    "hybrid_rerun_DDPG_vs_main_table": {
+      "sum_c_mean": 0.0,
+      "sum_c_ckpt_std_vs_sum_c_seed_std": 0.0,
+      "c_min_ok": 0.0,
+      "reward": 4.440892098500626e-16,
+      "n_steps": 0.0
+    },
+    "pass": true
+  },
+  "hybrid_bench_vs_ref": {
+    "policies_ref": [
+      "DDPG",
+      "DDPG+闭式a",
+      "DDPG+解析rho,a"
+    ],
+    "policies_new": [
+      "DDPG",
+      "DDPG+闭式a",
+      "DDPG+解析rho,a"
+    ],
+    "per_policy": {
+      "DDPG": {
+        "diffs": {
+          "sum_c_mean": 0.0,
+          "sum_c_seed_std": 0.0,
+          "sum_c_ckpt_std": 0.0,
+          "c_min_ok": 0.0,
+          "reward": 0.0,
+          "p_c_frac_mean": 0.0,
+          "n_steps": 0.0
+        },
+        "max_abs_diff": 0.0
+      },
+      "DDPG+闭式a": {
+        "diffs": {
+          "sum_c_mean": 0.0,
+          "sum_c_seed_std": 0.0,
+          "sum_c_ckpt_std": 0.0,
+          "c_min_ok": 0.0,
+          "reward": 0.0,
+          "p_c_frac_mean": 0.0,
+          "n_steps": 0.0
+        },
+        "max_abs_diff": 0.0
+      },
+      "DDPG+解析rho,a": {
+        "diffs": {
+          "sum_c_mean": 0.0,
+          "sum_c_seed_std": 0.0,
+          "sum_c_ckpt_std": 0.0,
+          "c_min_ok": 0.0,
+          "reward": 0.0,
+          "p_c_frac_mean": 0.0,
+          "n_steps": 0.0
+        },
+        "max_abs_diff": 0.0
+      }
+    },
+    "max_abs_diff": 0.0,
+    "sha256_ref": "8c388781f1b263845b34caba217bdafb6813ae99c92ca5a51a4969987a444b6e",
+    "sha256_new": "8c388781f1b263845b34caba217bdafb6813ae99c92ca5a51a4969987a444b6e",
+    "sha256_equal": true,
+    "pass": true
+  }
+}

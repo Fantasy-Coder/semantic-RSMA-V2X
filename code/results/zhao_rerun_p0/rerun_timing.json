@@ -1,0 +1,38 @@
+{
+  "steps": {
+    "p0_zhao_sweep": {
+      "cmd": "python scripts/zhao_sweep_zhao.py --config configs/v2x_los.yaml --seeds 4 --episodes 4 --scans p0 --tag zhao_rerun_p0 --no-ddpg --no-anchor-check",
+      "start": "2026-12-19T00:05:53.2708988+08:00",
+      "end": "2026-12-19T00:10:56.0583090+08:00",
+      "elapsed_sec": 302.84,
+      "wall_sec_from_timestamps": 302.79
+    },
+    "p0_rsmaplus": {
+      "cmd": "python scripts/zhao_sweep_rsmaplus.py --config configs/v2x_los.yaml --seeds 4 --episodes 4 --scans p0 --tag zhao_rerun_p0 --workers 8",
+      "start": "2026-12-19T00:11:01.1247656+08:00",
+      "end": "2026-12-19T00:12:12.1922075+08:00",
+      "elapsed_sec": 71.13,
+      "wall_sec_from_timestamps": 71.07
+    },
+    "ddpg_eval": {
+      "cmd": "python eval_ddpg_rerun.py  (temporary helper calling zhao_train.evaluate; artifact copy in results/zhao_rerun_p0/)",
+      "start": "2026-12-19T00:12:19.6908873+08:00",
+      "end": "2026-12-19T00:12:25.5657753+08:00",
+      "elapsed_sec": 5.94,
+      "wall_sec_from_timestamps": 5.87
+    },
+    "hybrid_eval": {
+      "cmd": "python scripts/zhao_hybrid_eval.py --config configs/v2x_los.yaml --tag zhao_hybrid_rerun",
+      "start": "2026-12-19T00:12:29.6047346+08:00",
+      "end": "2026-12-19T00:12:50.4078293+08:00",
+      "elapsed_sec": 20.87,
+      "wall_sec_from_timestamps": 20.8
+    }
+  },
+  "sum_elapsed_sec": 400.78,
+  "end_to_end_wall_sec": 417.14,
+  "end_to_end_wall_min": 6.95,
+  "first_start": "2026-12-19T00:05:53.270898+08:00",
+  "last_end": "2026-12-19T00:12:50.407829+08:00",
+  "note": "All steps ran sequentially on the same workspace; no code or commit was changed."
+}

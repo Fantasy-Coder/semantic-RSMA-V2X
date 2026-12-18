@@ -30,8 +30,9 @@ if _SCRIPTS_DIR not in sys.path:
 from zhao_bench import EvenPolicy, _encode_solver_action  # noqa: E402
 
 # 2026-12-18 起：p_c_frac 放宽到 [0,1]、网格含 0（SDMA）与 1（NOMA）两个端点（端点用 env 映射 pin 精确表示）。
-PC_FRAC_GRID_RSMAPLUS = (0.0, 0.05, 0.10, 0.20, 0.30, 0.40, 0.50,
-                         0.60, 0.70, 0.80, 0.90, 0.95, 1.0)
+PC_FRAC_GRID_RSMAPLUS = (0.0, 0.05, 0.10, 0.20, 0.30, 0.40, 0.45, 0.50,
+                         0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95,
+                         0.97, 0.98, 0.99, 0.995, 0.998, 0.999, 1.0)
 
 
 class PSComRSMAPlusPolicy:

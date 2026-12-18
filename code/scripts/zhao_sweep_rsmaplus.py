@@ -74,7 +74,8 @@ def _run_one(task):
     sel = pol.pc_selected
     counts = {}
     for p in sel:
-        key = "fallback" if p is None else f"{p:.2f}"
+        # 24 点网格含 0.995/0.998/0.999：保留 3 位小数，避免 2 位格式把近 1 候选并成一档。
+        key = "fallback" if p is None else f"{p:.3f}"
         counts[key] = counts.get(key, 0) + 1
     return {
         "scan": scan, "value": float(value), "agg": agg, "per_seed": ps,
@@ -188,7 +189,7 @@ def main() -> int:
 
     # 4) 合并并写回
     pc_diag_rows = []
-    pc_grid_keys = [f"{float(p):.2f}" for p in PC_FRAC_GRID_RSMAPLUS]
+    pc_grid_keys = [f"{float(p):.3f}" for p in PC_FRAC_GRID_RSMAPLUS]
     for s in scans:
         main_rows = list(old_main[s])
         ps_rows = list(old_ps[s])

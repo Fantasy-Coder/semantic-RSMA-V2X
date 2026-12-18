@@ -41,7 +41,7 @@ class EvenPolicy(BasePolicy):
         # 与 zhao_train.even_action 一致：目标 p_c_frac = 0.31，按 decode 的仿射 sigmoid 反解
         t = (0.31 - env.rho_c_min) / (env.rho_c_max - env.rho_c_min)
         t = float(np.clip(t, 1e-4, 1 - 1e-4))
-        a[0] = float(np.clip(np.log(t / (1 - t)), -3.0, 3.0))
+        a[0] = float(np.clip(np.log(t / (1 - t)), -8.0, 8.0))
         a[1:1 + K] = 0.0                            # 均匀 softmax
         # 与 zhao_train.even_action 一致：ρ = 0.9（decode: ρ=0.25+0.75·σ(a_r)）
         a[1 + K:1 + 2 * K] = np.log((0.9 - env.p.rho_min) / (1.0 - 0.9))
@@ -73,12 +73,12 @@ def _encode_solver_action(env, sol, rho_c: float = 0.2) -> np.ndarray:
     a = np.zeros(env.act_dim)
     t = (rho_c - env.rho_c_min) / (env.rho_c_max - env.rho_c_min)
     t = float(np.clip(t, 1e-4, 1 - 1e-4))
-    a[0] = float(np.clip(np.log(t / (1 - t)), -3.0, 3.0))
+    a[0] = float(np.clip(np.log(t / (1 - t)), -8.0, 8.0))
     a[1:1 + K] = np.log(np.maximum(np.asarray(sol["a"], dtype=float)
                                   / max(float(np.sum(sol["a"])), 1e-9), 1e-9))
     t2 = np.clip((np.asarray(sol["rho"], dtype=float) - p.rho_min) / (1.0 - p.rho_min),
                  1e-4, 1 - 1e-4)
-    a[1 + K:1 + 2 * K] = np.clip(np.log(t2 / (1 - t2)), -3.0, 3.0)
+    a[1 + K:1 + 2 * K] = np.clip(np.log(t2 / (1 - t2)), -8.0, 8.0)
     return a
 
 
