@@ -45,7 +45,7 @@
 另外，本设置下 $\gamma_0$ 整体比压力场景高约 30 dB（逐用户 min/中位/p95 = 14.25/31.74/48.74 dB，每 episode 最弱中位 23.25 dB），所以 $p_c$ 最优在 0.9–0.95 而非 0——这也从另一面印证了压力场景的退化是低 SNR/弱用户造成的。
 （本附录仅用于“同一套实现、换 Zhao 原设置能复现 RSMA 高于 SDMA 的定性结论”的一致性旁证；NOMA 与 SDMA 的次序未复现，故不作一致性判断；不与正文主表数值比较。）
 
-## 附录 C  波束 $\mathbf W$ 的数值优化（独立子问题）
+## 附录 C  波束 $\mathbf W$ 的数值优化（基础复核前的独立子实验，不与主表混比）
 
 用完整复信道 $\mathbf h_k=\sqrt{\gamma_{0,k}}\,\mathbf u_k/\|\mathbf u_k\|$、$\mathbf u_k\sim\mathcal{CN}(\mathbf 0,\mathbf I_M)$（M=4），在固定 $\rho$ 下以多起点 Adam 联合优化 $\mathbf W$ 与 $\mathbf a$（$\mathbf a$ 仍闭式），与 MRT 等功率对比：
 
@@ -81,7 +81,7 @@ $f_k^*=\min\{1,\gamma_k^{\rm lin}/\gamma_{\rm sem}^{\rm lin}\}$，$M_k^*=\lfloor
 
 ## 附录 F  复现与数据来源
 
-- 配置：`code/configs/v2x_los.yaml`（主场景）、`configs/default.yaml`（UMa-NLOS 压力场景）；Zhao 原设置由 `scripts/zhao_orig_repro.py` + `src/zhao_channel.py` 内置（K=4、M=8、128.1+37.6log d、4 dB）。
-- 主表与扫描：`code/results/zhao_los_A`、`zhao_los_B`、`zhao_ddpg_los_s0..3`、`los10_summary/`、`los10_diag/`；图表：`code/figs/los/`。
+- 配置：`code/configs/v2x_los.yaml`（主场景）、`configs/v2x_los_os5.yaml`（DDPG `out_scale=5` 重训）、`configs/default.yaml`（旧 UMa-NLOS 压力场景）；Zhao 原设置由 `scripts/zhao_orig_repro.py` + `src/zhao_channel.py` 内置（K=4、M=8、128.1+37.6log d、4 dB）。
+- 主表与扫描（**修复后最终**）：`code/results/zhao_los2_A`（p0、Pmax）、`zhao_los2_B`（B、噪声）、`zhao_ddpg_los_os5_s0..3`、`zhao_ddpg_los_s0..3`（os2 对照）、`zhao_hybrid_ddpg_los_os5`、`zhao_hybrid_ddpg_los2`、`zhao_bench_los2_repair`、`zhao_pccap_diag2`、`zhao_rerun_p0`；图表：`code/figs/los/`。修复前目录 `zhao_los_A`/`zhao_los_B`/`los10_summary` 仅作历史对照。
 - 一致性复现：`code/results/zhao_orig_setting/`；压力场景（旧 UMa-NLOS）历史结果：`code/results/zhao_sweepK*/`、`zhao_sens_*`、`zhao_ddpg_M*`、`zhao_bench_K8_M*` 等；掩码：`code/results/zhao_mask_K8/`。
-- 全部脚本：`zhao_sweep_zhao.py`、`zhao_sweep_rsmaplus.py`、`zhao_bench.py`、`zhao_train.py`、`zhao_plot_los.py`、`zhao_orig_repro.py`、`zhao_mask_bench.py`、`zhao_beam_bench.py`。
+- 全部脚本：`zhao_sweep_zhao.py`、`zhao_sweep_rsmaplus.py`、`zhao_bench.py`、`zhao_train.py`、`zhao_plot_los.py`、`zhao_hybrid_eval.py`、`zhao_plot_hybrid.py`、`verify_base_numeric.py`、`zhao_orig_repro.py`、`zhao_mask_bench.py`、`zhao_beam_bench.py`。
