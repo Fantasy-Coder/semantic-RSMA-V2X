@@ -53,6 +53,10 @@ class ZhaoParams:
     #   `interference_exact=False` 时退回中期"等增益最坏假设" p_i·γ0_k（用于对照）。
     M: int = 4
     interference_exact: bool = True
+    # c_min 可行性投影（2026-12-19）：给定 ρ 与当前信道，若 Σ_k[c_min·ρ_k − r_k^p]_+ ≤ r_0^c，
+    #   把动作给出的 a 投影为 a_k = a_lo,k + (r_0^c − Σa_lo)·a_frac,k，从而**硬满足**式(12e)。
+    #   默认关闭（不改变已有实验）；开时 zhao_env.step 内生效。
+    repair_cmin: bool = False
     B_seg: np.ndarray = field(init=False)
 
     def __post_init__(self):
@@ -214,6 +218,8 @@ class ZhaoParams:
             cand = self._pack(g, np.full(K, r), rho_c)
             if cand is not None and (best is None or cand["sum_c"] > best["sum_c"]):
                 best = cand
+        if best is None:                      # 全部候选不可行（如 c_min 过大）：返回 None 由调用方回退
+            return None
         rho = best["rho"].copy()
         for _ in range(n_pass):
             for k in range(K):

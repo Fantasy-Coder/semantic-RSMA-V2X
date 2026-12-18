@@ -62,6 +62,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--eval-seed-base", type=int, default=2000, help="快评 seed 起始值")
     ap.add_argument("--eval-episodes", type=int, default=4, help="每个 seed 的 episode 数")
     ap.add_argument("--no-eval", action="store_true", help="跳过训后快评")
+    ap.add_argument("--repair-cmin", action="store_true",
+                    help="开启 c_min 可行性投影（ZhaoParams.repair_cmin）")
     return ap.parse_args()
 
 
@@ -93,6 +95,7 @@ def even_action(env) -> np.ndarray:
 # ----------------------------------------------------------------------
 def train(args, cfg, out_dir):
     env = ZhaoSemanticEnv(cfg, seed=args.seed)
+    env.p.repair_cmin = bool(args.repair_cmin)
     obs = env.reset(K=args.K, speed_kmh=args.speed)
     # ★ 维度以 _obs() 的真实返回为准：当前 src/zhao_env.py 的 obs_dim 属性按
     #   2K+3 计算，但 _obs() 实际拼的是 feat(K)+a_prev(K)+rho_prev(K)+glob(3)
@@ -206,10 +209,11 @@ def train(args, cfg, out_dir):
 # ----------------------------------------------------------------------
 # 快评：DDPG vs Even（同一批 eval seed，完整 episode）
 # ----------------------------------------------------------------------
-def evaluate(make_act, cfg, K, speed, seeds, episodes):
+def evaluate(make_act, cfg, K, speed, seeds, episodes, repair_cmin=False):
     sums, oks, rews, powers = [], [], [], []
     for seed in seeds:
         env = ZhaoSemanticEnv(cfg, seed=seed)
+        env.p.repair_cmin = bool(repair_cmin)
         for _ in range(episodes):
             obs = env.reset(K=K, speed_kmh=speed)
             while True:
@@ -248,7 +252,8 @@ def quick_eval(args, cfg, agent, out_dir):
         ("DDPG", lambda o, e: agent.select(o, deterministic=True)[0]),
         ("Even", lambda o, e: even_action(e)),
     ]:
-        r = evaluate(make_act, cfg, args.K, args.speed, seeds, args.eval_episodes)
+        r = evaluate(make_act, cfg, args.K, args.speed, seeds, args.eval_episodes,
+                     repair_cmin=args.repair_cmin)
         r["policy"] = name
         results[name] = r
         rows.append(r)

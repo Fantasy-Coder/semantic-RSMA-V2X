@@ -1,0 +1,3 @@
+policy,sum_c_mean,sum_c_std,c_min_ok_rate,reward_mean,power_mean,n_steps,K,speed_kmh,eval_seeds,episodes_per_seed
+DDPG,61392214.026799,11914671.69823618,0.9875,1.3831062463372017,1.0,480,8,50.0,4,4
+Even,26940453.572078977,5678628.38687276,1.0,0.05276464396593556,1.0,480,8,50.0,4,4

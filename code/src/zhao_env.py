@@ -104,6 +104,12 @@ class ZhaoSemanticEnv:
         r_c, r_p, r_0c = self.p.rsma_rates(g0, p_c, np.full(self.K, p_k))
         # 公共速率分配：按构造 Σa_k = r_0c，a_k≥0
         a = par["a_frac"] * r_0c
+        # c_min 可行性投影（可选，ZhaoParams.repair_cmin）：把 a 投影到 c_k≥c_min 的可行单纯形。
+        # 若 Σ_k[c_min·ρ_k − r_k^p]_+ > r_0c 则该拍不可行，保持原 a（由罚项处理）。
+        if getattr(self.p, "repair_cmin", False):
+            a_lo = np.maximum(0.0, self.p.c_min * par["rho"] - r_p)
+            if float(np.sum(a_lo)) <= r_0c + 1e-9:
+                a = a_lo + (r_0c - float(np.sum(a_lo))) * par["a_frac"]
         c = self.p.semantic_rate(a, r_p, par["rho"])
         pen_c = 5.0 * max(0.0, self.p.c_min - float(np.min(c))) / self.p.c_min
         pen_p = 5.0 * max(0.0, self.p.power_used(p_c, np.full(self.K, p_k), par["rho"])

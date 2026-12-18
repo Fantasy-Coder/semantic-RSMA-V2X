@@ -95,10 +95,13 @@ class ZhaoCoordPolicy(ZhaoRefPolicy):
         return a
 
 
-def evaluate(policy, cfg, K, speed, seeds, episodes):
+def evaluate(policy, cfg, K, speed, seeds, episodes, repair_cmin=False, overrides=None):
     sums, cmins, powers, rews = [], [], [], []
     for seed in seeds:
         env = ZhaoSemanticEnv(cfg, seed=seed)
+        env.p.repair_cmin = bool(repair_cmin)
+        for k, v in (overrides or {}).items():
+            setattr(env.p, k, v)
         for _ in range(episodes):
             obs = env.reset(K, speed)
             policy.reset()
@@ -128,13 +131,31 @@ def main() -> int:
     ap.add_argument("--seeds", type=int, default=4)
     ap.add_argument("--episodes", type=int, default=8)
     ap.add_argument("--tag", default="zhao_bench")
+    ap.add_argument("--repair-cmin", action="store_true",
+                    help="开启 c_min 可行性投影（ZhaoParams.repair_cmin）")
+    # 敏感性分析用参数覆盖（缺省 None = 用 ZhaoParams 默认）
+    ap.add_argument("--p0", type=float, default=None, help="覆盖 p0 (W)")
+    ap.add_argument("--cmin", type=float, default=None, help="覆盖 c_min (bps)")
+    ap.add_argument("--rho-min", type=float, default=None, help="覆盖 rho_min")
+    ap.add_argument("--interference-legacy", action="store_true",
+                    help="退回等增益最坏干扰（interference_exact=False）")
     args = ap.parse_args()
     cfg = load_config()
     seeds = [2000 + i for i in range(args.seeds)]
+    overrides = {}
+    if args.p0 is not None:
+        overrides["p0"] = args.p0
+    if args.cmin is not None:
+        overrides["c_min"] = args.cmin
+    if args.rho_min is not None:
+        overrides["rho_min"] = args.rho_min
+    if args.interference_legacy:
+        overrides["interference_exact"] = False
     pols = [ZhaoRefPolicy(), ZhaoCoordPolicy(), EvenPolicy(), RandomPolicy(seed=0)]
     rows = []
     for p in pols:
-        r = evaluate(p, cfg, args.K, args.speed, seeds, args.episodes)
+        r = evaluate(p, cfg, args.K, args.speed, seeds, args.episodes,
+                     repair_cmin=args.repair_cmin, overrides=overrides)
         r["policy"] = p.name
         r["K"] = args.K
         r["speed_kmh"] = args.speed
