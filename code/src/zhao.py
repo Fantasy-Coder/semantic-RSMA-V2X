@@ -93,33 +93,41 @@ class ZhaoParams:
         return float(p_c + np.sum(p_k) + self.p0 * np.sum(self.load(rho)))
 
     # ---------------- 式 (24)(26)：算法 1 的贪婪压缩比 ----------------
-    def greedy_rho(self, a: np.ndarray, r_p: np.ndarray, p_c: float,
-                   p_k: np.ndarray, n_pass: int = 3) -> np.ndarray:
-        """照抄 Algorithm 1：按 R_k=a_k+r_k^p 从强到弱，逐用户用定理 1 定 ρ_k。"""
+    def greedy_rho(self, a: np.ndarray, r_p: np.ndarray, p_tx: float) -> np.ndarray:
+        """照抄 Algorithm 1（单趟）。与 2026-12-18 首版的差异（按审计结论修）：
+
+        1) 传入的 `p_tx` 是**给定的发射功率**（不含计算功耗），可用计算功率
+           预算 = P_max − p_tx；不再在函数内由 p_comp 反推 p_tx（旧版代入后
+           P_k ≡ 自己的计算功耗，定理 1 条件恒成立 ⇒ ρ 被一路压到 ρ_min）。
+        2) 按式 (17)(18)(19) 先由初始 ρ 定段 D_k，并**在该段内**用式 (24) 更新
+           （单趟，强→弱），不再每趟重判段（旧版会跨段、A_d/B_d 与 ρ 不匹配）。
+        3) 式 (23) 的初始化用 C_{D_k−1}（段上界），不是常数 1.0。
+        """
         a = np.asarray(a, dtype=float)
         r_p = np.asarray(r_p, dtype=float)
-        p_tx = float(p_c + np.sum(p_k))
-        # 式 (23) 初始化：ρ_k = min{(a_k+r_p,k)/c_min, C_{D-1}=1}
-        rho = np.clip(np.minimum((a + r_p) / max(self.c_min, 1e-9), 1.0),
-                      self.rho_min, 1.0)
-        order = np.argsort(-(a + r_p))                # 强 → 弱
-        for _ in range(n_pass):
-            for k in order:
-                d = self.segment(rho[k])              # 式 (17)(19)：段由当前 ρ 定
-                # 式 (26)：留给用户 k 的计算功率
-                comp_others = self.p0 * float(
-                    np.sum([self.A[self.segment(rho[i])] * rho[i] + self.B_seg[self.segment(rho[i])]
-                            for i in range(len(rho)) if i != k]))
-                P_k = self.P_max - p_tx - comp_others
-                # 定理 1（式 (24)）
-                need_hi = self.p0 * (self.A[d] * self.C[d + 1] + self.B_seg[d])
-                if P_k >= need_hi:
-                    rho_k = self.C[d + 1]
-                else:
-                    rho_k = (P_k / self.p0 - self.B_seg[d]) / self.A[d]
-                # 式 (20b)：c_k ≥ c_min ⇒ ρ_k ≤ (a_k+r_k^p)/c_min
-                rho_k = min(rho_k, (a[k] + r_p[k]) / max(self.c_min, 1e-9))
-                rho[k] = float(np.clip(rho_k, self.rho_min, 1.0))
+        K = len(a)
+        # 式 (23) 初始化：ρ_k = min{(a_k+r_p,k)/c_min, C_{D_k−1}}
+        rho0 = np.clip(np.minimum((a + r_p) / max(self.c_min, 1e-9), 1.0),
+                       self.rho_min, 1.0)
+        d_of = np.array([self.segment(float(x)) for x in rho0])
+        rho = np.array([min(float(rho0[k]), self.C[int(d_of[k])]) for k in range(K)])
+        rho = np.clip(rho, self.rho_min, 1.0)
+        budget = max(self.P_max - float(p_tx), 0.0)
+        order = np.argsort(-(a + r_p))                 # 式 (21)(22)：强 → 弱
+        for k in order:
+            d = int(d_of[k])
+            comp_others = self.p0 * float(sum(
+                self.A[int(d_of[i])] * rho[i] + self.B_seg[int(d_of[i])]
+                for i in range(K) if i != k))               # 式 (26)
+            P_k = budget - comp_others
+            need_hi = self.p0 * (self.A[d] * self.C[d + 1] + self.B_seg[d])
+            if P_k >= need_hi:                              # 式 (24) 第一分支
+                rho_k = self.C[d + 1]
+            else:                                           # 式 (24) 第二分支
+                rho_k = (P_k / self.p0 - self.B_seg[d]) / self.A[d]
+            # 式 (20b)：c_k ≥ c_min ⇒ ρ_k ≤ (a_k+r_k^p)/c_min
+            rho_k = min(rho_k, (a[k] + r_p[k]) / max(self.c_min, 1e-9))
+            rho[k] = float(np.clip(rho_k, self.C[d + 1], self.C[d]))
         return rho
 
     # ---------------- 式 (31)–(43) 的 MRT 退化：最优公共速率分配 ----------------
@@ -135,38 +143,80 @@ class ZhaoParams:
         a[k_best] += r_0c - float(np.sum(a_lo))
         return a
 
-    # ---------------- 交替优化（本文的参照解，照 Zhao 的两子问题交替） ----------------
-    def solve(self, gamma0: np.ndarray, rho_c: float = 0.2, n_iter: int = 6):
-        """参照解：固定 MRT 等功率，交替 {ρ 用算法 1} 与 {a 用闭式}。"""
-        g = np.asarray(gamma0, dtype=float)
+    # ---------------- 单拍：给定 ρ 与发射功率，算 (p_c,p_k,rates) ----------------
+    def _rates_for(self, g, rho_c, p_tx):
         K = len(g)
-        P_avail = self.P_max
-        p_c = rho_c * P_avail
-        p_k = np.full(K, (P_avail - p_c) / K)
+        p_c = rho_c * p_tx
+        p_k = np.full(K, (p_tx - p_c) / K)
         r_c, r_p, r_0c = self.rsma_rates(g, p_c, p_k)
-        a = np.full(K, r_0c / K)
-        rho = np.ones(K)
-        for _ in range(n_iter):
-            rho = self.greedy_rho(a, r_p, p_c, p_k)
-            # 压缩功耗占掉发射功率后，重新均分（与 Eq.(12a) 一致）
-            p_comp = self.p0 * float(np.sum(self.load(rho)))
-            P_tx = max(self.P_max - p_comp, 1e-6)
-            p_c = rho_c * P_tx
-            p_k = np.full(K, (P_tx - p_c) / K)
-            r_c, r_p, r_0c = self.rsma_rates(g, p_c, p_k)
-            a_new = self.optimal_a(rho, r_p, r_0c)
-            if a_new is None:
-                # 不可行：把 ρ 抬到可行（c_k≥c_min 的下界），再试一次
-                rho = np.clip((r_p + r_0c / K) / max(self.c_min, 1e-9), self.rho_min, 1.0)
-                a_new = self.optimal_a(rho, r_p, r_0c)
-                if a_new is None:
-                    a_new = np.full(K, r_0c / K)
-            a = a_new
+        return p_c, p_k, r_c, r_p, r_0c
+
+    def _pack(self, g, rho, rho_c):
+        """给定 ρ：先由功率约束定 p_tx=P_max−P_comp，再定 a 与 c。"""
+        p_comp = self.p0 * float(np.sum(self.load(rho)))
+        p_tx = max(self.P_max - p_comp, 1e-9)
+        p_c, p_k, r_c, r_p, r_0c = self._rates_for(g, rho_c, p_tx)
+        a = self.optimal_a(rho, r_p, r_0c)
+        if a is None:
+            return None
         c = self.semantic_rate(a, r_p, rho)
         return {
-            "a": a, "rho": rho, "p_c": p_c, "p_k": p_k,
-            "r_c": r_c, "r_p": r_p, "r_0c": r_0c,
-            "c": c, "sum_c": float(np.sum(c)),
+            "a": a, "rho": np.asarray(rho, dtype=float), "p_c": p_c, "p_k": p_k,
+            "r_c": r_c, "r_p": r_p, "r_0c": r_0c, "c": c,
+            "sum_c": float(np.sum(c)),
             "power": self.power_used(p_c, p_k, rho),
             "c_min_ok": bool(np.all(c >= self.c_min - 1e-6)),
         }
+
+    # ---------------- 照 Zhao 的两子问题交替（算法 1 + 闭式 a） ----------------
+    def solve(self, gamma0: np.ndarray, rho_c: float = 0.2, n_iter: int = 8):
+        """参照解 1：照 Zhao 的两子问题交替（Algorithm 1 定 ρ + 式(31)–(43) 退化的闭式 a）。"""
+        g = np.asarray(gamma0, dtype=float)
+        K = len(g)
+        rho = np.ones(K)
+        p_tx = max(self.P_max - self.p0 * K * float(self.load(np.ones(1))[0]), 1e-9)
+        a = None
+        for _ in range(n_iter):
+            p_c, p_k, r_c, r_p, r_0c = self._rates_for(g, rho_c, p_tx)
+            a = self.optimal_a(rho, r_p, r_0c)
+            if a is None:
+                a = np.full(K, r_0c / K)
+            rho = self.greedy_rho(a, r_p, p_tx)
+            p_comp = self.p0 * float(np.sum(self.load(rho)))
+            p_tx = max(self.P_max - p_comp, 1e-9)
+        out = self._pack(g, rho, rho_c)
+        if out is None:                     # 兜底：均匀 ρ=1，保证有解
+            out = self._pack(g, np.ones(K), rho_c) or {
+                "a": np.zeros(K), "rho": np.ones(K), "p_c": 0.0, "p_k": np.zeros(K),
+                "r_c": np.zeros(K), "r_p": np.zeros(K), "r_0c": 0.0, "c": np.zeros(K),
+                "sum_c": 0.0, "power": 0.0, "c_min_ok": False}
+        return out
+
+    # ---------------- 更强的数值参照解：ρ 坐标搜索 + 闭式 a ----------------
+    def solve_coord(self, gamma0: np.ndarray, rho_c: float = 0.2, n_pass: int = 2):
+        """参照解 2（本文数值求解，非 Zhao 原文算法）：逐用户在小网格上搜 ρ_k，
+        其余用户固定、a 每次都用闭式最优；用于检查"算法 1 是否已接近最优"。
+        """
+        g = np.asarray(gamma0, dtype=float)
+        K = len(g)
+        grid = (1.0, 0.85, 0.70, 0.55, 0.40, 0.30, 0.25)
+        # 起点：均匀 ρ 里可行且最好的
+        best = None
+        for r in grid:
+            cand = self._pack(g, np.full(K, r), rho_c)
+            if cand is not None and (best is None or cand["sum_c"] > best["sum_c"]):
+                best = cand
+        rho = best["rho"].copy()
+        for _ in range(n_pass):
+            for k in range(K):
+                cur = best
+                for r in grid:
+                    trial = rho.copy()
+                    trial[k] = r
+                    cand = self._pack(g, trial, rho_c)
+                    if cand is not None and cand["sum_c"] > cur["sum_c"]:
+                        cur = cand
+                if cur is not best:
+                    best = cur
+                    rho = best["rho"].copy()
+        return best

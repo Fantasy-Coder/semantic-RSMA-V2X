@@ -75,6 +75,26 @@ class ZhaoRefPolicy(BasePolicy):
         return a
 
 
+class ZhaoCoordPolicy(ZhaoRefPolicy):
+    """更强的数值参照解：ρ 坐标搜索 + 闭式 a（非 Zhao 原文算法，用于对照）。"""
+
+    name = "Zhao-Ref+"
+
+    def act(self, obs, env):
+        g0 = np.maximum(env.channel.snr_linear(1.0), 1e-12)
+        sol = env.p.solve_coord(g0, rho_c=0.2)
+        if sol is None:
+            return EvenPolicy().act(obs, env)
+        K = env.K
+        a = np.zeros(env.act_dim)
+        a[0] = np.log(max(sol["p_c"] / max(sol["p_c"] / 0.2, 1e-9), 1e-4)
+                      / max(1 - sol["p_c"] / max(sol["p_c"] / 0.2, 1e-9), 1e-4))
+        a[1:1 + K] = np.log(np.maximum(sol["a"] / max(float(np.sum(sol["a"])), 1e-9), 1e-9))
+        rho = np.clip(sol["rho"], env.p.rho_min + 1e-4, 1 - 1e-4)
+        a[1 + K:1 + 2 * K] = np.log(rho / (1 - rho))
+        return a
+
+
 def evaluate(policy, cfg, K, speed, seeds, episodes):
     sums, cmins, powers, rews = [], [], [], []
     for seed in seeds:
@@ -111,7 +131,7 @@ def main() -> int:
     args = ap.parse_args()
     cfg = load_config()
     seeds = [2000 + i for i in range(args.seeds)]
-    pols = [ZhaoRefPolicy(), EvenPolicy(), RandomPolicy(seed=0)]
+    pols = [ZhaoRefPolicy(), ZhaoCoordPolicy(), EvenPolicy(), RandomPolicy(seed=0)]
     rows = []
     for p in pols:
         r = evaluate(p, cfg, args.K, args.speed, seeds, args.episodes)
