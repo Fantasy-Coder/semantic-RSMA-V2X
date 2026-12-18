@@ -1,12 +1,12 @@
 # 第 2 章 系统模型与问题建模
 
-> 本章模型、公式与算法均取自 Zhao 等 2025 年 IEEE TCOM 论文《Compression Ratio Allocation for Probabilistic Semantic Communication With RSMA》（T. Zhao et al., vol. 73, no. 9, pp. 7303–7316, Sept. 2025）。**公式编号沿用原文编号**，每式后注明对应关系与原文行号（行号指 `envs/tmp/pdftext/Zhao2025_CR_RSMA.txt`），便于逐条核对。本文只把原文的通用 MISO 下行信道换成 V2X 信道，并把波束固定为 MRT 等功率；模型本身不改。原文未给的数值在 2.7 节标注"本文设定"。
+> 本章模型、公式与算法均取自 Zhao 等 2025 年 IEEE TCOM 论文《Compression Ratio Allocation for Probabilistic Semantic Communication With RSMA》（T. Zhao et al., vol. 73, no. 9, pp. 7303–7316, Sept. 2025）。**公式编号沿用原文编号**，每式后注明对应关系与原文行号（行号指 `envs/tmp/pdftext/Zhao2025_CR_RSMA.txt`），便于逐条核对。本文只把原文的通用 MISO 下行信道换成 3GPP TR 37.885 highway LOS 的 V2X 信道，并把波束固定为 MRT 等功率；模型本身不改。原文未给的数值在 2.7 节标注"本文设定"。
 
 ## 2.1 场景描述
 
-考虑 V2X 下行链路：单个 RSU（路侧单元）配置 $M=4$ 根天线，工作于 5.9 GHz 车联网频段，带宽 $B=10$ MHz，同时服务 $K$ 辆单天线车辆，采用 1-layer RSMA 与 4 天线 MRT 等功率波束。RSU 与每辆车共享一份概率图作为语义知识库：RSU 把第 $k$ 辆车的原始数据 $D_k$ 压缩为语义数据 $C_k$（压缩比 $\rho_k$）后经 RSMA 下发；车辆用本地概率图做语义推理，恢复原始数据。车辆运动带来多普勒与时变快衰落，信道按 3GPP TR 38.901 UMa-NLOS 建模，记为 $\mathbf{h}_k\in\mathbb{C}^{M\times1}$。
+考虑 V2X 下行链路：单个 RSU（路侧单元）配置 $M=4$ 根天线，工作于 5.9 GHz 车联网频段，带宽 $B=10$ MHz，同时服务 $K$ 辆单天线车辆，采用 1-layer RSMA 与 4 天线 MRT 等功率波束。RSU 与每辆车共享一份概率图作为语义知识库：RSU 把第 $k$ 辆车的原始数据 $D_k$ 压缩为语义数据 $C_k$（压缩比 $\rho_k$）后经 RSMA 下发；车辆用本地概率图做语义推理，恢复原始数据。车辆以 $v=50$ km/h 运动，位置与阴影随 5 ms 时隙更新（阴影去相关距离 50 m）；小尺度衰落按期望并入 MRT 阵增益。信道按 3GPP TR 37.885 highway LOS 建模：$\mathrm{PL}(d)=38.77+16.7\log_{10}(d_{\rm m})+18.2\log_{10}(f_{c,\rm GHz})$ dB，$f_c=5.9$ GHz 时 100 m 处为 86.2 dB（$\alpha=1.67$），阴影 $\mathcal N(0,3^2)$ dB，$d\in[30,300]$ m；记为 $\mathbf{h}_k\in\mathbb{C}^{M\times1}$。
 
-Zhao 原文 §II 考虑"一个 $M$ 天线基站 + $K$ 个单天线用户"的通用 MISO 下行，未指定 $\mathbf{h}_k$ 的分布；本文只把 $\mathbf{h}_k$ 具体化为上述 V2X 信道（3GPP UMa-NLOS、车速、4 天线）。式 (2)–(12) 的 RSMA 信号模型、语义模型与优化问题与原文一致，差异仅在信道与波束取值，见 2.6 节与文末清单。
+Zhao 原文 §II 考虑"一个 $M$ 天线基站 + $K$ 个单天线用户"的通用 MISO 下行，未指定 $\mathbf{h}_k$ 的分布；本文只把 $\mathbf{h}_k$ 具体化为上述 V2X 信道（3GPP TR 37.885 highway LOS、5.9 GHz、4 天线、车速 50 km/h）。式 (2)–(12) 的 RSMA 信号模型、语义模型与优化问题与原文一致，差异仅在信道与波束取值，见 2.6 节与 2.8 节。
 
 ## 2.2 1-layer RSMA 信号与速率
 
@@ -208,23 +208,31 @@ r_k^{c}=B\log_2\left(1+\frac{p_c\gamma_{0,k}}{\frac{1}{M}\sum_{i=1}^{K}p_i\gamma
 r_k^{p}=B\log_2\left(1+\frac{p_k\gamma_{0,k}}{\frac{1}{M}\sum_{i=1,\,i\neq k}^{K}p_i\gamma_{0,k}+1}\right)
 $$
 
-即 $1/M$ 干扰修正（$M=4$；开关 `interference_exact=True` 为默认；设为 False 退回"等增益最坏假设" $p_i\gamma_{0,k}$ 作对照）。严格逐实现形式应保留交叉波束相关项 $|\mathbf{h}_k^{H}\mathbf{h}_i|^{2}/\|\mathbf{h}_i\|^{2}$，本文用其独立瑞利期望；完整 $\mathbf{h}$ 上的 W 数值优化见 3.4 节，原文 §III-B 的 SCA 未逐字复现。
+即 $1/M$ 干扰修正（$M=4$；开关 `interference_exact=True` 为默认；设为 False 退回"等增益最坏假设" $p_i\gamma_{0,k}$ 作对照）。严格逐实现形式应保留交叉波束相关项 $|\mathbf{h}_k^{H}\mathbf{h}_i|^{2}/\|\mathbf{h}_i\|^{2}$，本文用其独立瑞利期望；不实现原文 §III-B 的 SCA 波束优化，也不做完整 $\mathbf{h}$ 上的 W 数值优化，第 3 章的数值参照均在固定 MRT 等功率下求解。
 
 功率按动作分配：$p_c=(p_c/P_{\rm tx})\cdot P_{\rm tx}$、$p_k=(P_{\rm tx}-p_c)/K$，其中 $P_{\rm tx}=\max(P^{\max}-p_0\sum_k f(\rho_k),10^{-6})$（剩余功率全部用于发射，式 (12a) 按构造取等）。
 
-在此设定下，式 (31)–(43) 退化为关于 $\mathbf{a}$ 的线性规划：由式 (12e) 得 $a_k\ge\max\{0,\,c_k^{\min}\rho_k-r_k^{p}\}$，由式 (12b) 得 $\sum_k a_k\le r_0^{c}$，而目标 $\sum_k(a_k+r_k^{p})/\rho_k$ 中 $r_k^{p}$ 与 $\mathbf{a}$ 无关，故先以 $r_0^{c}$ 满足全部下界，再把余额全部分给 $1/\rho_k$ 最大的用户。两层交替为：固定 $\mathbf{W}$ → 算法 1 求 $\boldsymbol{\rho}$ → 闭式求 $\mathbf{a}$ → 重复至收敛。
+在此设定下，式 (31)–(43) 退化为关于 $\mathbf{a}$ 的线性规划：由式 (12e) 得 $a_k\ge\max\{0,\,c_k^{\min}\rho_k-r_k^{p}\}$，由式 (12b) 得 $\sum_k a_k\le r_0^{c}$，而目标 $\sum_k(a_k+r_k^{p})/\rho_k$ 中 $r_k^{p}$ 与 $\mathbf{a}$ 无关，故先以 $r_0^{c}$ 满足全部下界，再把余额全部分给 $1/\rho_k$ 最大的用户。若按原文 Algorithm 1 求 $\boldsymbol{\rho}$ 并与该闭式 $\mathbf{a}$ 交替，即得到第 3 章的 Zhao-Ref；第 3 章进一步用 $\rho$ 坐标搜索与 $p_c$ 网格构造 PSCom-RSMA+ 数值参照。
 
 ## 2.7 参数表
 
-下表照录自 `docs/zhao-照抄方案.md` §3；"来源/说明"列已逐行标注，凡写"本文设定"者均为原文未给、由本文设定。
+下表为 V2X highway LOS 主场景参数；"来源/说明"列按 Zhao 原文、3GPP TR 37.885 与本文设定逐行标注。凡写"本文设定"者均为原文未给、由本文取定。
 
 | 参数 | 取值 | 来源/说明 |
 |---|---|---|
-| 天线 M | 4 | 本课题 V2X 配置（Zhao 用 M 天线，数值未给） |
-| 带宽 B | 10 MHz | 本课题 C-V2X 典型值 |
-| 载频 | 5.9 GHz | V2X 专用频段 |
-| 信道 | 3GPP TR 38.901 UMa-NLOS + 4 天线 MRT | 本课题 V2X 场景；Zhao 用 h_k^H 通用信道，未指定 |
-| 总功率 P_max | 1 W | 与中期一致（Zhao 未给数值） |
+| 用户数 K | 8 | 本文设定（Zhao 原文仿真为 K=4） |
+| 天线数 M | 4（MRT 等功率） | 本文设定（Zhao 原文仿真为 M=8） |
+| 带宽 B | 10 MHz | Zhao 原文 |
+| 载频 | 5.9 GHz | 本文设定（V2X 频段） |
+| 信道 | 3GPP TR 37.885 highway LOS + 4 天线 MRT | 3GPP TR 37.885；Zhao 用 h_k^H 通用信道，未指定 |
+| 路损模型 | PL(d)=38.77+16.7 log10(d_m)+18.2 log10(fc_GHz) dB | 3GPP TR 37.885 highway LOS |
+| 路损指数 α | 1.67 | 3GPP TR 37.885 highway LOS |
+| 参考路损 | 86.2 dB @ 100 m（fc=5.9 GHz） | 3GPP TR 37.885（由路损式代入） |
+| 阴影标准差 | 3 dB | 3GPP TR 37.885 |
+| 覆盖距离 d | [30,300] m | 本文设定 |
+| 车速 v | 50 km/h | 本文设定 |
+| 总功率 P_max | 1 W（30 dBm） | Zhao 原文（30 dBm） |
+| 公共功率占比 p_c/P_tx | [0,1] | 本文设定（Zhao 由 W 隐含） |
 | 计算功率系数 p_0 | 0.005 W | 本文设定（Zhao 只写 p_0 > 0，未给；取 0.005 使 ρ=ρ_min 时计算功耗约 12% P_max） |
 | 分段数 D | 3 | 本文设定（Zhao 图示 3 段，未给斜率和边界） |
 | 段边界 C | (1.0, 0.70, 0.40, 0.25) | 本文设定（C_0=1；C_d 按"越低压缩比越费算力"取递减） |
@@ -232,12 +240,13 @@ $$
 | 段常数 B | 由连续性：B_1=2.0, B_2=3.4, B_3=4.6 | 由 f(1)=1、段间连续反解（与 Zhao 的 B_d>0 一致性） |
 | ρ_min | 0.25 | 本文设定（Zhao 只写 ρ_min，未给） |
 | c_min | 2×10^5 bps | 本文设定（Zhao 只写 c_k^min，未给） |
-| 评测 | 4 评测 seed × 4 episode（480 步/策略），同一批信道 | 本文评测协议（Zhao 未给） |
+| 时隙 / episode | 5 ms × 30 步 | 本文设定 |
+| 评测 | 4 评测 seed × 4 episode（480 步/策略），同一批信道；repair_cmin 开 | 本文评测协议（Zhao 未给） |
 
-说明：原文只给出符号 $M$、$B$、$P^{\max}$、$p_0$、$D$、$\{A_d,B_d,C_d\}$、$\rho_k^{\min}$、$c_k^{\min}$，未给具体数值；上表标注"本文设定""本课题配置""与中期一致"的行均为原文未给、由本文取定，不改变原文模型。
+说明：原文只给出符号 $M$、$B$、$P^{\max}$、$p_0$、$D$、$\{A_d,B_d,C_d\}$、$\rho_k^{\min}$、$c_k^{\min}$，未给具体数值；上表标注"本文设定"的行均为原文未给、由本文取定，不改变原文模型。Zhao 原文 §IV 的仿真配置为 $K=4$、$M=8$、$P_{\max}=30$ dBm、$B=10$ MHz、路损 $128.1+37.6\log_{10}d_{\rm km}$、阴影 4 dB，与本文主场景不同，绝对数值不可直接比较（见 4.3 节）。
 
 ## 2.8 与原文的差异清单
 
-1. **信道换成 V2X。** 原文用通用的 $\mathbf{h}_k$（通用 MISO 下行，未指定分布）；本文换成 3GPP TR 38.901 UMa-NLOS 的 V2X 信道（5.9 GHz、车速导致的多普勒与时变）。只替换 $\mathbf{h}_k$ 的生成方式，式 (2)–(12) 的结构不变。
-2. **MRT 等功率替代 SCA 波束优化。** 原文用式 (31)–(43) 的 SCA 联合优化 $\mathbf{a}$ 与 $\mathbf{W}$；本文主线固定 $\mathbf{W}$ 为归一化 MRT 等功率波束，只优化 $\mathbf{a}$ 与 $\boldsymbol{\rho}$，交叉项用独立瑞利期望 $p_i\gamma_{0,k}/M$（3.4 节另用完整 $\mathbf{h}$ 做 W 的数值优化，属独立模型级实验，未接入 DRL 动作空间）。
-3. **参数设定。** 原文只给符号与取值范围（$A_d<0$、$B_d>0$、$p_0>0$、$\rho_k^{\min}$、$c_k^{\min}$ 等），未给数值；本文按 2.7 节表格取 $M=4$、$B=10$ MHz、$P^{\max}=1$ W、$p_0=0.005$ W、$D=3$ 等，均为"本文设定"，后续应按实测概率图与芯片参数重新标定。
+1. **信道换成 V2X highway LOS。** 原文用通用的 $\mathbf{h}_k$（通用 MISO 下行，未指定分布）；本文换成 3GPP TR 37.885 highway LOS 的 V2X 信道（5.9 GHz、$\alpha=1.67$、86.2 dB@100 m、3 dB 阴影、$d\in[30,300]$ m、车速 50 km/h）。只替换 $\mathbf{h}_k$ 的生成方式，式 (2)–(12) 的结构不变。
+2. **MRT 等功率替代 SCA 波束优化。** 原文用式 (31)–(43) 的 SCA 联合优化 $\mathbf{a}$ 与 $\mathbf{W}$；本文主线固定 $\mathbf{W}$ 为归一化 MRT 等功率波束，只优化 $\mathbf{a}$ 与 $\boldsymbol{\rho}$，交叉项用独立瑞利期望 $p_i\gamma_{0,k}/M$；第 3 章的数值参照用 $p_c$ 网格 × $\rho$ 坐标搜索 × 闭式 $\mathbf{a}$ 求解，不实现 SCA，也不做 $\mathbf{W}$ 的数值优化。
+3. **参数设定。** 原文只给符号与取值范围（$A_d<0$、$B_d>0$、$p_0>0$、$\rho_k^{\min}$、$c_k^{\min}$ 等），未给数值；本文按 2.7 节表格取 $K=8$、$M=4$、$B=10$ MHz、$P^{\max}=1$ W、$p_0=0.005$ W、$D=3$ 等，均为"本文设定"，后续应按实测概率图与芯片参数重新标定。
