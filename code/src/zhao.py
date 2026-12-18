@@ -46,6 +46,13 @@ class ZhaoParams:
     # 公共流功率占比（对应 |w_0|²/P）的搜索范围
     rho_c_min: float = 0.02
     rho_c_max: float = 0.60
+    # 天线数 M：用于 MRT 独立瑞利下的干扰期望修正。
+    #   MRT 波束 w_i = sqrt(p_i) h_i/||h_i||：|h_k^H w_i|² = p_i |h_k^H h_i|²/||h_i||²，
+    #   独立瑞利 h 下 E|h_k^H h_i|²/||h_i||² = 1，而 γ0_k = ||h_k||²/σ² = M·(PL·N0B)⁻¹，
+    #   故按 γ0 归一后，其他用户的私有流干扰 = p_i·γ0_k / M。
+    #   `interference_exact=False` 时退回中期"等增益最坏假设" p_i·γ0_k（用于对照）。
+    M: int = 4
+    interference_exact: bool = True
     B_seg: np.ndarray = field(init=False)
 
     def __post_init__(self):
@@ -78,10 +85,11 @@ class ZhaoParams:
         """返回 (r_c 公共流逐用户速率, r_p 私有流速率, r_0c=min_k r_c)，单位 bps。"""
         g = np.asarray(gamma0, dtype=float)
         p = np.asarray(p_k, dtype=float)
-        intr_all = float(np.sum(p)) * g            # 公共流译码时的全部私有干扰
+        im = float(self.M) if self.interference_exact else 1.0
+        intr_all = float(np.sum(p)) * g / im       # 公共流译码时的全部私有干扰
         r_c = self.B_hz * np.log2(1.0 + p_c * g / (intr_all + 1.0))
         others = float(np.sum(p)) - p              # 私有流译码时的其他用户干扰
-        r_p = self.B_hz * np.log2(1.0 + p * g / (others * g + 1.0))
+        r_p = self.B_hz * np.log2(1.0 + p * g / (others * g / im + 1.0))
         return r_c, r_p, float(np.min(r_c))
 
     # ---------------- 式 (9)：语义速率 ----------------
