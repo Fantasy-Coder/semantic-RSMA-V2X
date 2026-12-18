@@ -78,8 +78,9 @@
 ## 7. 复现命令
 
 ```powershell
-$root="D:\四个系统文件\桌面\毕业设计\中期答辩"; $py="$root\envs\rsma_sem\python.exe"
-$env:PYTHONIOENCODING="utf-8"; $env:TMP="$root\envs\tmp"; cd "$root\code"
+# 在 code/ 下执行；路径相对定位，仓库迁移无需改动
+$root=(Get-Item .).Parent.FullName; $py="$root\envs\rsma_sem\python.exe"
+$env:PYTHONIOENCODING="utf-8"; $env:TMP="$root\envs\tmp"
 
 & $py scripts\evaluate.py --tag eval_main_K8 --Ks 8 --seeds 1000,1234,2024,777 --steps 200
 & $py scripts\zz_show_summary.py results\eval_main_K8\eval_summary.csv

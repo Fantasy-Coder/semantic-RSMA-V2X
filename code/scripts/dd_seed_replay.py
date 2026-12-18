@@ -11,8 +11,10 @@ Even / Tilted-Even / Random，就有一整套**已验证过奖励**的动作。�
 用法：python dd_seed_replay.py <out.npz> [K] [speed] [episodes_per_pol]
 """
 import os, sys
-root = r"D:\四个系统文件\桌面\毕业设计\中期答辩"
-sys.path.insert(0, os.path.join(root, "code"))
+from pathlib import Path
+
+# 路径锚定在本文件上：scripts/ 的上一级就是 code/（仓库迁移不用改这里）
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 from src import RSMAV2XEnv, build_cfg_from_args, get_parser
 from src.baselines import EvenPolicy, TiltedEvenPolicy, RandomPolicy

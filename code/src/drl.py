@@ -160,7 +160,9 @@ def _per_dim_scale(act_dim: int, cfg_rl: Dict) -> np.ndarray:
     s[2:2 + k] = float(cfg_rl.get("scale_kappa_dev", 0.3))
     s[2 + k:2 + 2 * k] = float(cfg_rl.get("scale_beta", 0.5))
     s[2 + 2 * k:2 + 3 * k] = float(cfg_rl.get("scale_w", 0.5))
-    s[1 + 3 * k] = float(cfg_rl.get("scale_share", 0.6))
+    # 与 env.g_index 对齐：last 口径下 g 独占末维，w 段保持纯 w 缩放
+    g_idx = 2 + 3 * k if str(cfg_rl.get("g_dim_mode", "legacy")) == "last" else 1 + 3 * k
+    s[g_idx] = float(cfg_rl.get("scale_share", 0.6))
     return s
 
 

@@ -21,8 +21,10 @@ patch_noma_rate.py v2 —— 一次性落地三项口径修复
 import ast
 import os
 import sys
+from pathlib import Path
 
-ROOT = r"D:\四个系统文件\桌面\毕业设计\中期答辩\code"
+# 锚定在 patches/ 的上一级（仓库根），不再写死绝对路径
+ROOT = str(Path(__file__).resolve().parents[1] / "code")
 PATCHED = []
 
 

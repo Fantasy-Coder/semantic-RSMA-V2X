@@ -179,6 +179,15 @@ class RSMAV2XEnv:
         self.gamma = float(cfg["rl"]["gamma"])
         self.use_repair = bool(cfg["rl"]["use_action_repair"])
         self.action_space_mode = str(cfg["rl"].get("action_space", "grouped"))
+        # g_s 的动作槽位（2026-12-18 修 off-by-one，见 docs/实验记录 §7.2）：
+        #   旧口径 "legacy" 里 g 读 a[1+3K]，而那一维同时是 w 的第 K 个 logit
+        #   （w 切片 a[2+2K:2+3K] 的末位），于是 a[2+3K] 成了没人读的死维、
+        #   第 K 个用户的 w 与 g 共用一个 logit。全部历史结果与 ckpt 都是这个
+        #   口径，故 "legacy" 原样保留以逐位复现；新实验一律用 "last"。
+        self.g_dim_mode = str((cfg.get("rl", {}) or {}).get("g_dim_mode", "legacy"))
+        if self.g_dim_mode not in ("legacy", "last"):
+            raise ValueError(
+                f"rl.g_dim_mode 只能取 legacy/last，收到 {self.g_dim_mode!r}")
         # 带宽下界系数：w_k ≥ w_floor/K（softmax 后重新归一化到和为 1）
         # 公共流**开关**：b_c_share > 0 启用叠加式 RSMA 公共流；≤ 0 时
         # 强制 p_c ≡ 0，RSMA 严格退化成 OMA 式（A/B 消融用）。数值本身
@@ -227,6 +236,15 @@ class RSMAV2XEnv:
         # 1(ρ) + 1(κ 公共均值) + K(κ 逐用户偏差) + K(β) + K(w) + 1(共享比例 g_s)
         # 注：g_s 是**全小区一个**组播决策，故只占 1 维（见 decode_action）。
         return 3 + 3 * self.K
+
+    @property
+    def g_index(self) -> int:
+        """g_s 在动作向量里的下标。
+
+        last   ⇒ 2+3K，动作向量的最后一维，g 与 w 互不干扰（正确口径）；
+        legacy ⇒ 1+3K，与 w 第 K 个 logit 重叠（历史 bug，只为复现保留）。
+        """
+        return 2 + 3 * self.K if self.g_dim_mode == "last" else 1 + 3 * self.K
 
     # ------------------------------------------------------------------
     # 重置 / 推进
@@ -412,7 +430,8 @@ class RSMAV2XEnv:
                     （见 KAPPA_DEV_SCALE：第 1 维是公共均值，其后 K 维是偏差）
         · β       = softmax(a[1+K : 1+2K])                         Σβ=1
         · w       = w_floor/K + (1−w_floor)·softmax(a[1+2K : 1+3K]) Σw=1，w_k≥w_floor/K
-        · g̃       = g_s_min+(g_s_max−g_s_min)·sigmoid(a[1+3K])     ∈ [g_s_min, g_s_max]
+        · g̃       = g_s_min+(g_s_max−g_s_min)·sigmoid(a[g_index])  ∈ [g_s_min, g_s_max]
+          g_index 见属性 g_index：last ⇒ 2+3K（独占末维），legacy ⇒ 1+3K（与 w 末位重叠）。
           共享语义基座比例 g_s 是**全小区一个**组播决策（公共流只广播一份），
           而不是逐用户 K 个候选各取 min —— 后者只要有一个用户输出偏低就把
           全体拉残（实测 g_s=min_k g̃_k 在 actor 学偏时塌到 0.02，而均分
@@ -432,7 +451,7 @@ class RSMAV2XEnv:
         beta = _softmax(a[2 + K:2 + 2 * K])
         w_raw = _softmax(a[2 + 2 * K:2 + 3 * K])
         w = self.w_floor / K + (1.0 - self.w_floor) * w_raw
-        g_s = self.g_min + (self.g_max - self.g_min) * _sigmoid(a[1 + 3 * K])
+        g_s = self.g_min + (self.g_max - self.g_min) * _sigmoid(a[self.g_index])
         return {"rho": float(rho), "kappa": kappa, "beta": beta, "w": w,
                 "share": np.full(K, float(g_s)), "g_s": float(g_s)}
 

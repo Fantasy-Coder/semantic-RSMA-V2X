@@ -9,6 +9,7 @@
 import os
 import re
 import sys
+from pathlib import Path
 
 from PIL import Image
 
@@ -19,8 +20,10 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-SRC = r"D:\四个系统文件\桌面\毕业设计\中期答辩\paper\论文初稿.md"
-DST = r"D:\四个系统文件\桌面\毕业设计\中期答辩\paper\论文初稿.docx"
+# 路径锚定在本文件上：tools/ → code/ → 仓库根，仓库迁移不用改这里
+_PAPER_DIR = Path(__file__).resolve().parents[2] / "paper"
+SRC = str(_PAPER_DIR / "论文初稿.md")
+DST = str(_PAPER_DIR / "论文初稿.docx")
 
 BODY_CN = "宋体"
 BODY_EN = "Times New Roman"

@@ -20,11 +20,11 @@
 本仓库约定**所有命令都在 `code/` 目录下执行**，并使用项目自带的解释器，不污染系统 Python：
 
 ```powershell
-$root = "D:\四个系统文件\桌面\毕业设计\中期答辩"
+# 在 code/ 目录下打开 PowerShell 后执行（路径全部相对定位，仓库可整体搬迁）
+$root = (Get-Item .).Parent.FullName            # code/ → 仓库根
 $py   = "$root\envs\rsma_sem\python.exe"
 $env:PYTHONIOENCODING = "utf-8"    # 中文日志
 $env:TMP = "$root\envs\tmp"        # matplotlib 缓存等临时文件
-cd "$root\code"
 & $py scripts/smoke_test.py
 ```
 

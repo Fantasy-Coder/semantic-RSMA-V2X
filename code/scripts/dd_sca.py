@@ -30,8 +30,11 @@
 用法：python dd_sca.py [--K 8] [--speed 50] [--seeds 4] [--steps 100] [--tag dd_sca1]
 """
 import os, sys, argparse, time
-root = r"D:\四个系统文件\桌面\毕业设计\中期答辩"
-sys.path.insert(0, os.path.join(root, "code"))
+from pathlib import Path
+
+# 路径锚定在本文件上：scripts/ 的上一级就是 code/。
+# 这样仓库整体迁移（盘符、上级目录改名）都不用改脚本。
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 from src import RSMAV2XEnv, build_cfg_from_args, get_parser, results_dir
 
@@ -108,8 +111,13 @@ def _act_from_par(env, rho, kmu, g, kap, beta, w):
     soft = soft / soft.sum()
     lw = np.log(soft)                          # 目标 logit（可整体平移）
     c_g = float(np.clip(_lgt((g - env.g_min) / (env.g_max - env.g_min)), -ACT_CLIP, ACT_CLIP))
-    a[1 + 3 * K] = c_g
-    # w 段尾维被 g 占用 ⇒ 只剩 K−1 个自由 logit。第 k 个自由 logit 配给
+    a[env.g_index] = c_g
+    if env.g_dim_mode == "last":
+        # 修正口径：g 独占 a[2+3K]，w 的 K 个 logit 全部自由 ⇒ 目标份额可精确表达，
+        # 不需要下面的"顶掉一维"折衷（那段只服务 legacy 口径）。
+        a[2 + 2 * K:2 + 3 * K] = np.clip(lw - np.max(lw), -ACT_CLIP, ACT_CLIP)
+        return a
+    # legacy 口径：w 段尾维被 g 占用 ⇒ 只剩 K−1 个自由 logit。第 k 个自由 logit 配给
     # **目标份额最小的 K−1 个用户**（被 g 顶掉的那一份误差落在"本来就很小"的
     # 用户身上）；自由段相对 c_g 平移，使 softmax 里自由段总概率与目标一致。
     order = np.argsort(ww, kind="stable")[:K - 1]
