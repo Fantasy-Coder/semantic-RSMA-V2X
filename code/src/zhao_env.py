@@ -72,7 +72,26 @@ class ZhaoSemanticEnv:
         self.a_prev = None
         self.rho_prev = None
         self.r_0c_prev = 1.0
+        # 奖励归一化基准：同一拍 Even（p_c 中点、a 均匀、ρ=0.9）的 Σc_k。
+        # 这样奖励 = Σc_k/Σc_k,Even − 1 − 罚项，与"相对 Even 提升多少"同量级，
+        # 不会像 c_scale=K·B·log2(11) 那样把目标项压到 0.06、让罚项独占。
+        g0 = np.maximum(self.channel.snr_linear(1.0), 1e-12)
+        ref = self._rates_of(g0, 0.31, np.full(self.K, 1.0 / self.K),
+                            np.full(self.K, 0.9))
+        self.c_scale = max(ref[0], 1e-9)
         return self._obs()
+
+    def _rates_of(self, g0: np.ndarray, p_c_frac: float, a_frac: np.ndarray,
+                  rho: np.ndarray):
+        """给定动作三个分量，返回 (Σc_k, power, c_min)。"""
+        p_comp = self.p.p0 * float(np.sum(self.p.load(rho)))
+        P_tx = max(self.p.P_max - p_comp, 1e-6)
+        p_c = float(p_c_frac) * P_tx
+        p_k = (P_tx - p_c) / max(self.K, 1)
+        r_c, r_p, r_0c = self.p.rsma_rates(g0, p_c, np.full(self.K, p_k))
+        a = np.asarray(a_frac, dtype=float) * r_0c
+        c = self.p.semantic_rate(a, r_p, rho)
+        return float(np.sum(c)), self.p.power_used(p_c, np.full(self.K, p_k), rho), float(np.min(c))
 
     def step(self, a_raw: np.ndarray):
         par = self.decode_action(a_raw)
@@ -86,11 +105,10 @@ class ZhaoSemanticEnv:
         # 公共速率分配：按构造 Σa_k = r_0c，a_k≥0
         a = par["a_frac"] * r_0c
         c = self.p.semantic_rate(a, r_p, par["rho"])
-        c_scale = max(self.K * self.p.B_hz * np.log2(11.0), 1e-9)
         pen_c = 5.0 * max(0.0, self.p.c_min - float(np.min(c))) / self.p.c_min
         pen_p = 5.0 * max(0.0, self.p.power_used(p_c, np.full(self.K, p_k), par["rho"])
                          - self.p.P_max) / self.p.P_max
-        reward = float(np.sum(c)) / c_scale - pen_c - pen_p
+        reward = float(np.sum(c)) / self.c_scale - 1.0 - pen_c - pen_p
         self.channel.step(self.slot_s)
         self.t += 1
         self.a_prev = a
