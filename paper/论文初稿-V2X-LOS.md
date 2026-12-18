@@ -26,7 +26,7 @@
 
 主要工作：
 
-- **复现 Zhao 2025 的主干并实例化到 V2X highway LOS**：沿用式 (2)–(12)、Algorithm 1 与定理 1；采用 $M=4$ MRT 等功率、$1/M$ 干扰期望修正，并把信道换成 3GPP TR 37.885 highway LOS（$\alpha=1.67$、86.2 dB@100 m、3 dB 阴影、$d\in[30,300]$ m）。在 Zhao 原设置（$K=4$、$M=8$、30 dBm、$128.1+37.6\log_{10}d_{\rm km}$、4 dB 阴影）下复算得到 PSCom-RSMA+ $35.97\times10^7$ bps、PSCom-SDMA $25.81\times10^7$ bps（+39.4%），与原文 RSMA 优于 SDMA 的定性结论一致，作为实现一致性的旁证。
+- **复现 Zhao 2025 的主干并实例化到 V2X highway LOS**：沿用式 (2)–(12)、Algorithm 1 与定理 1；采用 $M=4$ MRT 等功率、$1/M$ 干扰期望修正，并把信道换成 3GPP TR 37.885 highway LOS（$\alpha=1.67$、86.2 dB@100 m、3 dB 阴影、$d\in[30,300]$ m）。在 Zhao 原设置（$K=4$、$M=8$、30 dBm、$128.1+37.6\log_{10}d_{\rm km}$、4 dB 阴影）下复算：$p_c$ 网格放宽到 $[0,1]$ 时 PSCom-RSMA+ $43.81\times10^7$ bps、PSCom-SDMA $25.81\times10^7$ bps（+69.8%；旧截断网格 ≤0.5 时 $35.97\times10^7$、+39.4%），与原文 RSMA 优于 SDMA 的定性结论一致，作为实现一致性的旁证（NOMA/SDMA 次序未复现）。
 - **提出 PSCom-RSMA+ 数值参照解**：不实现原文的 SCA 波束优化，固定 MRT 等功率；用 $p_c/P_{\rm tx}$ 的 13 点网格 × $\rho$ 的 7 点坐标搜索（两趟）× 闭式公共速率分配 $\mathbf a$ 最大化 $\sum_k c_k$。在 V2X highway LOS 默认点（$K=8$、$v=50$ km/h、$p_0=0.005$ W、$P_{\max}=1$ W、$B=10$ MHz），PSCom-RSMA+ 的 $\sum_k c_k$ 为 $3.709\times10^8$ bps，比 NOMA 高 2.53%（$n=4$ 配对 $p=0.236$，不显著），比固定 $p_c=0.2$ 的 PSCom-RSMA(0.2) 高 70.4%、比 SDMA 高 103%、比 Non-semantic-RSMA 高 423.3%（约 5.23 倍）；在 $P_{\max}=0.25$ W 时比 NOMA 高 37.1%（$p=5.2\times10^{-5}$）。
 - **DDPG 求解式 (12) 与差距诊断**：动作 $2K+1$（公共功率占比、公共速率分配、压缩比），奖励相对 Even 归一；4 个训练 seed、24k 步后 $\sum_k c_k=2.510\times10^8\pm9.96\times10^6$ bps，为 PSCom-RSMA+ 的 67.7%、NOMA 的 69.4%，高于 PSCom-RSMA(0.2)（+15.3%）、SDMA（+37.4%）、Random（+83.5%）、Even（+237.3%）与 Non-semantic-RSMA（+254.1%）。诊断显示 actor 的 `out_scale=2.0` 把 $p_c$ 限制在 $\le0.881$；即使把 RSMA+ 的 $p_c$ 也限到 $\le0.88$，仍有 $3.542\times10^8$ bps（比 DDPG 高 41.1%），故 $p_c$ 上界只解释差距的 13.9%，其余 86.1% 来自 $\rho/\mathbf a$ 与动态优化。
 - **参数扫描与条件性**：$p_0$ 由 0.001 增至 0.05 W 时 RSMA+ 的 $\sum_k c_k$ 下降 25.5%，NOMA 同降、SDMA 下降 21.8%、Non-semantic 恒定；$P_{\max}$ 增大时 NOMA 单调上升 76.4%，RSMA+ 非单调并在 $\ge2$ W 时与 NOMA 并列；$B$ 从 5 到 40 MHz 时 RSMA+ 增至 7.37 倍、NOMA 为 5.50 倍；噪声扫描中 NOMA 单调下降 22.7%，RSMA+ 的非单调来自候选排序与编码口径不一致，不作为"加噪有益"的证据。另做过 UMa-NLOS 压力场景、波束优化、语义掩码与功率分配扩展，均只作条件性对照或负结果，见附录。
@@ -482,7 +482,7 @@ Zhao 原文 §IV 的仿真配置为 $K=4$、$M=8$、$P_{\max}=30$ dBm、$B=10$ M
 
 ## 5.1 主结果
 
-**表 5-1 V2X highway LOS 默认点主结果（$K=8$，$v=50$ km/h；4 评测 seed × 4 episode = 480 步/线；repair_cmin 开）**
+**表 5-1 V2X highway LOS 默认点主结果（$K=8$，$v=50$ km/h；解析线/Random/Even 为 4 评测 seed × 4 episode = 480 步/线，DDPG 为 4 个 ckpt × 480 = 1920 步；repair_cmin 开）**
 
 | 排名 | 策略 | $\sum_k c_k$（$\times10^8$ bps） | `c_min_ok` | reward |
 |---:|---|---:|---:|---:|
@@ -524,7 +524,7 @@ Zhao 原文 §IV 的仿真配置为 $K=4$、$M=8$、$P_{\max}=30$ dBm、$B=10$ M
 
 **图 5-3** 带宽 B 对 Σc 的影响（4 seed）。
 
-图 5-3 给出 $B$ 从 5 MHz 增至 40 MHz 时各线的 $\sum_k c_k$（4 点，4 seed 均值）。RSMA+ 由 $2.1367\times10^8$ 增至 $15.7488\times10^8$ bps（×7.37）；NOMA 由 $2.1367\times10^8$ 增至 $11.7416\times10^8$（×5.50，亚线性）；SDMA 由 $0.9132\times10^8$ 增至 $7.2980\times10^8$（×7.99）；PSCom-RSMA(0.2) 与 Non-semantic-RSMA 也近似严格线性（分别 ×7.99、×7.98）。$B=5$ MHz 时 RSMA+ 与 NOMA 同为 $2.1367\times10^8$（两者 480/480 拍选 $p_c=1.00$）；$B=10/20/40$ MHz 时 RSMA+ 分别为 $3.7086/7.5017/15.7488\times10^8$，NOMA 为 $3.6172/6.6600/11.7416\times10^8$，$B=40$ MHz 时 RSMA+ 领先 NOMA 34.1%。NOMA 的公共流受最弱用户限制，且 $B$ 增大时其计算功耗占比由 9.1% 降至 5.1%（$\rho$ 上移、压缩强度减弱），故增长明显亚线性；SDMA 与固定 $p_c=0.2$ 的 PSCom-RSMA(0.2) 在全部 $B$ 上计算功耗占比保持 11.5%，$P_{\rm tx}$ 不随 $B$ 变，故速率近似严格 $\propto B$；Non-semantic 无计算功耗，同理严格线性。全部 4 点满足 RSMA+ ≥ NOMA > PSCom-RSMA(0.2) > SDMA > Non-semantic-RSMA。RSMA+ 的 ×7.37 也略低于线性，同时其 $p_c$ 候选随 $B$ 增大向 0.95 移动（$B=20$ MHz 时 252/480 拍、$B=40$ MHz 时 477/480 拍）；这一移动与 RSMA+ 的增益略低于线性同步发生，提示其最优公共/私有分工随带宽改变。
+图 5-3 给出 $B$ 从 5 MHz 增至 40 MHz 时各线的 $\sum_k c_k$（4 点，4 seed 均值）。RSMA+ 由 $2.1367\times10^8$ 增至 $15.7488\times10^8$ bps（×7.37）；NOMA 由 $2.1367\times10^8$ 增至 $11.7416\times10^8$（×5.50，亚线性）；SDMA 由 $0.9132\times10^8$ 增至 $7.2980\times10^8$（×7.99）；PSCom-RSMA(0.2) 与 Non-semantic-RSMA 也近似线性（分别 ×7.99、×7.98）。$B=5$ MHz 时 RSMA+ 与 NOMA 同为 $2.1367\times10^8$（两者 480/480 拍选 $p_c=1.00$）；$B=10/20/40$ MHz 时 RSMA+ 分别为 $3.7086/7.5017/15.7488\times10^8$，NOMA 为 $3.6172/6.6600/11.7416\times10^8$，$B=40$ MHz 时 RSMA+ 领先 NOMA 34.1%。NOMA 的公共流受最弱用户限制，且 $B$ 增大时其计算功耗占比由 9.1% 降至 5.1%（$\rho$ 上移、压缩强度减弱），故增长明显亚线性；SDMA 与固定 $p_c=0.2$ 的 PSCom-RSMA(0.2) 在全部 $B$ 上计算功耗占比保持 11.5%，$P_{\rm tx}$ 不随 $B$ 变，故速率近似严格 $\propto B$；Non-semantic 无计算功耗，同理严格线性。全部 4 点满足 RSMA+ ≥ NOMA > PSCom-RSMA(0.2) > SDMA > Non-semantic-RSMA。RSMA+ 的 ×7.37 也略低于线性，同时其 $p_c$ 候选随 $B$ 增大向 0.95 移动（$B=20$ MHz 时 252/480 拍、$B=40$ MHz 时 477/480 拍）；这一移动与 RSMA+ 的增益略低于线性同步发生，提示其最优公共/私有分工随带宽改变。
 
 ## 5.5 噪声功率扫描
 
@@ -532,7 +532,7 @@ Zhao 原文 §IV 的仿真配置为 $K=4$、$M=8$、$P_{\max}=30$ dBm、$B=10$ M
 
 **图 5-4** 噪声倍数对 Σc 的影响（4 seed）。
 
-图 5-4 给出噪声功率倍数取 0.5/1/2/4 时各线的 $\sum_k c_k$（4 点，4 seed 均值）。NOMA 单调下降：$3.9137\to3.6172\to3.3207\to3.0243\times10^8$ bps（−22.7%）；SDMA、PSCom-RSMA(0.2) 与 Non-semantic-RSMA 基本持平（−0.11%～−0.19%）。原因在于：NOMA 只有公共流，其速率直接受噪声限制；SDMA、固定 $p_c$ 的 PSCom-RSMA(0.2) 与 Non-semantic 的私有流在 LOS 高 SNR 下接近干扰受限上限，噪声增加 1 倍几乎不改变其和速率。RSMA+ 非单调：$3.9137\to3.7086\to3.7528\to3.9417\times10^8$。这**不是"加噪有益"**，而是求解器在 $p_c=1.00$ 与 0.95 之间切换的排序失配：随噪声由 0.5× 增至 4×，选中 $p_c=0.95$ 的步数由 0 增至 68、257、480；求解器按理想 $\sum_k c_k$ 选点，而执行时 $\rho=0.25\to0.2856$、$\mathbf a$ 的 logit $\pm3$ 截断与 repair 投影会使 $p_c=1.00$ 的实际和低于 $p_c=0.95$。固定 $p_c=0.95$ 时，seed 2000 首步诊断的实际 $\sum_k c_k$ 随噪声 $4.00\to3.89\times10^8$ 单调下降（$4.0033\to3.9856\to3.9513\to3.8862\times10^8$）。因此 RSMA+ 的回升应读作求解器/编码口径的 artifact，不构成增加噪声有益的证据；同一批信道上固定结构线保持单调或基本持平，也说明该非单调只来自 RSMA+ 的候选选择。B 与噪声共 8 个扫描点均满足 RSMA+ ≥ NOMA > PSCom-RSMA(0.2) > SDMA > Non-semantic-RSMA（其中 $B=5$ MHz 与噪声 0.5× 时 RSMA+ 与 NOMA 并列）。
+图 5-4 给出噪声功率倍数取 0.5/1/2/4 时各线的 $\sum_k c_k$（4 点，4 seed 均值）。NOMA 单调下降：$3.9137\to3.6172\to3.3207\to3.0243\times10^8$ bps（−22.7%）；SDMA、PSCom-RSMA(0.2) 与 Non-semantic-RSMA 基本持平（−0.11%～−0.19%）。原因在于：NOMA 只有公共流，其速率直接受噪声限制；SDMA、固定 $p_c$ 的 PSCom-RSMA(0.2) 与 Non-semantic 的私有流在 LOS 高 SNR 下接近干扰受限上限，噪声增加 1 倍几乎不改变其和速率。RSMA+ 非单调：$3.9137\to3.7086\to3.7528\to3.9417\times10^8$。这**不是"加噪有益"**，而是求解器在 $p_c=1.00$ 与 0.95 之间切换的排序失配：随噪声由 0.5× 增至 4×，选中 $p_c=0.95$ 的步数由 0 增至 68、257、480；求解器按理想 $\sum_k c_k$ 选点，而执行时 $\rho=0.25\to0.2856$、$\mathbf a$ 的 logit $\pm3$ 截断与 repair 投影会使 $p_c=1.00$ 的实际和低于 $p_c=0.95$。固定 $p_c=0.95$ 时，seed 2000 首步诊断的实际 $\sum_k c_k$ 随噪声 $4.00\to3.89\times10^8$ 单调下降（$4.0033\to3.9856\to3.9513\to3.8862\times10^8$）。因此 RSMA+ 的回升应读作求解器/编码口径的实现效应，不构成增加噪声有益的证据；同一批信道上固定结构线保持单调或基本持平，也说明该非单调只来自 RSMA+ 的候选选择。B 与噪声共 8 个扫描点均满足 RSMA+ ≥ NOMA > PSCom-RSMA(0.2) > SDMA > Non-semantic-RSMA（其中 $B=5$ MHz 与噪声 0.5× 时 RSMA+ 与 NOMA 并列）。
 
 ## 5.6 DDPG 学习曲线与差距诊断
 
@@ -544,7 +544,7 @@ Zhao 原文 §IV 的仿真配置为 $K=4$、$M=8$、$P_{\max}=30$ dBm、$B=10$ M
 
 ## 5.7 讨论
 
-从表 5-1 与各扫描看，V2X highway LOS 下的定性排序与 Zhao 原文一致：RSMA 类最高（PSCom-RSMA+ $3.709\times10^8$），NOMA 略低（$3.617\times10^8$，默认点仅低 2.53% 且不显著），SDMA 其后（$1.826\times10^8$），非语义 RSMA 最低（$0.709\times10^8$）。PSCom-RSMA+ 相对 SDMA 的 +103.1% 主要来自可自适应公共功率的公共流（两者都使用语义压缩与 $\rho$ 坐标搜索）；相对 Non-semantic-RSMA 的 +423.3%（高 4.23 倍）则叠加了语义压缩（$\rho<1$、$p_{\rm comp}>0$）与公共流的收益（NonSem 的 $\rho=1$、$p_{\rm comp}=0$）。在默认点，RSMA+ 的 $p_c$ 选择集中在 1.00（412/480）与 0.95（68/480），说明高 SNR 的 LOS 下公共流承载了绝大部分功率、RSMA 的私有流增益有限，故 RSMA+ 与 NOMA 的差距小；$P_{\max}=0.25$ W 时 RSMA+ 选 0.95，公共—私有功率折中才带来显著领先（+37.1%，$p=5.2\times10^{-5}$）。这也解释了为什么 NOMA 在默认点排第二：它没有私有流干扰，且与 RSMA+ 共享 $\rho$ 坐标搜索，而 RSMA+ 只在 14.2% 的步保留 5% 私有功率；当 $P_{\max}$ 降到 0.25 W、公共流受功率限制更强时，让出 5% 给私有流的收益才显著。Zhao-Ref（Algorithm 1）在本场景中仅 $6.443\times10^7$ bps、低于 Even，说明固定 $p_c=0.2$ 下照抄 Algorithm 1 的贪婪 $\rho$ 在 LOS 强用户上不划算；本文因此以 PSCom-RSMA+ 为 proposed 数值参照，而不是以照抄 Algorithm 1 作为主参照。
+从表 5-1 与各扫描看，V2X highway LOS 下的排序与 Zhao 原文**部分一致**：RSMA 类最高（PSCom-RSMA+ $3.709\times10^8$）与非语义 RSMA 最低（$0.709\times10^8$）一致；但 NOMA 与 SDMA 的次序相反——Zhao 原设置下 NOMA 略低于 SDMA（$25.03$ 对 $25.81\times10^7$），本主场景 NOMA（$3.617\times10^8$）高于 SDMA（$1.826\times10^8$）。差异主要在“公共流”这一层：NOMA（仅公共流、$p_c=1$）已达 $3.617\times10^8$、比 SDMA 高 98.1%，与 RSMA+ 仅差 2.53%（不显著）；RSMA+ 的自适应 $p_c$ 只在低 $P_{\max}$（0.25/0.5 W）时带来显著优势（+37.1%/+14.4%）。相对 Non-semantic-RSMA 的 +423.3%（高 4.23 倍）主要来自语义压缩（$\rho<1$、$p_{\rm comp}>0$）——NonSem 本身已含公共流（$\rho=1$、$p_{\rm comp}=0$）。在默认点，RSMA+ 的 $p_c$ 选择集中在 1.00（412/480）与 0.95（68/480），说明高 SNR 的 LOS 下公共流承载了绝大部分功率、RSMA 的私有流增益有限，故 RSMA+ 与 NOMA 的差距小；$P_{\max}=0.25$ W 时 RSMA+ 选 0.95，公共—私有功率折中才带来显著领先（+37.1%，$p=5.2\times10^{-5}$）。这也解释了为什么 NOMA 在默认点排第二：它没有私有流干扰，且与 RSMA+ 共享 $\rho$ 坐标搜索，而 RSMA+ 只在 14.2% 的步保留 5% 私有功率；当 $P_{\max}$ 降到 0.25 W、公共流受功率限制更强时，让出 5% 给私有流的收益才显著。Zhao-Ref（Algorithm 1）在本场景中仅 $6.443\times10^7$ bps、低于 Even，说明固定 $p_c=0.2$ 下照抄 Algorithm 1 的贪婪 $\rho$ 在 LOS 强用户上不划算；本文因此以 PSCom-RSMA+ 为 proposed 数值参照，而不是以照抄 Algorithm 1 作为主参照。
 
 **局限。**（1）**未实现 SCA 与波束 $\mathbf W$ 优化**：所有线固定 MRT 等功率、私有流等功率，交叉项用 $1/M$ 期望修正，未使用完整复信道；PSCom-RSMA+ 只是 13 点 $p_c$ 网格 × 7 点 $\rho$ 坐标搜索 × 闭式 $\mathbf a$ 的数值参照，不是式 (12) 的全局最优，也不等同于 Zhao 的 Algorithm 3。Zhao-Ref 仅作 Algorithm 1 一致性参照。（2）**$\rho$ 与 $p_c$ 的编码截断**：$\rho$ 的 logit 截在 $\pm3$，可执行 $\rho\in[0.2856,0.9644]$，求解器的 $\rho=1$ 与 0.25 被执行到 0.9644 与 0.2856；$p_c$ 端点靠 pin 实现，内部点与 $\mathbf a$ 的 logit 也在 $\pm3$ 截断，repair 投影会重排 $\mathbf a$；理想排序与执行排序的失配导致了 5.5 节 RSMA+ 噪声扫描的非单调（固定 $p_c=0.95$ 首步为 $4.00\to3.89\times10^8$ 单调下降），不能解释为加噪有益。（3）**DDPG 的动作范围与训练预算**：`out_scale=2.0` 使 $p_c\le0.881$、$\rho\in[0.34,0.91]$；仅训练 24k 步、4 个 seed（ckpt），未做 `out_scale=3.0` 重训，未做 DDPG 与解析线的同 seed 配对显著性检验；$p_c$ 上界只解释差距的 13.9%，其余 86.1% 的优化差距来源尚未逐项分离。（4）**场景与参数覆盖有限**：主结果仅为单 $K=8$、单速度 50 km/h；$p_0$、$P_{\max}$、$B$、噪声各只做 4–6 点单因素扫描，未做 $c_{\min}$、$\rho_{\min}$、$C,A$、$M$ 的敏感性；参数多为本文设定，$v$ 等未扫描；Even 是弱参考线（Random 已比 Even 高 83.8%）；默认点 $c_{\min}$ 全程松弛（bench 的 repair 开/关输出字节相同），结论不外推到 $c_{\min}$ 收紧或低 SNR；本文的"语义速率"沿用 Zhao 的速率层模型，未测真实 DeepSC 保真度。此外，曾以 UMa-NLOS 作压力场景时 RSMA 优势消失，故本文结论是 highway LOS 条件下的结论，详见附录。
 
@@ -552,19 +552,19 @@ Zhao 原文 §IV 的仿真配置为 $K=4$、$M=8$、$P_{\max}=30$ dBm、$B=10$ M
 
 ## 6.1 结论
 
-1. **V2X highway LOS 默认点下，PSCom-RSMA+ 数值参照解取得最高语义和速率，定性排序与 Zhao 原文一致。** 在 $K=8$、$v=50$ km/h、$p_0=0.005$ W、$P_{\max}=1$ W、$B=10$ MHz 下，PSCom-RSMA+ 的 $\sum_k c_k=3.7086\times10^8\pm4.82\times10^6$ bps、reward $=+3.984$；比 NOMA 高 2.53%（$n=4$ 配对 $p=0.236$，不显著），比固定 $p_c=0.2$ 的 PSCom-RSMA(0.2) 高 70.4%、比 SDMA 高 103.1%、比 Non-semantic-RSMA 高 423.3%（约 5.23 倍）。全部主表线 `c_min_ok`=1.0000、`power`=1.0000。相对 SDMA 的 +103% 主要来自可自适应公共功率的公共流，相对 NonSem 的 +423.3% 来自语义压缩与公共流的叠加收益。
+1. **V2X highway LOS 默认点下，PSCom-RSMA+ 数值参照解取得最高语义和速率，排序与 Zhao 原文部分一致。** 在 $K=8$、$v=50$ km/h、$p_0=0.005$ W、$P_{\max}=1$ W、$B=10$ MHz 下，PSCom-RSMA+ 的 $\sum_k c_k=3.7086\times10^8\pm4.82\times10^6$ bps、reward $=+3.984$；比 NOMA 高 2.53%（$n=4$ 配对 $p=0.236$，不显著），比固定 $p_c=0.2$ 的 PSCom-RSMA(0.2) 高 70.4%、比 SDMA 高 103.1%、比 Non-semantic-RSMA 高 423.3%（约 5.23 倍）。全部主表线 `c_min_ok`=1.0000、`power`=1.0000。相对 SDMA 的 +103% 主要来自公共流（NOMA 仅公共流也达 +98.1%）；自适应 $p_c$ 的显著优势只在低 $P_{\max}$。相对 NonSem 的 +423.3% 主要来自语义压缩。
 2. **DDPG-24k 学到有效策略，但尚不能替代强解析数值参照。** 4 个训练 seed、24k 步后 DDPG 的 $\sum_k c_k=2.5098\times10^8\pm9.96\times10^6$ bps、`c_min_ok`=1.0000、reward $=+2.373\pm0.134$；为 PSCom-RSMA+ 的 67.7%、NOMA 的 69.4%，但高于 PSCom-RSMA(0.2)（+15.3%）、SDMA（+37.4%）、Random（+83.5%）、Even（+237.3%）与 Non-semantic-RSMA（+254.1%）。差距诊断表明 `out_scale=2.0` 把 $p_c$ 限制在 $\le0.881$，而 RSMA+ 主要在 $p_c=1.00$；但把 RSMA+ 的 $p_c$ 限到 $\le0.88$ 仍有 $3.542\times10^8$ bps，比 DDPG 高 41.1%，故 $p_c$ 上界只解释差距的 13.9%，其余 86.1% 是 $\rho/\mathbf a$ 与逐拍动态优化的差距。
-3. **参数扫描给出适用边界与一个应如实说明的 artifact。** $p_0$ 由 0.001 增至 0.05 W 时 RSMA+ 下降 25.5%、NOMA 同降、SDMA 下降 21.8%、NonSem 恒定；$p_0=0.05$ W 时 RSMA+ 与 NOMA 同为 $3.2144\times10^8$（480/480 拍选 $p_c=1.00$）。$P_{\max}$ 增大时 NOMA 单调上升 76.4%，RSMA+ 非单调，在 0.25 W 时领先 NOMA 37.1%（$p=5.2\times10^{-5}$）、在 $\ge2$ W 时与 NOMA 并列；$B$ 由 5 增至 40 MHz 时 RSMA+ 增至 7.37 倍、NOMA 为 5.50 倍（亚线性）、SDMA 为 7.99 倍；噪声增大时 NOMA 下降 22.7%，RSMA+ 的非单调来自求解器候选排序与编码执行的失配（固定 $p_c=0.95$ 时 $4.00\to3.89\times10^8$ 单调下降），不是"加噪有益"。
-4. **实现一致性得到旁证，结论具有场景条件性。** 在 Zhao 原设置（$K=4$、$M=8$、30 dBm、$128.1+37.6\log_{10}d_{\rm km}$、4 dB 阴影）下复算，PSCom-RSMA+ $35.97\times10^7$ bps 高于 PSCom-SDMA $25.81\times10^7$ bps（+39.4%），与原文定性结论一致；但该设置与主场景不可直接比数值。主场景的结论限定于 highway LOS、MRT 等功率、单 $K=8$、单速度 50 km/h 与本文参数设定，是条件性结论。
+3. **参数扫描给出适用边界与一个应如实说明的实现/编码效应。** $p_0$ 由 0.001 增至 0.05 W 时 RSMA+ 下降 25.5%、NOMA 同降、SDMA 下降 21.8%、NonSem 恒定；$p_0=0.05$ W 时 RSMA+ 与 NOMA 同为 $3.2144\times10^8$（480/480 拍选 $p_c=1.00$）。$P_{\max}$ 增大时 NOMA 单调上升 76.4%，RSMA+ 非单调，在 0.25 W 时领先 NOMA 37.1%（$p=5.2\times10^{-5}$）、在 $\ge2$ W 时与 NOMA 并列；$B$ 由 5 增至 40 MHz 时 RSMA+ 增至 7.37 倍、NOMA 为 5.50 倍（亚线性）、SDMA 为 7.99 倍；噪声增大时 NOMA 下降 22.7%，RSMA+ 的非单调来自求解器候选排序与编码执行的失配（固定 $p_c=0.95$ 时 $4.00\to3.89\times10^8$ 单调下降），不是"加噪有益"。
+4. **实现一致性得到旁证，结论具有场景条件性。** 在 Zhao 原设置（$K=4$、$M=8$、30 dBm、$128.1+37.6\log_{10}d_{\rm km}$、4 dB 阴影）下复算：$p_c$ 网格放宽到 $[0,1]$ 时为 PSCom-RSMA+ $43.81\times10^7$ bps 对 PSCom-SDMA $25.81\times10^7$ bps（+69.8%）；旧 $p_c$ 网格（仅到 0.5、被截断）时为 $35.97\times10^7$（+39.4%）。与原文“RSMA 高于 SDMA”一致，但 NOMA 与 SDMA 的次序未复现（附录 B）；该设置与主场景不可直接比数值。主场景的结论限定于 highway LOS、MRT 等功率、单 $K=8$、单速度 50 km/h 与本文参数设定，是条件性结论。
 
 综上，在 V2X highway LOS 主场景下，语义压缩与可自适应公共流使 PSCom-RSMA+ 相对 SDMA 与非语义 RSMA 有明显收益；DDPG 能学到高于多数启发式基线的策略，但与强解析参照仍有约三分之一差距，且差距主要不在 $p_c$ 上界。后续应把波束与私有功率分配纳入模型、改进 DDPG 的动作参数化，并在更多 $K$、速度与信道条件下验证。
 
 ## 6.2 局限
 
 - **求解器与波束模型。** 本文未实现原文的 SCA 与波束 $\mathbf W$ 优化，固定 MRT 等功率、私有流等功率与 $1/M$ 期望干扰；PSCom-RSMA+ 是 13 点 $p_c$ 网格 × 7 点 $\rho$ 坐标搜索 × 闭式 $\mathbf a$ 的数值参照，不是全局最优，也不是 Algorithm 3 的复现。把 $\mathbf W$ 或逐用户私有功率纳入优化，是下一步最直接的增益来源。
-- **离散化与编码口径。** $\rho$ 的 logit 截断使可执行范围为 $[0.2856,0.9644]$，$p_c$ 端点需 pin，$\mathbf a$ 的 logit 截断与 repair 投影也会改变执行值；理想排序与执行排序的失配使 RSMA+ 在噪声扫描中呈现非单调，固定 $p_c=0.95$ 的首步诊断才恢复单调。更细的 $\rho$ 网格、可微编码或把执行约束纳入候选评分，是消除该 artifact 的方向。
+- **离散化与编码口径。** $\rho$ 的 logit 截断使可执行范围为 $[0.2856,0.9644]$，$p_c$ 端点需 pin，$\mathbf a$ 的 logit 截断与 repair 投影也会改变执行值；理想排序与执行排序的失配使 RSMA+ 在噪声扫描中呈现非单调，固定 $p_c=0.95$ 的首步诊断才恢复单调。更细的 $\rho$ 网格、可微编码或把执行约束纳入候选评分，是消除该实现/编码效应的方向。
 - **DDPG 的动作参数化与训练预算。** `out_scale=2.0` 使 $p_c\le0.881$、$\rho\in[0.34,0.91]$，而 LOS 最优 $p_c$ 在 0.95–1.0；只训练 24k 步、4 个 seed，未做 `out_scale=3.0` 重训，也未做 DDPG 与解析线的同 seed 配对显著性检验。$p_c$ 上界只解释差距的 13.9%，余下 86.1% 的 $\rho/\mathbf a$ 与动态优化差距尚未逐项分离，不能据此断言 DDPG 的能力上限。
-- **场景、参数与基线覆盖。** 主结果仅覆盖单 $K=8$、单速度 50 km/h、4 个评测 seed × 4 episode；$p_0$、$P_{\max}$、$B$、噪声各只做 4–6 点单因素扫描，未做 $c_{\min}$、$\rho_{\min}$、$C,A$、$M$、$K$、速度的敏感性；参数多为本文设定，Even 是弱参考线，默认点 $c_{\min}$ 全程松弛；语义速率沿用 Zhao 的速率层模型，未测真实 DeepSC 保真度。本文结论不外推到深 NLOS 或其他信道。
+- **场景、参数与基线覆盖。** 主结果仅覆盖单 $K=8$、单速度 50 km/h、4 个评测 seed × 4 episode；$p_0$、$P_{\max}$、$B$、噪声各只做 4–6 点单因素扫描，主场景未做 $c_{\min}$、$\rho_{\min}$、$C,A$、$M$、$K$、速度的敏感性（旧 UMa-NLOS 场景做过 $c_{\min}$ 投影与敏感性、$K$ 与速度扫描，见附录 E）；参数多为本文设定，Even 是弱参考线，默认点 $c_{\min}$ 全程松弛；语义速率沿用 Zhao 的速率层模型，未测真实 DeepSC 保真度。本文结论不外推到深 NLOS 或其他信道。
 
 
 ---
@@ -582,7 +582,7 @@ Zhao 原文 §IV 的仿真配置为 $K=4$、$M=8$、$P_{\max}=30$ dBm、$B=10$ M
 
 **诊断量（480 步，4 seed × 4 episode）。** 逐用户 $\gamma_{0,k}$（dB）：min $-13.88$、p05 $-9.32$、中位 $4.67$、p95 $24.78$、max $32.30$，跨度 **46.2 dB**；逐拍最弱用户 $\gamma_0$ 中位 **$-7.09$ dB**，30.8% 的拍 $<-10$ dB，64.0% 的拍 $<-5$ dB。于是 $r_0^c=\min_k r_k^c$ 被最弱用户锁死：$p_c=0.05$ 时其中位仅 $0.118$ Mbps（$p_c=0.2$ 时 $0.470$ Mbps）。
 
-**结果（repair 开，K=8，4 seed × 4 episode）。** PSCom-RSMA+ $8.522\times10^7$、PSCom-RSMA(0.2) $8.522\times10^7$、Random $4.220\times10^7$、Even（$\rho=0.9$）$2.694\times10^7$、Zhao-Ref $2.601\times10^7$；把 $p_c=0$ 纳入候选后 RSMA+（$8.862\times10^7$）与 SDMA（$8.860\times10^7$）几乎相等——**逐拍最优 $p_c=0$ 是真实最优**（`solve_coord(g0, rho_c=0)` 与 `solve_sdma` 在 480 步上逐位相同，max$|\Delta|=0$）。这不是代码错误：$1/M$（独立瑞利 MRT 期望，`zhao.py:91–100`）、$r_0^c=\min_k r_k^c$（式 (6) 定义）与闭式 $\mathbf a$（`zhao.py:149–159`）逐行核对均正确；$p_c=0$ 是弱用户瓶颈下的真最优。
+**结果（repair 开，K=8，4 seed × 4 episode；当时的 $p_c$ 网格为 {0.05,…,0.5}）。** PSCom-RSMA+（旧网格）$8.7879\times10^7$、加 $p_c=0$ 边界候选的 RSMA+$^*$ $8.8621\times10^7$、PSCom-RSMA(0.2)（固定 $p_c=0.2$）$8.5223\times10^7$、PSCom-SDMA $8.8602\times10^7$、Random $4.220\times10^7$、Even（$\rho=0.9$）$2.694\times10^7$、Zhao-Ref $2.601\times10^7$ bps。RSMA+$^*$ 与 SDMA 几乎相等：448/480 拍最优 $p_c=0$，其余 32 拍最优 $p_c\in(0,0.2]$、平均增益仅 +20.1 kbps（0.016%）；`solve_coord(g0, rho_c=0)` 与 `solve_sdma` 在 480 步上逐位相同（max$|\Delta|=0$）——**$p_c=0$ 是弱用户瓶颈下的真最优**（$^*$RSMA+$^*$ 指在 RSMA+ 的 $p_c$ 网格上再加入 $p_c=0$ 边界候选的诊断线，$p_c=0$ 时用 pin 映射编码）。这不是代码错误：$1/M$（独立瑞利 MRT 期望，`zhao.py:91–100`）、$r_0^c=\min_k r_k^c$（式 (6) 定义）与闭式 $\mathbf a$（`zhao.py:149–159`）逐行核对均正确。
 
 **V2X 内子设置扫描（4 seed × 4 episode，480 步；每行只改标出的因素，其余为压力场景默认）。**
 
@@ -605,9 +605,9 @@ Zhao 原文 §IV 的仿真配置为 $K=4$、$M=8$、$P_{\max}=30$ dBm、$B=10$ M
 
 **设置。** 按 Zhao §IV：$K=4$、$M=8$、$P_{\max}=30$ dBm(1 W)、$B=10$ MHz、路损 $128.1+37.6\log_{10}d_{\rm km}$、阴影 4 dB、$d\sim U(50,500)$ m（原文未给距离分布，本文设定）、静态 block fading、噪声 $-174$ dBm/Hz+7 dB NF；$p_0$、$c_{\min}$、$A/B/C$ 等仍同主场景（原文未给）。
 
-**默认点（4 seed × 4 episode，480 步；repair 开）。** PSCom-RSMA+ $35.9705\times10^7$、PSCom-RSMA(0.2) $30.9885\times10^7$、PSCom-SDMA $25.8073\times10^7$、PSCom-NOMA $25.0253\times10^7$、Non-semantic-RSMA $9.8480\times10^7$ bps；RSMA+ 比 SDMA 高 39.4%（同 seed 配对 $p<10^{-4}$）、比 NonSem 高 265%。**"RSMA 最高、SDMA 其后、非语义最差"与原文一致**；NOMA 默认略低于 SDMA（−3.0%，$p=0.178$，不显著），其原因是 NOMA 的 $\rho/\mathbf a$ 编码损失：把 NOMA 的 $\rho$ 固定为 $\rho_{\min}=0.25$（与 SDMA 同压缩口径）后，NOMA 为 $27.077\times10^7$、超过 SDMA $25.807\times10^7$，排序恢复为 RSMA+ $35.97$ > NOMA $27.08$ > SDMA $25.81$。
+**默认点（4 seed × 4 episode，480 步；repair 开）。** 在旧 $p_c$ 网格 $\{0.05,\ldots,0.5\}$（受当时 $p_c\in[0.02,0.60]$ 动作范围限制，480/480 拍都选到上界 0.5，被截断）下：PSCom-RSMA+ $35.9705\times10^7$、PSCom-RSMA(0.2) $30.9885\times10^7$、PSCom-SDMA $25.8073\times10^7$、PSCom-NOMA $25.0253\times10^7$、Non-semantic-RSMA $9.8480\times10^7$ bps；RSMA+ 比 SDMA 高 39.4%（同 seed 配对 $p<10^{-4}$）、比 NonSem 高 265%。把 $p_c$ 放宽到 $\{0,0.05,\ldots,0.95\}$ 的宽 $p_c$ 诊断线为 **$43.8121\times10^7$** bps（4 seed × 480 步；对 SDMA +69.8%、对 NonSem +344.9%），与后文“最优 $p_c$ 在 0.9–0.95”一致；$35.97\times10^7$ 只是旧网格的截断值。**“RSMA 最高、非语义最差”与原文一致**；NOMA 在原始编码下略低于 SDMA（−3.0%，$p=0.178$，不显著），其原因是 NOMA 的 $\rho/\mathbf a$ 编码损失：把 NOMA 的 $\rho$ 固定为 $\rho_{\min}=0.25$（与 SDMA 同压缩口径）后，NOMA 为 $27.077\times10^7$、超过 SDMA $25.807\times10^7$，次序恢复为原文的 RSMA > NOMA > SDMA（RSMA+ $43.81$ > NOMA $27.08$ > SDMA $25.81$）。
 另外，本设置下 $\gamma_0$ 整体比压力场景高约 30 dB（逐用户 min/中位/p95 = 14.25/31.74/48.74 dB，每 episode 最弱中位 23.25 dB），所以 $p_c$ 最优在 0.9–0.95 而非 0——这也从另一面印证了压力场景的退化是低 SNR/弱用户造成的。
-（本附录仅用于"同一套实现、换 Zhao 原设置能复现其定性排序"的一致性旁证，不与正文主表数值比较。）
+（本附录仅用于“同一套实现、换 Zhao 原设置能复现 RSMA 高于 SDMA 的定性结论”的一致性旁证；NOMA 与 SDMA 的次序未复现，故不作一致性判断；不与正文主表数值比较。）
 
 ## 附录 C  波束 $\mathbf W$ 的数值优化（独立子问题）
 
@@ -630,7 +630,7 @@ $f_k^*=\min\{1,\gamma_k^{\rm lin}/\gamma_{\rm sem}^{\rm lin}\}$，$M_k^*=\lfloor
 | B1 | 固定 $\theta=0.65$ | 0 | 1.137e7 | 0.375 | 0.457 | 0.619 | 0.412 |
 | B2 | R-SNR 规则 | 0 | 1.786e7 | 0.060 | 0.470 | 0.688 | 0.526 |
 
-**结论：No-Go。** $Q_{\rm ok}=\Pr(\forall k,Q_k\ge S^*)=0$（47.4% 的 user-step 连 top1 都不够）；B2 虽把 $Q_{\rm ok,user}$ 从 0.249 提到 0.526、mean $Q$ 从 0.482 到 0.688，但 $\sum c$ 降 29%、`c_min_ok` 降到 0.060。$q\le1$ ⇒ 掩码只能做质量—速率权衡，在 $\sum c$ 目标下不可行；不进入主贡献。另注：B0 的 Even 是掩码环境口径（$\rho\approx0.9644$，2.516e7），与主表 Even（$\rho=0.9$，2.694e7）不是同一策略。
+**结论：No-Go。** $Q_{\rm ok}=\Pr(\forall k,Q_k\ge S^*)=0$（47.4% 的 user-step 连 top1 都不够）；B2 虽把 $Q_{\rm ok,user}$ 从 0.249 提到 0.526、mean $Q$ 从 0.482 到 0.688，但 $\sum c$ 降 29%、`c_min_ok` 降到 0.060。$q\le1$ ⇒ 掩码只能做质量—速率权衡，在 $\sum c$ 目标下不可行；不进入主贡献。另注：本附录 D 的 Even 是掩码环境口径（$\rho\approx0.9644$，2.516e7；旧 UMa-NLOS），与主表 V2X-LOS 的 Even（7.4413e7）不是同一场景/策略。
 
 ## 附录 E  早期扩展：$c_{\min}$ 投影、敏感性、β 功率分配、$K$/车速扫描
 
@@ -645,9 +645,9 @@ $f_k^*=\min\{1,\gamma_k^{\rm lin}/\gamma_{\rm sem}^{\rm lin}\}$，$M_k^*=\lfloor
 
 ## 附录 F  复现与数据来源
 
-- 配置：`code/configs/v2x_los.yaml`（主场景）、`configs/default.yaml`（UMa-NLOS 压力场景）、`configs/zhao_orig_setting`（Zhao 原设置）。
+- 配置：`code/configs/v2x_los.yaml`（主场景）、`configs/default.yaml`（UMa-NLOS 压力场景）；Zhao 原设置由 `scripts/zhao_orig_repro.py` + `src/zhao_channel.py` 内置（K=4、M=8、128.1+37.6log d、4 dB）。
 - 主表与扫描：`code/results/zhao_los_A`、`zhao_los_B`、`zhao_ddpg_los_s0..3`、`los10_summary/`、`los10_diag/`；图表：`code/figs/los/`。
-- 一致性复现：`code/results/zhao_orig_setting/`；压力场景：`code/results/zhao_los_*` 的历史目录；掩码：`code/results/zhao_mask_K8/`。
+- 一致性复现：`code/results/zhao_orig_setting/`；压力场景（旧 UMa-NLOS）历史结果：`code/results/zhao_sweepK*/`、`zhao_sens_*`、`zhao_ddpg_M*`、`zhao_bench_K8_M*` 等；掩码：`code/results/zhao_mask_K8/`。
 - 全部脚本：`zhao_sweep_zhao.py`、`zhao_sweep_rsmaplus.py`、`zhao_bench.py`、`zhao_train.py`、`zhao_plot_los.py`、`zhao_orig_repro.py`、`zhao_mask_bench.py`、`zhao_beam_bench.py`。
 
 

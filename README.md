@@ -18,7 +18,7 @@
 | 8 | Non-semantic-RSMA | 7.0872e7 | 1.000 | RSMA+ 比它高 423.3%（5.23 倍） |
 | 9 | Zhao-Ref（Algorithm 1，MRT 等功率） | 6.4431e7 | 1.000 | 退化对照 |
 
-**定性排序与 Zhao 原文一致**：PSCom-RSMA 最高、NOMA 略低、SDMA 其后、非语义最差。
+**排序与 Zhao 原文部分一致**：RSMA 类最高、非语义最差一致；但 NOMA 与 SDMA 的次序不同（原文 NOMA 略低于 SDMA；本文 V2X-LOS 下 NOMA 3.617e8 > SDMA 1.826e8）。
 
 ## 4 类单变量扫描（图在 `code/figs/los/`）+ 学习曲线
 
@@ -27,7 +27,7 @@
 | 图 5-1 `fig_p0.png` | Σc vs p0（0.001–0.05 W，6 点） | p0↑ → Σc 降（RSMA+ −25.5%）；Non-sem 恒定；RSMA+ 最高 |
 | 图 5-2 `fig_pmax.png` | Σc vs Pmax（0.25–4 W，5 点） | NOMA 单调 +76.4%；RSMA+ 非单调（0.25 W 领先 NOMA +37.1%，≥2 W 与 NOMA 并列 pc=1） |
 | 图 5-3 `fig_bandwidth.png` | Σc vs B（5–40 MHz，4 点） | 近似线性；RSMA+ ×7.37、NOMA ×5.50（亚线性）、SDMA ×7.99 |
-| 图 5-4 `fig_noise.png` | Σc vs 噪声倍数（0.5–4×，4 点） | NOMA 单调 −22.7%；RSMA+ 非单调（求解器 pc=1.00↔0.95 切换 artifact，固定 pc=0.95 时单调降） |
+| 图 5-4 `fig_noise.png` | Σc vs 噪声倍数（0.5–4×，4 点） | NOMA 单调 −22.7%；RSMA+ 非单调（求解器 pc=1.00↔0.95 切换的实现/编码效应，固定 pc=0.95 时单调降） |
 | 图 5-5 `fig_learning.png` | DDPG 24k 学习曲线（4 seed 均值±std） | 24k 评估 2.510e8；低于 RSMA+/NOMA，高于其余线 |
 | 备用 `fig_main_bar.png` | 主表 8 线条形图 | 未进正文编号 |
 
@@ -79,6 +79,6 @@ code/figs/los/               # 最终 6 张图（PNG 300dpi + PDF） + README
 
 - 未实现 Zhao 的 SCA 波束优化（W 固定 MRT 等功率）；p_c/ρ 动作编码有 ±3 logit 截断（ρ∈[0.2856,0.9644]）。
 - DDPG 动作被 actor out_scale=2 限制：p_c≤0.881、ρ∈[0.34,0.91]；这解释差距的 13.9%，余下 86.1% 是 ρ/a/动态优化差距。
-- 噪声扫描的 RSMA+ 非单调是求解器在 pc=1.00 与 0.95 之间切换的 artifact，不是物理增益。
+- 噪声扫描的 RSMA+ 非单调是求解器在 pc=1.00 与 0.95 之间切换的实现/编码效应，不是物理增益。
 - 参数多为本文设定；单 K（8）、单速度（50 km/h）；A/B/C 等无文献标定。
 - 旧 UMa-NLOS 压力场景下最弱用户锁死 r_0c → p_c*=0（RSMA≈SDMA）：条件性结论，放附录。

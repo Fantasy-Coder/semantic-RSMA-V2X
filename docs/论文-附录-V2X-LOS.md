@@ -11,7 +11,7 @@
 
 **诊断量（480 步，4 seed × 4 episode）。** 逐用户 $\gamma_{0,k}$（dB）：min $-13.88$、p05 $-9.32$、中位 $4.67$、p95 $24.78$、max $32.30$，跨度 **46.2 dB**；逐拍最弱用户 $\gamma_0$ 中位 **$-7.09$ dB**，30.8% 的拍 $<-10$ dB，64.0% 的拍 $<-5$ dB。于是 $r_0^c=\min_k r_k^c$ 被最弱用户锁死：$p_c=0.05$ 时其中位仅 $0.118$ Mbps（$p_c=0.2$ 时 $0.470$ Mbps）。
 
-**结果（repair 开，K=8，4 seed × 4 episode）。** PSCom-RSMA+ $8.522\times10^7$、PSCom-RSMA(0.2) $8.522\times10^7$、Random $4.220\times10^7$、Even（$\rho=0.9$）$2.694\times10^7$、Zhao-Ref $2.601\times10^7$；把 $p_c=0$ 纳入候选后 RSMA+（$8.862\times10^7$）与 SDMA（$8.860\times10^7$）几乎相等——**逐拍最优 $p_c=0$ 是真实最优**（`solve_coord(g0, rho_c=0)` 与 `solve_sdma` 在 480 步上逐位相同，max$|\Delta|=0$）。这不是代码错误：$1/M$（独立瑞利 MRT 期望，`zhao.py:91–100`）、$r_0^c=\min_k r_k^c$（式 (6) 定义）与闭式 $\mathbf a$（`zhao.py:149–159`）逐行核对均正确；$p_c=0$ 是弱用户瓶颈下的真最优。
+**结果（repair 开，K=8，4 seed × 4 episode；当时的 $p_c$ 网格为 {0.05,…,0.5}）。** PSCom-RSMA+（旧网格）$8.7879\times10^7$、加 $p_c=0$ 边界候选的 RSMA+$^*$ $8.8621\times10^7$、PSCom-RSMA(0.2)（固定 $p_c=0.2$）$8.5223\times10^7$、PSCom-SDMA $8.8602\times10^7$、Random $4.220\times10^7$、Even（$\rho=0.9$）$2.694\times10^7$、Zhao-Ref $2.601\times10^7$ bps。RSMA+$^*$ 与 SDMA 几乎相等：448/480 拍最优 $p_c=0$，其余 32 拍最优 $p_c\in(0,0.2]$、平均增益仅 +20.1 kbps（0.016%）；`solve_coord(g0, rho_c=0)` 与 `solve_sdma` 在 480 步上逐位相同（max$|\Delta|=0$）——**$p_c=0$ 是弱用户瓶颈下的真最优**（$^*$RSMA+$^*$ 指在 RSMA+ 的 $p_c$ 网格上再加入 $p_c=0$ 边界候选的诊断线，$p_c=0$ 时用 pin 映射编码）。这不是代码错误：$1/M$（独立瑞利 MRT 期望，`zhao.py:91–100`）、$r_0^c=\min_k r_k^c$（式 (6) 定义）与闭式 $\mathbf a$（`zhao.py:149–159`）逐行核对均正确。
 
 **V2X 内子设置扫描（4 seed × 4 episode，480 步；每行只改标出的因素，其余为压力场景默认）。**
 
@@ -34,9 +34,9 @@
 
 **设置。** 按 Zhao §IV：$K=4$、$M=8$、$P_{\max}=30$ dBm(1 W)、$B=10$ MHz、路损 $128.1+37.6\log_{10}d_{\rm km}$、阴影 4 dB、$d\sim U(50,500)$ m（原文未给距离分布，本文设定）、静态 block fading、噪声 $-174$ dBm/Hz+7 dB NF；$p_0$、$c_{\min}$、$A/B/C$ 等仍同主场景（原文未给）。
 
-**默认点（4 seed × 4 episode，480 步；repair 开）。** PSCom-RSMA+ $35.9705\times10^7$、PSCom-RSMA(0.2) $30.9885\times10^7$、PSCom-SDMA $25.8073\times10^7$、PSCom-NOMA $25.0253\times10^7$、Non-semantic-RSMA $9.8480\times10^7$ bps；RSMA+ 比 SDMA 高 39.4%（同 seed 配对 $p<10^{-4}$）、比 NonSem 高 265%。**"RSMA 最高、SDMA 其后、非语义最差"与原文一致**；NOMA 默认略低于 SDMA（−3.0%，$p=0.178$，不显著），其原因是 NOMA 的 $\rho/\mathbf a$ 编码损失：把 NOMA 的 $\rho$ 固定为 $\rho_{\min}=0.25$（与 SDMA 同压缩口径）后，NOMA 为 $27.077\times10^7$、超过 SDMA $25.807\times10^7$，排序恢复为 RSMA+ $35.97$ > NOMA $27.08$ > SDMA $25.81$。
+**默认点（4 seed × 4 episode，480 步；repair 开）。** 在旧 $p_c$ 网格 $\{0.05,\ldots,0.5\}$（受当时 $p_c\in[0.02,0.60]$ 动作范围限制，480/480 拍都选到上界 0.5，被截断）下：PSCom-RSMA+ $35.9705\times10^7$、PSCom-RSMA(0.2) $30.9885\times10^7$、PSCom-SDMA $25.8073\times10^7$、PSCom-NOMA $25.0253\times10^7$、Non-semantic-RSMA $9.8480\times10^7$ bps；RSMA+ 比 SDMA 高 39.4%（同 seed 配对 $p<10^{-4}$）、比 NonSem 高 265%。把 $p_c$ 放宽到 $\{0,0.05,\ldots,0.95\}$ 的宽 $p_c$ 诊断线为 **$43.8121\times10^7$** bps（4 seed × 480 步；对 SDMA +69.8%、对 NonSem +344.9%），与后文“最优 $p_c$ 在 0.9–0.95”一致；$35.97\times10^7$ 只是旧网格的截断值。**“RSMA 最高、非语义最差”与原文一致**；NOMA 在原始编码下略低于 SDMA（−3.0%，$p=0.178$，不显著），其原因是 NOMA 的 $\rho/\mathbf a$ 编码损失：把 NOMA 的 $\rho$ 固定为 $\rho_{\min}=0.25$（与 SDMA 同压缩口径）后，NOMA 为 $27.077\times10^7$、超过 SDMA $25.807\times10^7$，次序恢复为原文的 RSMA > NOMA > SDMA（RSMA+ $43.81$ > NOMA $27.08$ > SDMA $25.81$）。
 另外，本设置下 $\gamma_0$ 整体比压力场景高约 30 dB（逐用户 min/中位/p95 = 14.25/31.74/48.74 dB，每 episode 最弱中位 23.25 dB），所以 $p_c$ 最优在 0.9–0.95 而非 0——这也从另一面印证了压力场景的退化是低 SNR/弱用户造成的。
-（本附录仅用于"同一套实现、换 Zhao 原设置能复现其定性排序"的一致性旁证，不与正文主表数值比较。）
+（本附录仅用于“同一套实现、换 Zhao 原设置能复现 RSMA 高于 SDMA 的定性结论”的一致性旁证；NOMA 与 SDMA 的次序未复现，故不作一致性判断；不与正文主表数值比较。）
 
 ## 附录 C  波束 $\mathbf W$ 的数值优化（独立子问题）
 
@@ -59,7 +59,7 @@ $f_k^*=\min\{1,\gamma_k^{\rm lin}/\gamma_{\rm sem}^{\rm lin}\}$，$M_k^*=\lfloor
 | B1 | 固定 $\theta=0.65$ | 0 | 1.137e7 | 0.375 | 0.457 | 0.619 | 0.412 |
 | B2 | R-SNR 规则 | 0 | 1.786e7 | 0.060 | 0.470 | 0.688 | 0.526 |
 
-**结论：No-Go。** $Q_{\rm ok}=\Pr(\forall k,Q_k\ge S^*)=0$（47.4% 的 user-step 连 top1 都不够）；B2 虽把 $Q_{\rm ok,user}$ 从 0.249 提到 0.526、mean $Q$ 从 0.482 到 0.688，但 $\sum c$ 降 29%、`c_min_ok` 降到 0.060。$q\le1$ ⇒ 掩码只能做质量—速率权衡，在 $\sum c$ 目标下不可行；不进入主贡献。另注：B0 的 Even 是掩码环境口径（$\rho\approx0.9644$，2.516e7），与主表 Even（$\rho=0.9$，2.694e7）不是同一策略。
+**结论：No-Go。** $Q_{\rm ok}=\Pr(\forall k,Q_k\ge S^*)=0$（47.4% 的 user-step 连 top1 都不够）；B2 虽把 $Q_{\rm ok,user}$ 从 0.249 提到 0.526、mean $Q$ 从 0.482 到 0.688，但 $\sum c$ 降 29%、`c_min_ok` 降到 0.060。$q\le1$ ⇒ 掩码只能做质量—速率权衡，在 $\sum c$ 目标下不可行；不进入主贡献。另注：本附录 D 的 Even 是掩码环境口径（$\rho\approx0.9644$，2.516e7；旧 UMa-NLOS），与主表 V2X-LOS 的 Even（7.4413e7）不是同一场景/策略。
 
 ## 附录 E  早期扩展：$c_{\min}$ 投影、敏感性、β 功率分配、$K$/车速扫描
 
@@ -74,7 +74,7 @@ $f_k^*=\min\{1,\gamma_k^{\rm lin}/\gamma_{\rm sem}^{\rm lin}\}$，$M_k^*=\lfloor
 
 ## 附录 F  复现与数据来源
 
-- 配置：`code/configs/v2x_los.yaml`（主场景）、`configs/default.yaml`（UMa-NLOS 压力场景）、`configs/zhao_orig_setting`（Zhao 原设置）。
+- 配置：`code/configs/v2x_los.yaml`（主场景）、`configs/default.yaml`（UMa-NLOS 压力场景）；Zhao 原设置由 `scripts/zhao_orig_repro.py` + `src/zhao_channel.py` 内置（K=4、M=8、128.1+37.6log d、4 dB）。
 - 主表与扫描：`code/results/zhao_los_A`、`zhao_los_B`、`zhao_ddpg_los_s0..3`、`los10_summary/`、`los10_diag/`；图表：`code/figs/los/`。
-- 一致性复现：`code/results/zhao_orig_setting/`；压力场景：`code/results/zhao_los_*` 的历史目录；掩码：`code/results/zhao_mask_K8/`。
+- 一致性复现：`code/results/zhao_orig_setting/`；压力场景（旧 UMa-NLOS）历史结果：`code/results/zhao_sweepK*/`、`zhao_sens_*`、`zhao_ddpg_M*`、`zhao_bench_K8_M*` 等；掩码：`code/results/zhao_mask_K8/`。
 - 全部脚本：`zhao_sweep_zhao.py`、`zhao_sweep_rsmaplus.py`、`zhao_bench.py`、`zhao_train.py`、`zhao_plot_los.py`、`zhao_orig_repro.py`、`zhao_mask_bench.py`、`zhao_beam_bench.py`。
