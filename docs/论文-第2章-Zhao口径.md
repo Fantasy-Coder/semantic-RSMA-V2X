@@ -192,23 +192,25 @@ $$
 
 固定 $\boldsymbol{\rho}$ 后，原文引入辅助变量 $\hat{r}_k^{c}$、$\hat{r}_k^{p}$（式 (31)），再用松弛变量 $\gamma_k,\alpha_k,\beta_k,\delta_k$ 与一阶泰勒展开（式 (32)–(42)）将非凸约束化为凸约束，得到凸问题 (43)，用 SCA 迭代求解（原文 Algorithm 2）。本文不展开该推导，只采用其结论：$\mathbf{W}$ 固定时 $\mathbf{a}$ 子问题退化为线性规划。
 
-**本文实现：MRT 等功率与闭式速率分配**
+**本文实现：MRT 等功率与 1/M 干扰修正**
 
-本文把波束固定为归一化 MRT、各流等功率，不做式 (31)–(43) 的 SCA 波束优化：
+本文在式 (4)(5) 的速率层把波束固定为归一化 MRT、私有流等功率，不做式 (31)–(43) 的 SCA 波束优化：
 
 $$
 \mathbf{w}_i=\sqrt{p_i}\,\frac{\mathbf{h}_i}{\left\|\mathbf{h}_i\right\|},\quad i=1,\dots,K;\qquad
 \mathbf{w}_0=\sqrt{p_c}\,\frac{\mathbf{h}_0}{\left\|\mathbf{h}_0\right\|}
 $$
 
-其中 $p_i$ 为第 $i$ 条私有流功率，$p_c$ 为公共流功率，$\mathbf{h}_0$ 取 $\sum_k\mathbf{h}_k\mathbf{h}_k^{H}$ 的主特征向量（本文简化，使公共流对全部车辆的平均增益最大）；等功率指 $p_i=p_c=P_t/(K+1)$，$P_t$ 为扣除计算功率后的发射功率预算。记 $\gamma_{0,k}=\|\mathbf{h}_k\|^{2}/\sigma^{2}$，在等增益近似下（交叉波束增益取为自增益量级，即 $|\mathbf{h}_k^{H}\mathbf{w}_i|^{2}\approx p_i\|\mathbf{h}_k\|^{2}$，由 Cauchy–Schwarz 知其为保守上界），式 (4)(5) 化为
+其中 $p_i$ 为第 $i$ 条私有流功率，$p_c$ 为公共流功率。记 $\gamma_{0,k}=\|\mathbf{h}_k\|^{2}/\sigma^{2}$（本文取 $\sigma^{2}=1$ 归一化，$\gamma_{0,k}$ 已含 $M$ 天线阵增益）。对独立瑞利 $\mathbf{h}$，MRT 交叉项满足 $\mathbb{E}|\mathbf{h}_k^{H}\mathbf{h}_i|^{2}/\|\mathbf{h}_i\|^{2}=1$，故按 $\gamma_{0,k}$ 归一后其他用户的私有流干扰为 $p_i\gamma_{0,k}/M$；公共流译码时全部私有流干扰同样为 $\sum_i p_i\gamma_{0,k}/M$。于是式 (4)(5) 化为
 
 $$
-r_k^{c}=B\log_2\left(1+\frac{p_c\gamma_{0,k}}{\sum_{i=1}^{K}p_i\gamma_{0,k}+1}\right),\qquad
-r_k^{p}=B\log_2\left(1+\frac{p_k\gamma_{0,k}}{\sum_{i=1,\,i\neq k}^{K}p_i\gamma_{0,k}+1}\right)
+r_k^{c}=B\log_2\left(1+\frac{p_c\gamma_{0,k}}{\frac{1}{M}\sum_{i=1}^{K}p_i\gamma_{0,k}+1}\right),\qquad
+r_k^{p}=B\log_2\left(1+\frac{p_k\gamma_{0,k}}{\frac{1}{M}\sum_{i=1,\,i\neq k}^{K}p_i\gamma_{0,k}+1}\right)
 $$
 
-这是替换信道后的写法，不是新模型；严格形式应保留交叉波束相关项 $|\mathbf{h}_k^{H}\mathbf{h}_i|^{2}/\|\mathbf{h}_i\|^{2}$，本文简化以等增益代替，$\mathbf{W}$ 的 SCA 优化留作后续工作。
+即 $1/M$ 干扰修正（$M=4$；开关 `interference_exact=True` 为默认；设为 False 退回"等增益最坏假设" $p_i\gamma_{0,k}$ 作对照）。严格逐实现形式应保留交叉波束相关项 $|\mathbf{h}_k^{H}\mathbf{h}_i|^{2}/\|\mathbf{h}_i\|^{2}$，本文用其独立瑞利期望；完整 $\mathbf{h}$ 上的 W 数值优化见 3.4 节，原文 §III-B 的 SCA 未逐字复现。
+
+功率按动作分配：$p_c=(p_c/P_{\rm tx})\cdot P_{\rm tx}$、$p_k=(P_{\rm tx}-p_c)/K$，其中 $P_{\rm tx}=\max(P^{\max}-p_0\sum_k f(\rho_k),10^{-6})$（剩余功率全部用于发射，式 (12a) 按构造取等）。
 
 在此设定下，式 (31)–(43) 退化为关于 $\mathbf{a}$ 的线性规划：由式 (12e) 得 $a_k\ge\max\{0,\,c_k^{\min}\rho_k-r_k^{p}\}$，由式 (12b) 得 $\sum_k a_k\le r_0^{c}$，而目标 $\sum_k(a_k+r_k^{p})/\rho_k$ 中 $r_k^{p}$ 与 $\mathbf{a}$ 无关，故先以 $r_0^{c}$ 满足全部下界，再把余额全部分给 $1/\rho_k$ 最大的用户。两层交替为：固定 $\mathbf{W}$ → 算法 1 求 $\boldsymbol{\rho}$ → 闭式求 $\mathbf{a}$ → 重复至收敛。
 
@@ -223,19 +225,19 @@ $$
 | 载频 | 5.9 GHz | V2X 专用频段 |
 | 信道 | 3GPP TR 38.901 UMa-NLOS + 4 天线 MRT | 本课题 V2X 场景；Zhao 用 h_k^H 通用信道，未指定 |
 | 总功率 P_max | 1 W | 与中期一致（Zhao 未给数值） |
-| 计算功率系数 p_0 | 0.1 W | 本文设定（Zhao 只写 p_0 > 0，未给） |
+| 计算功率系数 p_0 | 0.005 W | 本文设定（Zhao 只写 p_0 > 0，未给；取 0.005 使 ρ=ρ_min 时计算功耗约 12% P_max） |
 | 分段数 D | 3 | 本文设定（Zhao 图示 3 段，未给斜率和边界） |
-| 段边界 C | (0.7, 0.4, 0.25) | 本文设定（C_0=1；C_d 按"越低压缩比越费算力"取递减） |
+| 段边界 C | (1.0, 0.70, 0.40, 0.25) | 本文设定（C_0=1；C_d 按"越低压缩比越费算力"取递减） |
 | 段斜率 A | (−1, −3, −6) | 本文设定（A_d<0，\|A_d\| 递增，符合 Eq.(10) "越往下越陡"） |
 | 段常数 B | 由连续性：B_1=2.0, B_2=3.4, B_3=4.6 | 由 f(1)=1、段间连续反解（与 Zhao 的 B_d>0 一致性） |
 | ρ_min | 0.25 | 本文设定（Zhao 只写 ρ_min，未给） |
-| c_min | 2 Mbps | 本文设定（Zhao 只写 c_k^min，未给；取 0.2 bps/Hz×B 量级） |
-| 评测 | 4 评测 seed × 8 episode，同一批信道 | 与 v2 口径一致（Zhao 未给评测协议） |
+| c_min | 2×10^5 bps | 本文设定（Zhao 只写 c_k^min，未给） |
+| 评测 | 4 评测 seed × 4 episode（480 步/策略），同一批信道 | 本文评测协议（Zhao 未给） |
 
 说明：原文只给出符号 $M$、$B$、$P^{\max}$、$p_0$、$D$、$\{A_d,B_d,C_d\}$、$\rho_k^{\min}$、$c_k^{\min}$，未给具体数值；上表标注"本文设定""本课题配置""与中期一致"的行均为原文未给、由本文取定，不改变原文模型。
 
 ## 2.8 与原文的差异清单
 
 1. **信道换成 V2X。** 原文用通用的 $\mathbf{h}_k$（通用 MISO 下行，未指定分布）；本文换成 3GPP TR 38.901 UMa-NLOS 的 V2X 信道（5.9 GHz、车速导致的多普勒与时变）。只替换 $\mathbf{h}_k$ 的生成方式，式 (2)–(12) 的结构不变。
-2. **MRT 等功率替代 SCA 波束优化。** 原文用式 (31)–(43) 的 SCA 联合优化 $\mathbf{a}$ 与 $\mathbf{W}$；本文固定 $\mathbf{W}$ 为归一化 MRT 等功率波束，只优化 $\mathbf{a}$ 与 $\boldsymbol{\rho}$，波束优化留作后续工作。因此速率式中的交叉项采用等增益近似，$\mathbf{a}$ 子问题退化为线性规划并有闭式解。
-3. **参数设定。** 原文只给符号与取值范围（$A_d<0$、$B_d>0$、$p_0>0$、$\rho_k^{\min}$、$c_k^{\min}$ 等），未给数值；本文按 2.7 节表格取 $M=4$、$B=10$ MHz、$P^{\max}=1$ W、$p_0=0.1$ W、$D=3$ 等，均为"本文设定"，后续应按实测概率图与芯片参数重新标定。
+2. **MRT 等功率替代 SCA 波束优化。** 原文用式 (31)–(43) 的 SCA 联合优化 $\mathbf{a}$ 与 $\mathbf{W}$；本文主线固定 $\mathbf{W}$ 为归一化 MRT 等功率波束，只优化 $\mathbf{a}$ 与 $\boldsymbol{\rho}$，交叉项用独立瑞利期望 $p_i\gamma_{0,k}/M$（3.4 节另用完整 $\mathbf{h}$ 做 W 的数值优化，属独立模型级实验，未接入 DRL 动作空间）。
+3. **参数设定。** 原文只给符号与取值范围（$A_d<0$、$B_d>0$、$p_0>0$、$\rho_k^{\min}$、$c_k^{\min}$ 等），未给数值；本文按 2.7 节表格取 $M=4$、$B=10$ MHz、$P^{\max}=1$ W、$p_0=0.005$ W、$D=3$ 等，均为"本文设定"，后续应按实测概率图与芯片参数重新标定。
