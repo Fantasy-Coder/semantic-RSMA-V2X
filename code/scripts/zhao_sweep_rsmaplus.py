@@ -50,6 +50,7 @@ from zhao_sweep_zhao import (  # noqa: E402
     _write_csv,
     verify_anchor,
 )
+from src.zhao_rsmaplus import PC_FRAC_GRID_RSMAPLUS  # noqa: E402
 
 OLD_LABEL = "PSCom-RSMA"
 OLD_RENAMED = "PSCom-RSMA(0.2)"
@@ -122,6 +123,8 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--config", default="configs/default.yaml",
                     help="场景配置（V2X highway-LOS: configs/v2x_los.yaml）")
+    ap.add_argument("--no-anchor-check", action="store_true",
+                    help="跳过 default.yaml 锚点对账（非默认场景如 v2x_los 无该锚点可比）")
     args = ap.parse_args()
 
     out_dir = os.path.join(ROOT, "results", args.tag)
@@ -162,7 +165,7 @@ def main() -> int:
     tasks = [(s, float(v), seeds, args.episodes, args.K, args.speed, args.config)
              for s in scans for v in SCAN_SPECS[s]["values"]]
     print(f"[rsmaplus] {len(tasks)} points × ({args.seeds} seeds × {args.episodes} ep × 30 step), "
-          f"workers={args.workers}, PC grid=(0.05,0.10,0.20,0.30,0.40,0.50)", flush=True)
+          f"workers={args.workers}, PC grid={PC_FRAC_GRID_RSMAPLUS}", flush=True)
     t0 = time.time()
     results = []
     if args.workers <= 1:
@@ -185,6 +188,7 @@ def main() -> int:
 
     # 4) 合并并写回
     pc_diag_rows = []
+    pc_grid_keys = [f"{float(p):.2f}" for p in PC_FRAC_GRID_RSMAPLUS]
     for s in scans:
         main_rows = list(old_main[s])
         ps_rows = list(old_ps[s])
@@ -203,8 +207,7 @@ def main() -> int:
             pc_diag_rows.append({
                 "scan": s, "param_value": val, "n_steps": agg["n_steps"],
                 "fallback_steps": r["fallback"], "mean_feasible_pc": r["feasible_mean"],
-                **{f"pc_{p}": int(r["pc_counts"].get(p, 0))
-                   for p in ("0.05", "0.10", "0.20", "0.30", "0.40", "0.50")},
+                **{f"pc_{p}": int(r["pc_counts"].get(p, 0)) for p in pc_grid_keys},
             })
         main_rows = sorted(main_rows, key=_sort_key)
         ps_rows = sorted(ps_rows, key=_sort_key)
@@ -226,28 +229,37 @@ def main() -> int:
     _write_csv(os.path.join(out_dir, "rsmaplus_pc_choice.csv"), list(pc_diag_rows[0].keys()), pc_diag_rows)
 
     # 6) 锚点对账（updated verify_anchor 处理新标签），另存 _rsmaplus 文件名
-    anchor = verify_anchor(out_dir, scans, True, seeds, args.episodes)
-    with open(os.path.join(out_dir, "anchor_check.json"), "w", encoding="utf-8") as f:
-        json.dump(anchor, f, ensure_ascii=False, indent=2)
-    with open(os.path.join(out_dir, "anchor_check_rsmaplus.json"), "w", encoding="utf-8") as f:
-        json.dump(anchor, f, ensure_ascii=False, indent=2)
-    print(f"[anchor] {anchor['status']}", flush=True)
-    for c in anchor.get("checks", []):
-        print(f"  {c['scan']}: old(0.2) diff={c['max_abs_diff']:.3g} pass={c['pass']} | "
-              f"RSMA+ sum={c.get('rsmaplus', {}).get('sum_c_mean')} "
-              f"delta={c.get('rsmaplus', {}).get('delta_vs_anchor'):+.6e} "
-              f"pass={c.get('rsmaplus', {}).get('pass')}", flush=True)
+    #    非默认场景（如 configs/v2x_los.yaml）与 default.yaml 锚点不可比，可显式跳过。
+    anchor = None
+    if not args.no_anchor_check:
+        anchor = verify_anchor(out_dir, scans, True, seeds, args.episodes)
+        with open(os.path.join(out_dir, "anchor_check.json"), "w", encoding="utf-8") as f:
+            json.dump(anchor, f, ensure_ascii=False, indent=2)
+        with open(os.path.join(out_dir, "anchor_check_rsmaplus.json"), "w", encoding="utf-8") as f:
+            json.dump(anchor, f, ensure_ascii=False, indent=2)
+        print(f"[anchor] {anchor['status']}", flush=True)
+        for c in anchor.get("checks", []):
+            print(f"  {c['scan']}: old(0.2) diff={c['max_abs_diff']:.3g} pass={c['pass']} | "
+                  f"RSMA+ sum={c.get('rsmaplus', {}).get('sum_c_mean')} "
+                  f"delta={c.get('rsmaplus', {}).get('delta_vs_anchor'):+.6e} "
+                  f"pass={c.get('rsmaplus', {}).get('pass')}", flush=True)
+    else:
+        print("[anchor] skipped (--no-anchor-check)", flush=True)
 
     # 7) fig10 诊断表（6 条线，从 p0 summary 生成）
     p0sum = _read_rows(os.path.join(out_dir, "sweep_p0_summary.csv"))
-    fig_rows = [{
-        "p0_W": r["param_value"], "policy": r["policy"],
-        "realized_p_comp_share": r["p_comp_share_mean"],
-        "sum_c_mean": r["sum_c_mean"], "c_min_ok": r["c_min_ok"],
-        "reward": r["reward"], "n_steps": r["n_steps"],
-    } for r in p0sum]
-    _write_csv(os.path.join(out_dir, "fig10_realized_comp_share_from_p0.csv"),
-               list(fig_rows[0].keys()), fig_rows)
+    if p0sum:
+        fig_rows = [{
+            "p0_W": r["param_value"], "policy": r["policy"],
+            "realized_p_comp_share": r["p_comp_share_mean"],
+            "sum_c_mean": r["sum_c_mean"], "c_min_ok": r["c_min_ok"],
+            "reward": r["reward"], "n_steps": r["n_steps"],
+        } for r in p0sum]
+        _write_csv(os.path.join(out_dir, "fig10_realized_comp_share_from_p0.csv"),
+                   list(fig_rows[0].keys()), fig_rows)
+    else:
+        print("[rsmaplus] 无 sweep_p0_summary.csv（本 tag 未跑 p0 扫描），跳过 fig10 诊断表",
+              flush=True)
 
     # 8) manifest
     man_path = os.path.join(out_dir, "manifest.json")
@@ -262,10 +274,11 @@ def main() -> int:
         "policies": POLICY_ORDER,
         "rsmaplus": {
             "added": True,
-            "definition": "argmax over pc in {0.05,0.10,0.20,0.30,0.40,0.50} of "
+            "definition": "argmax over pc in PC_FRAC_GRID_RSMAPLUS of "
                           "ZhaoParams.solve_coord(g0, rho_c=pc); encode with "
-                          "_encode_solver_action(env, sol, rho_c=sol['p_c_frac'])",
-            "pc_grid": [0.05, 0.10, 0.20, 0.30, 0.40, 0.50],
+                          "_encode_solver_action(env, sol, rho_c=best_pc); "
+                          "pc=0 and pc=1 endpoints are pinned via env.rho_c_min/max",
+            "pc_grid": [float(x) for x in PC_FRAC_GRID_RSMAPLUS],
             "env_modified": False,
             "old_label_renamed": "PSCom-RSMA(0.2)",
             "backup": "prior_5line_backup/",
@@ -284,7 +297,7 @@ def main() -> int:
             f.write(f"[{r['scan']}={r['value']:g}] sum_c={r['agg']['sum_c_mean']:.10e} "
                     f"ok={r['agg']['c_min_ok']:.6f} reward={r['agg']['reward']:+.6f} "
                     f"pc={r['pc_counts']} fallback={r['fallback']}\n")
-        f.write(f"\nanchor: {anchor['status']}\n")
+        f.write(f"\nanchor: {anchor['status'] if anchor else 'skipped'}\n")
     print(f"[rsmaplus] 完成 → {out_dir}", flush=True)
     return 0
 
