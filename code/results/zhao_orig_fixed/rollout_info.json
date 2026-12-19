@@ -1,0 +1,148 @@
+{
+  "generated_at": "2026-12-19T10:26:03",
+  "protocol": "480 steps = 4 seeds (2000-2003) × 4 episodes × 30 steps; each seed new env; repair_cmin=True; same gamma0 sequence as prep (checked); main table = env-decoded rollout (repaired clip ±8, 24-pc grid).",
+  "gamma0_alignment_max_abs_db": 0.0,
+  "summary": [
+    {
+      "policy": "PSCom-RSMA+",
+      "n": 480,
+      "sum_c_mean": 507508753.09493345,
+      "sum_c_seed_std": 10889385.381379176,
+      "sum_c_min": 398786923.24894875,
+      "sum_c_max": 640218386.5011003,
+      "c_min_ok": 1.0,
+      "c_min_ok_seed_std": 0.0,
+      "reward": 3.8359853758653455,
+      "power_mean": 1.0,
+      "p_comp_share_mean": 0.061969818488258006,
+      "n_seeds": 4
+    },
+    {
+      "policy": "PSCom-RSMA(0.2)",
+      "n": 480,
+      "sum_c_mean": 353581654.70817596,
+      "sum_c_seed_std": 2824165.580388401,
+      "sum_c_min": 330764283.5900497,
+      "sum_c_max": 362302960.7577155,
+      "c_min_ok": 1.0,
+      "c_min_ok_seed_std": 0.0,
+      "reward": 2.3768797253292155,
+      "power_mean": 1.0,
+      "p_comp_share_mean": 0.061969818488258006,
+      "n_seeds": 4
+    },
+    {
+      "policy": "PSCom-SDMA",
+      "n": 480,
+      "sum_c_mean": 294473588.05980885,
+      "sum_c_seed_std": 1409766.7369291321,
+      "sum_c_min": 282912246.1693903,
+      "sum_c_max": 299211726.9238068,
+      "c_min_ok": 1.0,
+      "c_min_ok_seed_std": 0.0,
+      "reward": 1.813049428805344,
+      "power_mean": 1.0,
+      "p_comp_share_mean": 0.061969818488258006,
+      "n_seeds": 4
+    },
+    {
+      "policy": "PSCom-NOMA",
+      "n": 480,
+      "sum_c_mean": 308200234.82246095,
+      "sum_c_seed_std": 12096601.68991939,
+      "sum_c_min": 187153582.5391524,
+      "sum_c_max": 454450427.91319615,
+      "c_min_ok": 1.0,
+      "c_min_ok_seed_std": 0.0,
+      "reward": 1.9296238005392357,
+      "power_mean": 1.0,
+      "p_comp_share_mean": 0.03499245462206451,
+      "n_seeds": 4
+    },
+    {
+      "policy": "Non-semantic-RSMA",
+      "n": 480,
+      "sum_c_mean": 98479960.31367636,
+      "sum_c_seed_std": 940644.8550411854,
+      "sum_c_min": 90903669.63045727,
+      "sum_c_max": 101394703.83911239,
+      "c_min_ok": 1.0,
+      "c_min_ok_seed_std": 0.0,
+      "reward": -0.05958580389262463,
+      "power_mean": 1.0,
+      "p_comp_share_mean": 0.0,
+      "n_seeds": 4
+    }
+  ],
+  "retention": [
+    {
+      "policy": "PSCom-RSMA+",
+      "planning_mean_bps": 508017382.2007988,
+      "realized_mean_bps": 507508753.09493345,
+      "retention_mean": 0.9989988625271067,
+      "retention_min": 0.9989980242390764,
+      "retention_max": 0.9990002440924549,
+      "abs_diff_mean_bps": -508629.1058654152
+    },
+    {
+      "policy": "PSCom-RSMA(0.2)",
+      "planning_mean_bps": 353937104.9900492,
+      "realized_mean_bps": 353581654.70817596,
+      "retention_mean": 0.9989957402031903,
+      "retention_min": 0.9989950178445899,
+      "retention_max": 0.9989974338958466,
+      "abs_diff_mean_bps": -355450.281873174
+    },
+    {
+      "policy": "PSCom-SDMA",
+      "planning_mean_bps": 294769691.7174877,
+      "realized_mean_bps": 294473588.05980885,
+      "retention_mean": 0.998995480659411,
+      "retention_min": 0.998995003813422,
+      "retention_max": 0.9989965164673699,
+      "abs_diff_mean_bps": -296103.6576787904
+    },
+    {
+      "policy": "PSCom-NOMA",
+      "planning_mean_bps": 309581760.8130662,
+      "realized_mean_bps": 308200234.82246095,
+      "retention_mean": 0.9953503564670398,
+      "retention_min": 0.9933340067330192,
+      "retention_max": 0.9966421830782186,
+      "abs_diff_mean_bps": -1381525.9906052724
+    },
+    {
+      "policy": "Non-semantic-RSMA",
+      "planning_mean_bps": 98479960.2806511,
+      "realized_mean_bps": 98479960.31367636,
+      "retention_mean": 1.0000000003353497,
+      "retention_min": 1.0000000003353497,
+      "retention_max": 1.0000000003353502,
+      "abs_diff_mean_bps": 0.03302526194602251
+    }
+  ],
+  "pc_choice_rsmaplus": {
+    "n_steps": 480,
+    "fallback_count": 0,
+    "n_pc000": 0,
+    "n_pc005": 0,
+    "n_pc010": 0,
+    "n_pc020": 0,
+    "n_pc030": 0,
+    "n_pc040": 0,
+    "n_pc050": 0,
+    "n_none": 0,
+    "mean_feasible_pc": 24.0,
+    "pc0_selected": 0,
+    "selected_hist": {
+      "0.85": 60,
+      "0.9": 90,
+      "0.95": 150,
+      "0.97": 60,
+      "0.98": 60,
+      "0.99": 30,
+      "0.995": 30
+    }
+  },
+  "elapsed_s": 40.357505321502686
+}

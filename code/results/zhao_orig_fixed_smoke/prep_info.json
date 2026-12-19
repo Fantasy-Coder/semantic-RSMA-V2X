@@ -1,0 +1,146 @@
+{
+  "generated_at": "2026-12-19T10:23:50",
+  "config": "configs/default.yaml (仅噪声 N0/NF 取自 cfg；信道='ZhaoChannel')",
+  "K": 4,
+  "M": 8,
+  "Pmax_W": 1.0,
+  "B_hz": 10000000.0,
+  "PL": "128.1+37.6*log10(d_km)",
+  "shadow_std_db": 4.0,
+  "d_min_m": 50.0,
+  "d_max_m": 500.0,
+  "seeds": [
+    2000,
+    2001
+  ],
+  "episodes": 2,
+  "episode_len": 30,
+  "n_steps": 120,
+  "elapsed_s": 9.677931308746338,
+  "h_seed_base": 20261218,
+  "pc_grid_rsmaplus": [
+    0.0,
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.45,
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9,
+    0.95,
+    0.97,
+    0.98,
+    0.99,
+    0.995,
+    0.998,
+    0.999,
+    1.0
+  ],
+  "pc_rsmaplus_counts": {
+    "0.85": 30,
+    "0.95": 60,
+    "0.995": 30
+  },
+  "rho_stats": {
+    "rho_rsmaplus": {
+      "0.25": 480
+    },
+    "rho_rsma02": {
+      "0.25": 480
+    },
+    "rho_sdma": {
+      "0.25": 480
+    },
+    "rho_noma": {
+      "0.25": 120,
+      "0.7": 360
+    },
+    "rho_nonsem": {
+      "1.0": 480
+    }
+  },
+  "pcomp_by_scheme": {
+    "PSCom-RSMA+": {
+      "P_comp_mean_w": 0.06199999999999997,
+      "P_comp_share_mean": 0.06199999999999997,
+      "P_tx_mean_w": 0.9380000000000003
+    },
+    "PSCom-RSMA(0.2)": {
+      "P_comp_mean_w": 0.06199999999999997,
+      "P_comp_share_mean": 0.06199999999999997,
+      "P_tx_mean_w": 0.9380000000000003
+    },
+    "PSCom-SDMA": {
+      "P_comp_mean_w": 0.06199999999999997,
+      "P_comp_share_mean": 0.06199999999999997,
+      "P_tx_mean_w": 0.9380000000000003
+    },
+    "PSCom-NOMA": {
+      "P_comp_mean_w": 0.03499999999999999,
+      "P_comp_share_mean": 0.03499999999999999,
+      "P_tx_mean_w": 0.965
+    }
+  },
+  "sanity": {
+    "n_steps": 120,
+    "n_cross_samples": 1440,
+    "h_norm_max_abs_rel_err": 6.661338147750939e-16,
+    "cross_interference_mean_over_gamma0": 0.127108460480787,
+    "cross_interference_std_over_gamma0": 0.10950640995851492,
+    "expected_1_over_M": 0.125,
+    "MRT_signal_gain_over_gamma0": 1.0,
+    "note": "h_k=sqrt(gamma0_k)u_k/||u_k||, u_k~CN(0,I_8); ||h_k||^2=gamma0_k（gamma0 已含 M=8 阵增益）；非目标 MRT 交叉干扰的 E|h_k^H u_i|^2/gamma0_k=1/M=0.125。"
+  },
+  "scalar_planning_summary": [
+    {
+      "key": "sum_rsmaplus_scalar_bps",
+      "n": 120,
+      "mean_bps": 524583399.4368026,
+      "std_bps": 77304096.1873058,
+      "mean_mbps": 524.5833994368027,
+      "std_mbps": 77.30409618730579
+    },
+    {
+      "key": "sum_rsma02_scalar_bps",
+      "n": 120,
+      "mean_bps": 354786780.0709455,
+      "std_bps": 8292667.052787207,
+      "mean_mbps": 354.7867800709455,
+      "std_mbps": 8.292667052787207
+    },
+    {
+      "key": "sum_sdma_scalar_bps",
+      "n": 120,
+      "mean_bps": 295183543.15452176,
+      "std_bps": 4563389.139696883,
+      "mean_mbps": 295.1835431545218,
+      "std_mbps": 4.563389139696883
+    },
+    {
+      "key": "sum_noma_scalar_bps",
+      "n": 120,
+      "mean_bps": 327353753.7817436,
+      "std_bps": 85156908.10430355,
+      "mean_mbps": 327.3537537817436,
+      "std_mbps": 85.15690810430355
+    },
+    {
+      "key": "sum_nonsem_scalar_bps",
+      "n": 120,
+      "mean_bps": 98765843.2069893,
+      "std_bps": 2751292.9701369875,
+      "mean_mbps": 98.7658432069893,
+      "std_mbps": 2.7512929701369875
+    }
+  ],
+  "note": "h 每拍独立抽（同 seed/ep 一个独立 Generator）；γ0 在 episode 内静态（ZhaoChannel）；规划值为 p.solve_coord / solve_sdma / solve_noma / solve_nonsemantic 未经 env 编码的值。",
+  "gamma0_vs_cache_max_abs_db": 0.0
+}

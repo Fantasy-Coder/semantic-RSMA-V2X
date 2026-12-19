@@ -1,0 +1,30 @@
+{
+  "tag": "zhao_alg3_v2x",
+  "mode": "v2x_los_480",
+  "dataset": "results/zhao_beam_fair/cache.npz",
+  "K": 8,
+  "M": 4,
+  "N": 480,
+  "rho_source": "cache['rho_rsmaplus'] (all 0.25)",
+  "rho_c_init": 0.5,
+  "E": 4,
+  "tol": 0.0001,
+  "alg3_sca_kwargs": {
+    "max_iter": 30,
+    "tol": 0.0001,
+    "patience": 2,
+    "margin_bps": 1000.0,
+    "cmin_margin_bps": 200.0,
+    "solver_tol": 1e-06,
+    "solver": "CLARABEL"
+  },
+  "baseline": "results/zhao_sca_K8_v2x/bench_v2x.csv 的 rsma_sca_* 列（只 SCA、rho=rho_rsmaplus、30 轮、rho_c_init=0.5、margin 1000/200 bps）",
+  "wopt_reference": "results/zhao_sca_K8_v2x/bench_v2x.csv 的 rsma_wopt_* 列（转引自 zhao_beam_fair）",
+  "long_subset": 24,
+  "time_s": 565.3641922473907,
+  "notes": [
+    "V2X-LOS 480 步是 480 个不同 (gamma0,h)；Alg3 每步独立从 MRT-realized 初值开始。",
+    "Alg3 round 1 与既有 SCA-30 基线在 470/480 步接近（去掉 2 个 |Δ|>100 的步后 mean abs 1.75 Mbps，中位 0.006）；少数步差异来自复用 RSMASCAProblem 的 Clarabel 热启动状态不同（Alg3 的 round≥2 额外调用改变了下一步初值），是数值路径差异而非输入/模型差异；表格记录 alg3_round1_minus_base_mbps 以核验。",
+    "Alg3 全程 rho=0.25（rho_changed=0/480），D_k 恒为 [3×8]；Alg1 的 (18b) 中点松弛在 1299/1779 次 Alg1 调用中触发（全部 round≥2，因 SCA 把弱用户钉在 cmin）。Alg3 相对基线的增益来自 SCA 热启动续跑/重新线性化（总 SCA 迭代均值 90.2 vs 28.6）而非 Alg1 改变 rho；前 24 步单次 SCA-120 均值 1732.94 vs Alg3 1744.89，Alg3−SCA120 中位 −0.46、14/24 更差（+11.96 被 step10 的 +305.7 拉高）。"
+  ]
+}

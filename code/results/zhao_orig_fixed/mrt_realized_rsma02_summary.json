@@ -1,0 +1,8 @@
+{
+  "n": 480,
+  "mean_bps": 322581137.7653987,
+  "seed_std_bps": 4240756.1819780655,
+  "feasible_rate": 1.0,
+  "c_min_ok_rate": 1.0,
+  "ratio_over_scalar": 0.9114080813156562
+}

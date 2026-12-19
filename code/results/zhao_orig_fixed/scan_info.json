@@ -1,0 +1,18 @@
+{
+  "scans": [
+    "p0",
+    "pmax",
+    "bandwidth",
+    "noise"
+  ],
+  "seeds": [
+    2000,
+    2001,
+    2002,
+    2003
+  ],
+  "episodes": 4,
+  "n_tasks": 105,
+  "elapsed_s": 176.2403519153595,
+  "note": "修复后策略的标量 MRT 扫描（env rollout，480 步/点/线）；带宽扫描同时改 env.p.B_hz 与 channel.bw_hz；噪声扫描乘 channel.n0_w_per_hz。"
+}

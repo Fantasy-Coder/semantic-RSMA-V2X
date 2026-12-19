@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "default_checks": {
+    "p0": {
+      "value": 0.005,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "PSCom-RSMA+": 0.0,
+        "PSCom-RSMA(0.2)": 0.0,
+        "PSCom-SDMA": 0.0,
+        "PSCom-NOMA": 0.0,
+        "Non-semantic-RSMA": 0.0
+      }
+    },
+    "pmax": {
+      "value": 1.0,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "PSCom-RSMA+": 0.0,
+        "PSCom-RSMA(0.2)": 0.0,
+        "PSCom-SDMA": 0.0,
+        "PSCom-NOMA": 0.0,
+        "Non-semantic-RSMA": 0.0
+      }
+    },
+    "bandwidth": {
+      "value": 10.0,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "PSCom-RSMA+": 0.0,
+        "PSCom-RSMA(0.2)": 0.0,
+        "PSCom-SDMA": 0.0,
+        "PSCom-NOMA": 0.0,
+        "Non-semantic-RSMA": 0.0
+      }
+    },
+    "noise": {
+      "value": 1.0,
+      "max_abs_diff": 0.0,
+      "diffs": {
+        "PSCom-RSMA+": 0.0,
+        "PSCom-RSMA(0.2)": 0.0,
+        "PSCom-SDMA": 0.0,
+        "PSCom-NOMA": 0.0,
+        "Non-semantic-RSMA": 0.0
+      }
+    }
+  }
+}

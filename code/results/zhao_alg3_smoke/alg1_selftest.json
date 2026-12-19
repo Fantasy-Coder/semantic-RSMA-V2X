@@ -1,0 +1,156 @@
+{
+  "hand": {
+    "A_first_branch": {
+      "rho": [
+        0.25,
+        0.2833333333333323
+      ],
+      "obj_mbps": 46.11764705882358,
+      "D_k_1based": [
+        3,
+        3
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "B_second_branch": {
+      "rho": [
+        0.25,
+        0.8500000000000014
+      ],
+      "obj_mbps": 36.70588235294117,
+      "D_k_1based": [
+        3,
+        1
+      ],
+      "order": [
+        0,
+        1
+      ]
+    },
+    "B_reverse_order": {
+      "rho": [
+        0.2750000000000003,
+        0.7
+      ],
+      "obj_mbps": 34.80519480519477,
+      "D_k_1based": null,
+      "order": null
+    }
+  },
+  "grid": [
+    {
+      "example": 0,
+      "p_tx": 0.8804554013417258,
+      "obj_mbps": 52.1374281409117,
+      "mid_obj_mbps": 40.10571395454747,
+      "D_k_1based": [
+        3,
+        3
+      ],
+      "rho": [
+        0.25,
+        0.25
+      ],
+      "ok": true,
+      "msgs": [],
+      "n_feasible_combos": 9
+    },
+    {
+      "example": 1,
+      "p_tx": 0.970390563014299,
+      "obj_mbps": 103.25496995688374,
+      "mid_obj_mbps": 83.17695147042775,
+      "D_k_1based": [
+        3,
+        3
+      ],
+      "rho": [
+        0.25,
+        0.29635210047663474
+      ],
+      "ok": true,
+      "msgs": [],
+      "n_feasible_combos": 9
+    },
+    {
+      "example": 2,
+      "p_tx": 0.9600466886523145,
+      "obj_mbps": 109.69015118336094,
+      "mid_obj_mbps": 84.3770393718161,
+      "D_k_1based": [
+        3,
+        3
+      ],
+      "rho": [
+        0.25,
+        0.25
+      ],
+      "ok": true,
+      "msgs": [],
+      "n_feasible_combos": 9
+    },
+    {
+      "example": 3,
+      "p_tx": 0.9015855749964105,
+      "obj_mbps": 64.01600953910341,
+      "mid_obj_mbps": 49.24308426084877,
+      "D_k_1based": [
+        3,
+        3
+      ],
+      "rho": [
+        0.25,
+        0.25
+      ],
+      "ok": true,
+      "msgs": [],
+      "n_feasible_combos": 9
+    },
+    {
+      "example": 4,
+      "p_tx": 0.9736439076274142,
+      "obj_mbps": 61.29067758171635,
+      "mid_obj_mbps": 46.749596456871714,
+      "D_k_1based": [
+        2,
+        3
+      ],
+      "rho": [
+        0.4095938418276098,
+        0.25
+      ],
+      "ok": true,
+      "msgs": [],
+      "n_feasible_combos": 8
+    },
+    {
+      "example": 5,
+      "p_tx": 0.9038285339701067,
+      "obj_mbps": 59.6714711731053,
+      "mid_obj_mbps": 45.90113167161946,
+      "D_k_1based": [
+        3,
+        3
+      ],
+      "rho": [
+        0.25,
+        0.25
+      ],
+      "ok": true,
+      "msgs": [],
+      "n_feasible_combos": 9
+    }
+  ],
+  "checks": {
+    "A_rho_matches": true,
+    "A_obj_matches": true,
+    "B_rho_matches": true,
+    "B_obj_matches": true,
+    "B_order_better": true,
+    "grid_all_ok": true
+  },
+  "all_ok": true
+}

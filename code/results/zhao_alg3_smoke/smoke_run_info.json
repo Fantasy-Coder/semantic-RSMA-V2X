@@ -1,0 +1,23 @@
+{
+  "tag": "zhao_alg3_smoke",
+  "mode": "smoke",
+  "chosen": [
+    0,
+    3
+  ],
+  "E": 4,
+  "sca_kwargs": {
+    "max_iter": 30,
+    "tol": 0.0001,
+    "patience": 2,
+    "margin_bps": 1000.0,
+    "cmin_margin_bps": 200.0,
+    "solver_tol": 1e-06,
+    "solver": "CLARABEL"
+  },
+  "rho_source": "ZhaoParams(M=8).solve_coord(gamma0, rho_c=0.5)['rho'] (all 0.25)",
+  "h_seed_formula": "1000 + seed*100 + episode",
+  "time_s": 1.9933784008026123,
+  "selftest_all_ok": true,
+  "notes": "seed 2000 ep0/ep3；静态 block fading；W0=MRT-realized(rho_c=0.5)。"
+}

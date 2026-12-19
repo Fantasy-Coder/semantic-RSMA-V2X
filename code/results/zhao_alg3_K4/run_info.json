@@ -1,0 +1,80 @@
+{
+  "tag": "zhao_alg3_K4",
+  "mode": "orig_zhao_K4_M8",
+  "K": 4,
+  "M": 8,
+  "seeds": [
+    2000,
+    2001,
+    2002,
+    2003
+  ],
+  "episodes_per_seed": 4,
+  "episode_len": 30,
+  "n_unique_episodes": 16,
+  "n_steps": 480,
+  "gamma0_source": "results/zhao_orig_setting/gamma0_per_episode.csv",
+  "h_source": "zhao_beam.make_channel(gamma0, seed=1000+seed*100+episode, M=8); 同一 episode 的 30 个时隙复用同一个 h（静态 block fading，与 ZhaoChannel 一致）",
+  "rho_source": "ZhaoParams(M=8).solve_coord(g0, rho_c=0.5)['rho']; 16/16 全部为 0.25",
+  "params": {
+    "p0": 0.005,
+    "P_max": 1.0,
+    "B_hz": 10000000.0,
+    "c_min": 200000.0,
+    "C": [
+      1.0,
+      0.7,
+      0.4,
+      0.25
+    ],
+    "A": [
+      -1.0,
+      -3.0,
+      -6.0
+    ],
+    "B_seg": [
+      2.0,
+      3.3999999999999995,
+      4.6
+    ],
+    "rho_min": 0.25,
+    "M": 8
+  },
+  "alg3": {
+    "E": 4,
+    "tol": 0.0001,
+    "W0": "MRT-realized (rho_c=0.5)",
+    "a": "closed-form optimal_a from evaluate_rsma after each SCA",
+    "sca_kwargs": {
+      "max_iter": 30,
+      "tol": 0.0001,
+      "patience": 2,
+      "margin_bps": 1000.0,
+      "cmin_margin_bps": 200.0,
+      "solver_tol": 1e-06,
+      "solver": "CLARABEL"
+    }
+  },
+  "baseline_sca30": {
+    "max_iter": 30,
+    "tol": 0.0001,
+    "patience": 2,
+    "margin_bps": 1000,
+    "cmin_margin_bps": 200,
+    "solver_tol": 1e-06
+  },
+  "baseline_sca120": {
+    "max_iter": 120,
+    "same_other": true
+  },
+  "run_long": true,
+  "time_s": 4.626254558563232,
+  "python": "3.10.22",
+  "numpy": "2.2.6",
+  "notes": [
+    "静态 block fading：16 个独立 episode 各重复 30 时隙；配对统计以 n=16 独立 episode 为主，480 步为逐项复制（均值/方差相同）。",
+    "Alg3 每轮 inner SCA 用 30 轮上限 + 上一轮 W 热启动；与只 SCA-30 相比总 SCA 迭代数更多，故对 SCA-120 的对照才排除'多迭代'混杂。",
+    "(18b) 中点检验对 R_k/cmin<0.325 的弱用户会无可行段；本实现对这类用户强制最深段并交 (20b) 连续截断，标志 alg1_relaxed_18b_users。",
+    "h 抽查与 baseline 的算法设置均由本文件记录；未修改 zhao.py / zhao_env.py / zhao_sca.py / zhao_beam.py。"
+  ]
+}
