@@ -707,3 +707,43 @@ W-opt 的 $\rho$ 与公共功率占比也说明标量解的运行点不是 W 优
 - **口径条件性与离散化、编码口径。** +191.3%（RSMA+ 对 SDMA）与 +25.21%（对 NOMA）是本文 V2X 主场景标量简化参照口径（固定 MRT 等功率、私有流等功率、$1/M$ 期望干扰）；W-opt 下分别变为 +20.6% 与 +267.1%（SDMA 反超 NOMA 3.04 倍），SCA 下 RSMA-SCA 对 SDMA-SCA 为 +14.65%，低 SNR UMa-NLOS SCA 下为 +16.1%。“RSMA 最高”在本文 V2X 主场景内跨口径/跨 SNR 稳健，但优势幅度与 NOMA/SDMA 次序不稳健：标量 MRT 口径（定标前）为 RSMA+ > NOMA > PSCom-RSMA(0.2) > SDMA，W-opt/SCA 口径为 RSMA+ > SDMA >> NOMA，均不是原文“NOMA 略低、SDMA 紧随”；原文设置的标量 MRT 默认点虽有完整序（V6 的 PASS 部分），但 RSMA+ 高 NOMA 64.67% 非“略低”，W-opt/真-h 下 NOMA 均落到 SDMA 之下（−76.9%/−30.1%）。低 SNR 的 300× 噪声下 NOMA 掉到 SDMA 与 RSMA(0.2) 之下（1.445 < 1.894 < 2.157，e8 bps）；“RSMA 优势只在高 SNR”不成立。标量参照表的 $p_c\to1^-$ 私有流极限机理只在标量口径成立，W 优化后 $p_c$ 占比均值 0.0175、解以私有波束为主。离散化方面，动作 logit 截断由 $\pm3$ 放宽到 $\pm8$，$\rho$ 可执行 $[0.2503,0.9997]$、$p_c/P_{\rm tx}$ 内部点可表示 $[0.000335,0.999665]$；$p_c$ 端点需 pin，$\mathbf a$ 的零分量仍有约 0.03%–0.12% 的 softmax 残余，repair 投影也会改变执行值。修复后 PSCom-RSMA(0.2)/SDMA/NOMA 的执行值与未编码求解值之差降至 0.10%/0.10%/0.61%，噪声扫描的旧非单调已消除、现为单调下降；但 24 点 $p_c$ 网格与 7 点 $\rho$ 网格仍是离散集，0.999 之后未再加密，$\mathbf a$ 的残余份额也仍存在。
 
 - **场景、参数与基线覆盖。** 主结果仅覆盖单 $K=8$、单速度 50 km/h、4 个评测 seed × 4 episode；$p_0$、$P_{\max}$、$B$、噪声各只做 4–6 点单因素扫描（$c_{\min}$ 敏感性见 §5.5b），主场景未做 $\rho_{\min}$、$C,A$、$M$、$K$、速度的敏感性（旧 UMa-NLOS 场景做过 $K$ 与速度扫描，见附录 E）；参数多为本文设定，Even 是弱参考线，重校准后默认点 $c_{\min}$ QoS 贴边率为 35%；语义速率沿用 Zhao 的速率层模型，未测真实 DeepSC 保真度。，见附录 E）；参数多为本文设定，Even 是弱参考线，默认点 $c_{\min}$ 全程松弛；语义速率沿用 Zhao 的速率层模型，未测真实 DeepSC 保真度。W-opt/SCA 只覆盖 V2X-LOS 默认点（$K=8$、$v=50$ km/h）的 480 步，未对四类扫描重做 W-opt/SCA；原设置只做了标量 MRT 扫描与默认点的 W-opt/真-h/SCA/Alg3，未做原设置 SCA 基线、NonSem W-opt；Fig.10 只做标量 MRT 简化扫描（未做 SCA/W 优化口径）；低 SNR 只有旧 UMa-NLOS 的一批 480 步与 2 seed×2 ep=120 步/点的噪声探针（未做完整 480 步扫描），探针只跑标量 MRT 线，未跑 W-opt/SCA；两批低 SNR 数据不可与 V2X-LOS 主表横比。旧 UMa-NLOS 在早期标量口径下曾观察 RSMA 与 SDMA 接近，但低 SNR 公平对照（SCA）给出 RSMA-SCA 372.28 > SDMA-SCA 320.53（+16.1%），噪声×10–300 探针下 RSMA+ 仍最高；故“UMa-NLOS 下 RSMA 优势消失”或“RSMA 只在高 SNR 有优势”均不成立，低 SNR 下只是领先幅度随口径/SNR 收窄。本文主表结论仍不外推到深 NLOS 或其他信道。
+
+---
+
+## 技术线记录（2026-12-19 20:15 补充，供后续扩写）
+
+### 当前实验矩阵（全部已跑通，数据在各 results/ 目录）
+
+| 实验 | 脚本 | 核心发现 | 数据目录 |
+|---|---|---|---|
+| SCA/W-opt 主表 | zhao_sca/beam_fair | RSMA +14.7%（SCA 口径） | zhao_sca_K8_v2x |
+| 标量参照（重校准） | zhao_v2x_recal_main | 三机制激活（ρ/QoS/计算） | zhao_v2x_recal |
+| 不完美 CSIT | v2x_imperfect_csit | p_c≈48%（文献水平），1.57× | csit_rsma |
+| Max-Min 公平 | v2x_maxmin_fair | p_c=49%，吞吐 +63% | maxmin_rsma |
+| c_min 连续谱 | v2x_cmin_pc | p_c: 35%→97% 单调升 | cmin_pc |
+| 信道硬度 | v2x_channel_hardness | p_c 恒 48%（QoS 驱动） | hardness_rsma |
+| 多层 RSMA | v2x_multilayer_rsma | MRT 下 < 1-layer（0.86×） | multilayer_rsma |
+| CSIT+MaxMin 组合 | v2x_csit_maxmin_combined | α>0 失败（过难） | csit_maxmin |
+| 感知级路由 | v2x_perception_routing | 10Hz 不绑定；200Hz 绑定 | perception_routing |
+| 路由稀缺决策 | v2x_routing_under_scarcity | 10Hz 交付 100%；200Hz 仅 18% | routing_scarcity |
+| 精度感知 RSMA | v2x_accuracy_aware_rsma | 内点 ρ 解 | sem_rsma_fusion |
+| 事件路由 RSMA | v2x_event_routed_rsma | 文本级不绑定 | sem_event_rsma |
+| DeepSC A(ρ) | v2x_semantic_deepsc | 单调曲线 0.504→0.463 | sem_deepsc |
+| DDPG 重训 | zhao_train | 88.1% of RSMA | zhao_ddpg_recal_s* |
+| DDPG-A hybrid | zhao_hybrid_eval | 98.4% of RSMA | zhao_hybrid_recal |
+
+### RSMA 自适应性证据链
+```
+求和速率+完美CSI → p_c=1.75%（退化→SDMA）
+CSIT α=0.5       → p_c=45.5%（RSMA/SDMA=1.57×）
+MaxMin 公平      → p_c=49.0%（吞吐 +63%）
+c_min 压力       → p_c: 35.2%→96.5%（连续谱 SDMA→NOMA）
+```
+
+### 路由约束的尺度依赖
+```
+文本级 0.6 Mbps   → 不绑定（容量 60+ Mbps，差 100 倍）
+感知级 10Hz 5 Mbps → 不绑定（差 10 倍）
+感知级 200Hz 250 Mbps → 绑定（超容量 4 倍）
+→ 路由只在极端条件（高帧率/窄带）下有意义
+```
