@@ -1,0 +1,59 @@
+{
+  "text": {
+    "D_common_mbps": 0.25,
+    "D_group_mbps": {
+      "(np.int64(0), np.int64(1), np.int64(2), np.int64(3))": 0.03,
+      "(np.int64(3), np.int64(4), np.int64(5))": 0.03,
+      "(np.int64(1), np.int64(2), np.int64(3), np.int64(4))": 0.04,
+      "(np.int64(2), np.int64(3), np.int64(5))": 0.02
+    },
+    "D_private_mbps": [
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01
+    ]
+  },
+  "light_perception": {
+    "D_common_mbps": 250.0,
+    "D_group_mbps": {
+      "(np.int64(0), np.int64(1), np.int64(2), np.int64(3))": 30.0,
+      "(np.int64(3), np.int64(4), np.int64(5))": 30.0,
+      "(np.int64(1), np.int64(2), np.int64(3), np.int64(4))": 40.0,
+      "(np.int64(2), np.int64(3), np.int64(5))": 20.0
+    },
+    "D_private_mbps": [
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0
+    ]
+  },
+  "full_perception": {
+    "D_common_mbps": 2500.0,
+    "D_group_mbps": {
+      "(np.int64(0), np.int64(1), np.int64(2), np.int64(3))": 300.0,
+      "(np.int64(3), np.int64(4), np.int64(5))": 300.0,
+      "(np.int64(1), np.int64(2), np.int64(3), np.int64(4))": 400.0,
+      "(np.int64(2), np.int64(3), np.int64(5))": 200.0
+    },
+    "D_private_mbps": [
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ]
+  }
+}
