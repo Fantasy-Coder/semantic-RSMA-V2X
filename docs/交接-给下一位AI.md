@@ -151,3 +151,6 @@ GitHub: https://github.com/Fantasy-Coder/semantic-RSMA-V2X.git
 > ➕ 2026-12-20 04:30 补充（阶段 B）：
 > - **第十二轮（不完美 CSIT 期望速率鲁棒设计）**：docs/审计-第十二轮-CSIT期望速率鲁棒设计.md + docs/学习/19-...md；src/zhao_robust.py（SAA）、esults/zhao_robust_csit*。σ_e²=0.25：RSMA 标称 301.2→鲁棒 459.5（+52.6%）、p_c .435→.960、可行率 .03→.92；SDMA 无增益；RSMA/SDMA 1.24→1.90。
 > - **第十三轮（参数敏感性 p0/cmin/ρ_min/f）**：docs/审计-第十三轮-参数敏感性p0-cmin.md；esults/zhao_sens*。p0≤.04 时 1.27–1.49，p0=.05 塌到 1.02；cmin 5–20M 为 1.41–1.67；ρ_min/f 1.36–1.42 稳。
+
+> ➕ 05:25：**第十四轮 DeepSC 重训**（4层/128维/200ep）→ A(1.0)=0.753→A(0.25)=0.599(−20.4%)；
+> 精度感知 RSMA 重跑：258.6 Mbps（0.639× 基线 404.4，旧 198.1/0.49× 弃用）。见 docs/审计-第十四轮-DeepSC重训与Aρ更新.md。

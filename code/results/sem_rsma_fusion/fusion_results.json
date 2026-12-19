@@ -19,13 +19,13 @@
     ]
   },
   "measured": {
-    "accuracy_aware_mbps": 198.1433772199473,
+    "accuracy_aware_mbps": 258.59062883933433,
     "baseline_mbps": 404.39504190021563,
-    "ratio": 0.48997479367919433,
-    "rho_mean": 0.32578125,
-    "rho_unique": 2.375,
-    "rho_min_frac": 0.5677083333333334,
-    "acc_mean": 0.4730813471624494,
+    "ratio": 0.6394505422822209,
+    "rho_mean": 0.30624999999999997,
+    "rho_unique": 2.0,
+    "rho_min_frac": 0.625,
+    "acc_mean": 0.6474479101780313,
     "sample_rho": [
       0.25,
       0.4,
