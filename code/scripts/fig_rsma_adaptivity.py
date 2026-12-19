@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
-"""fig_rsma_adaptivity.py —— RSMA 自适应性总结图（论文答辩核心视觉）。
+"""fig_rsma_adaptivity.py —— 图 5-9：RSMA 公共流功率对 QoS 压力的连续响应（口径修正版）。
 
-展示 RSMA 在不同条件下的行为谱：
-  求和速率 + 完美 CSI → p_c = 1.75%（退化为 SDMA）
-  不完美 CSIT (α=0.5) → p_c = 45.5%（公共流自动发力）
-  Max-Min 公平         → p_c = 49.0%（公共流服务公平）
-  + RSMA/SDMA 增益随场景变化
+数据：
+  (a)(b) results/cmin_pc/cmin_pc_results.json —— c_min 5–50 Mbps 扫描
+         (W-opt，p0=0.04 W，ρ=0.4，初值 0.3，16 状态)
+  (c) results/csit_main_setting/csit_main_setting.json —— 主表同口径 CSIT 探针
+         (p0=0.005 W，cmin=2e5，ρ 取主表 RSMA+ 的 ρ，初值≈0.998，12 状态)
+
+旧版（2026-12-19 19:46）把 45.5%（重校准、ρ=0.4 探针在 α=0.5 的读数误当成 CSIT 效应）
+画进面板，已撤；本版按修正后的数据重画。
 """
 import json
 import os
-import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -24,90 +26,71 @@ plt.rcParams.update({
     "font.family": ["Arial", "Microsoft YaHei", "DejaVu Sans"],
     "mathtext.fontset": "dejavusans",
     "font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11,
-    "xtick.labelsize": 10, "ytick.labelsize": 10, "legend.fontsize": 10,
     "figure.dpi": 300, "savefig.dpi": 300, "savefig.bbox": "tight",
 })
 
-# ===== 数据 =====
-scenarios = [
-    "Sum Rate\nPerfect CSI",
-    "Imperfect CSIT\nα=0.5",
-    "Max-Min\nFairness",
-]
-pcs = [1.75, 45.5, 49.0]  # %
-ratios = [1.147, 1.57, 1.63]
+cmin = json.load(open(os.path.join(CODE, "results", "cmin_pc", "cmin_pc_results.json")))
+csit = json.load(open(os.path.join(CODE, "results", "csit_main_setting", "csit_main_setting.json")))
 
-colors_pc = ["#7f7f7f", "#2196F3", "#4CAF50"]
-colors_r = ["#7f7f7f", "#FF5722", "#FF5722"]
+cmin_x = [d["cmin_mbps"] for d in cmin]
+pcs = [d["p_c"] * 100 for d in cmin]
+sums = [d["sum_c_mbps"] for d in cmin]
+feas = [d["feasible"] for d in cmin]
 
-fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.2), constrained_layout=True)
+alpha = [d["alpha"] for d in csit]
+csit_pc = [d["p_c_mean"] * 100 for d in csit]
+n_valid = [d["n_valid"] for d in csit]
+n_total = csit[0]["n_total"]
 
-# ---- Panel A: p_c ----
+fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.2), constrained_layout=True)
+
+# (a) p_c vs cmin
 ax = axes[0]
-bars = ax.bar(scenarios, pcs, color=colors_pc, edgecolor="black", linewidth=0.5, width=0.6)
-for b, v in zip(bars, pcs):
-    ax.text(b.get_x() + b.get_width()/2, b.get_height() + 1.5,
-            f"{v:.1f}%", ha="center", va="bottom", fontweight="bold", fontsize=11)
-ax.axhline(y=50, color="red", linestyle="--", alpha=0.5, linewidth=1)
-ax.text(2.35, 51.5, "Mao [6] Fig.30b\n\">50%\"", fontsize=8, color="red", ha="right")
+ax.plot(cmin_x, pcs, "o-", color="#2196F3", linewidth=2.5, markersize=8, zorder=5)
+for x, y, f in zip(cmin_x, pcs, feas):
+    lab = f"{y:.1f}%"
+    if f != f"{16}/{16}" and f != "16/16":
+        lab += f"\n({f})"
+    ax.annotate(lab, (x, y), textcoords="offset points", xytext=(0, 8),
+                ha="center", fontsize=8, color="#1565C0")
+ax.set_xlabel("QoS Lower Bound $c_{\\min}$ (Mbps)")
 ax.set_ylabel("Common Stream Power Fraction $p_c$ (%)")
-ax.set_title("(a) Common Stream Power Allocation", fontweight="bold")
-ax.set_ylim(0, 60)
-ax.grid(axis="y", alpha=0.2, color="gray")
+ax.set_title("(a) $p_c$ vs QoS Pressure ($c_{\\min}$ sweep)", fontweight="bold")
+ax.set_ylim(20, 115)
+ax.grid(alpha=0.2)
 
-# ---- Panel B: RSMA/SDMA ----
+# (b) sum_c vs cmin
 ax = axes[1]
-bars = ax.bar(scenarios, ratios, color=colors_r, edgecolor="black", linewidth=0.5, width=0.6)
-for b, v in zip(bars, ratios):
-    ax.text(b.get_x() + b.get_width()/2, b.get_height() + 0.02,
-            f"{v:.2f}×", ha="center", va="bottom", fontweight="bold", fontsize=11)
-ax.axhline(y=1.0, color="gray", linestyle=":", alpha=0.7)
-ax.text(2.35, 1.02, "SDMA baseline", fontsize=8, color="gray", ha="right")
-ax.set_ylabel("RSMA / SDMA Rate Ratio")
-ax.set_title("(b) RSMA Gain over SDMA", fontweight="bold")
-ax.set_ylim(0, 1.8)
-ax.grid(axis="y", alpha=0.2, color="gray")
+ax.plot(cmin_x, sums, "s-", color="#FF5722", linewidth=2.5, markersize=8, zorder=5)
+for x, y in zip(cmin_x, sums):
+    ax.annotate(f"{y:.0f}", (x, y), textcoords="offset points", xytext=(0, 8),
+                ha="center", fontsize=8, color="#BF360C")
+ax.set_xlabel("QoS Lower Bound $c_{\\min}$ (Mbps)")
+ax.set_ylabel("$\\sum_k c_k$ (Mbps)")
+ax.set_title("(b) Achievable Sum Rate under $c_{\\min}$ Sweep", fontweight="bold")
+ax.set_ylim(0, 1000)
+ax.grid(alpha=0.2)
+ax.text(0.97, 0.95, "W-opt, $p_0$=0.04 W, $\\rho$=0.4\n16 states", transform=ax.transAxes,
+        ha="right", va="top", fontsize=8, color="#555")
 
-# ---- Panel C: Adaptivity spectrum with c_min curve ----
+# (c) p_c vs alpha (CSIT, main-table caliber)
 ax = axes[2]
-# c_min 压力扫描的 p_c 数据（code/results/cmin_pc/）
-cmin_vals = [5, 10, 20, 30, 40]  # Mbps
-cmin_pcs = [35.2, 48.6, 57.6, 81.7, 96.5]  # %
+ax.plot(alpha, csit_pc, "D-", color="#4CAF50", linewidth=2.5, markersize=8, zorder=5)
+for x, y, nv in zip(alpha, csit_pc, n_valid):
+    ax.annotate(f"{y:.2f}%\n({nv}/{n_total})", (x, y), textcoords="offset points",
+                xytext=(0, 8), ha="center", fontsize=7.5, color="#1B5E20")
+ax.set_xlabel("CSIT Uncertainty $\\alpha$")
+ax.set_ylabel("Common Stream Power Fraction $p_c$ (%)")
+ax.set_title("(c) Imperfect-CSIT Probe (main-table caliber)", fontweight="bold")
+ax.set_ylim(0, 8)
+ax.grid(alpha=0.2)
+ax.text(0.03, 0.97, "12 states; label = p_c (valid states)", transform=ax.transAxes,
+        ha="left", va="top", fontsize=8, color="#555")
 
-ax.plot(cmin_vals, cmin_pcs, color="#FF5722", linewidth=2.5, marker="o",
-        markersize=7, label="$c_{\\min}$ sweep", zorder=4)
-ax.fill_between(cmin_vals, 0, cmin_pcs, alpha=0.1, color="#FF5722")
+fig.suptitle("RSMA Common-Stream Power Responds to QoS Pressure (35%→96%), Not to CSIT Uncertainty (1.4%→4.6%)",
+             fontsize=12, fontweight="bold", y=1.03)
 
-# 三个关键场景点
-ax.scatter([5], [35.2], c="#4CAF50", s=100, zorder=5, edgecolors="black", linewidth=0.8)
-ax.annotate("CSIT α=0.5\np_c=45.5%", (5, 35.2), textcoords="offset points",
-            xytext=(10, 15), fontsize=9, color="#2196F3")
-ax.scatter([10], [48.6], c="#2196F3", s=100, zorder=5, edgecolors="black", linewidth=0.8)
-ax.annotate("MaxMin\np_c=49.0%", (10, 48.6), textcoords="offset points",
-            xytext=(10, 12), fontsize=9, color="#4CAF50")
-
-# 标注端点
-ax.annotate("Sum Rate\np_c=1.75%\n(→SDMA)", (3, 5), fontsize=9, color="#555",
-            textcoords="offset points", xytext=(5, 5))
-ax.annotate("→NOMA", (40, 96.5), fontsize=9, color="#555",
-            textcoords="offset points", xytext=(-30, -15))
-
-ax.set_xlabel("QoS Constraint $c_{\\min}$ (Mbps)")
-ax.set_ylabel("$p_c$ (%)")
-ax.set_title("(c) RSMA Continuous Adaptivity\n($c_{\\min}$ sweep: SDMA → NOMA spectrum)",
-             fontweight="bold", fontsize=10)
-ax.set_xlim(0, 45)
-ax.set_ylim(0, 105)
-ax.grid(alpha=0.2, color="gray")
-ax.legend(loc="upper left", fontsize=8)
-
-fig.suptitle("RSMA Adaptivity: Common Stream Power and Gain Change Continuously with Scenario",
-             fontsize=13, fontweight="bold", y=1.02)
-
-# 保存
 for ext in ["png", "pdf"]:
     fig.savefig(os.path.join(OUT, f"fig_rsma_adaptivity.{ext}"))
     print(f"saved: fig_rsma_adaptivity.{ext}")
-
 plt.close()
-print("done")

@@ -33,8 +33,12 @@ $PY scripts/v2x_accuracy_aware_rsma.py
 # 7. 事件路由 RSMA（创新 2）
 $PY scripts/v2x_event_routed_rsma.py
 
-# 8. 不完美 CSIT 实验（RSMA 鲁棒性验证）
-$PY scripts/v2x_imperfect_csit.py
+# 8. 不完美 CSIT 探针（主表同口径，12 状态 × 5 档 α）
+$PY scripts/v2x_csit_main_setting.py
+
+# 9. c_min 压力扫描 / Max-Min 公平探针
+$PY scripts/v2x_cmin_pc.py
+$PY scripts/v2x_maxmin_fair.py
 ```
 
 ## 主表（SCA/W-opt 联合波束+功率优化口径）
@@ -63,15 +67,23 @@ $PY scripts/v2x_imperfect_csit.py
 | Non-semantic-RSMA | 148.4 | ρ=1 不压缩 |
 | Even | 74.4 | QoS 不可行 |
 
-### 不完美 CSIT 实验（RSMA 鲁棒性验证）
+### 不完美 CSIT 探针（主表同口径，12 状态）
 
-| α (CSI 误差) | p_c | RSMA/SDMA | 说明 |
-|---:|---:|---:|---|
-| 0.0（完美） | 48.9% | 1.64× | 公共流近半功率 |
-| **0.5（Mao 标准）** | **45.5%** | **1.57×** | **鲁棒性验证** |
+| α (CSI 误差) | p_c | Σc (Mbps) | 满足全部约束 |
+|---:|---:|---:|---:|
+| 0.00 | 1.37% | 1790 | 12/12 |
+| 0.10 | 1.65% | 1039 | 10/12 |
+| 0.20 | 2.99% | 794 | 6/12 |
+| 0.35 | 2.41% | 517 | 6/12 |
+| 0.50 | 4.55% | 375 | 4/12 |
 
-**p_c ≈ 46-49%**（文献水平，Mao 2022 Fig.30(b) 为 >50%）。
-"完美 CSI 下安全退化为 SDMA + 不完美 CSI 下自动发力"构成 RSMA 自适应性的完整证据链。
+不完美 CSIT 使 p_c 由 1.37% 升至 4.55%（约 3.3×）但幅度很小，且性能/可行性明显劣化。
+（注：早先 `csit_rsma` 探针把重校准 QoS 约束下的 49% 误读为 CSIT 效应，已撤；见
+`docs/审计-自适应性口径复核-第六轮.md`。）
+
+**p_c 的干净自适应谱来自 QoS 压力**：c_min 5→40 Mbps 使 p_c 35.2%→96.5%（16 状态 W-opt）；
+Max-Min 公平下 p_c=49.0%（与 cmin=10M 点 48.6% 一致，总吞吐 +63%）。
+主表 W-opt（p0=0.005, cmin=2e5）的 p_c=1.75% 是另一标定的近 SDMA 运行点，不与此谱混比。
 
 ## 三个创新
 
