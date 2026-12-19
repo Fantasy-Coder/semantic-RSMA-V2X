@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""v2x_robust_csit_summary.py —— 汇总不完美 CSIT 鲁棒设计实验（v2x_robust_csit）。"""
+"""v2x_robust_csit_summary.py —— 汇总不完美 CSIT 鲁棒设计实验（v2x_robust_csit + _noma）。
+
+主指标 = 遍历（ergodic）期望语义和速率：先对误差样本平均速率 (E[R_c,k], E[R_p,k])，
+再取 min_k / 分配 a（Joudeh & Clerckx 2016 式(10)-(11) 口径）。
+次指标 = 逐样本 sum_c 的均值（per-sample，偏乐观）、逐样本可行率、p_c。
+"""
 from __future__ import annotations
 
 import csv
@@ -36,45 +41,52 @@ def main():
                          and r["scheme"] == s and r["method"] == m])
 
     out = {"n_states": len(states), "states": states, "alphas": alphas,
-           "note": "24 states; alpha grid 0.1-0.5; nominal vs SAA robust; eval 40 independent error samples; "
-                   "rho = v3 refine best; p0=0.04 cmin=1e7"}
+           "metric": "ergodic_sum_c (mean rates first, then min_k & allocate a) = primary; "
+                     "mean_sum_c (per-sample) = secondary",
+           "note": "24 states; alpha = amplitude coefficient => sigma_e^2 = alpha^2; "
+                   "n_err=16; eval n=200 independent error samples; rho=v3 refine best; p0=0.04 cmin=1e7"}
     for a in alphas:
         blk = {}
         for s in ("rsma", "sdma", "noma"):
             for m in ("nominal", "robust"):
                 blk[f"{s}_{m}"] = {
+                    "ergodic_sum_c": ci95(get(a, s, m, "ergodic_sum_c")),
                     "mean_sum_c": ci95(get(a, s, m, "mean_sum_c")),
                     "feasible_rate_mean": float(get(a, s, m, "feasible_rate").mean()),
                     "p_c_mean": float(get(a, s, m, "p_c").mean()),
                 }
-        # paired robust-nominal
         for s in ("rsma", "sdma"):
-            d = get(a, s, "robust", "mean_sum_c") - get(a, s, "nominal", "mean_sum_c")
+            d = get(a, s, "robust", "ergodic_sum_c") - get(a, s, "nominal", "ergodic_sum_c")
             blk[f"{s}_robust_minus_nominal"] = ci95(d)
-            blk[f"{s}_gain_pct"] = float(d.mean() / get(a, s, "nominal", "mean_sum_c").mean() * 100)
-        # ratio RSMA/SDMA (per state)
+            blk[f"{s}_gain_pct"] = float(d.mean() / get(a, s, "nominal", "ergodic_sum_c").mean() * 100)
         for m in ("nominal", "robust"):
-            rr = get(a, "rsma", m, "mean_sum_c") / get(a, "sdma", m, "mean_sum_c")
+            rr = get(a, "rsma", m, "ergodic_sum_c") / get(a, "sdma", m, "ergodic_sum_c")
             blk[f"ratio_rsma_over_sdma_{m}"] = {
-                "ratio_of_means": float(get(a, "rsma", m, "mean_sum_c").mean() /
-                                        get(a, "sdma", m, "mean_sum_c").mean()),
+                "ratio_of_means": float(get(a, "rsma", m, "ergodic_sum_c").mean() /
+                                        get(a, "sdma", m, "ergodic_sum_c").mean()),
                 "mean_of_ratio": float(rr.mean()), "ci95": ci95(rr)["ci95"]}
+        # rsma robust vs noma robust
+        blk["ratio_rsma_robust_over_noma_robust"] = float(
+            get(a, "rsma", "robust", "ergodic_sum_c").mean() /
+            get(a, "noma", "robust", "ergodic_sum_c").mean())
         out[f"alpha_{a}"] = blk
 
     with open(os.path.join(OUT, "summary.json"), "w") as f:
         json.dump(out, f, indent=2)
     for a in alphas:
         b = out[f"alpha_{a}"]
-        print(f"\n=== alpha {a}")
+        print(f"\n=== alpha {a}  (sigma_e^2={a*a:.3f})")
         for s in ("rsma", "sdma", "noma"):
             for m in ("nominal", "robust"):
                 x = b[f"{s}_{m}"]
-                print(f"  {s:4s} {m:8s}  {x['mean_sum_c']['mean']:7.1f} "
-                      f"[{x['mean_sum_c']['ci95'][0]:6.1f},{x['mean_sum_c']['ci95'][1]:6.1f}]  "
-                      f"feas {x['feasible_rate_mean']:.2f}  p_c {x['p_c_mean']:.3f}")
-        print(f"   gain robust-vs-nominal: RSMA {b['rsma_gain_pct']:+.1f}%  SDMA {b['sdma_gain_pct']:+.1f}%")
+                print(f"  {s:4s} {m:8s}  erg {x['ergodic_sum_c']['mean']:7.1f} "
+                      f"[{x['ergodic_sum_c']['ci95'][0]:6.1f},{x['ergodic_sum_c']['ci95'][1]:6.1f}]  "
+                      f"per-sample {x['mean_sum_c']['mean']:7.1f}  feas {x['feasible_rate_mean']:.2f}  "
+                      f"p_c {x['p_c_mean']:.3f}")
+        print(f"   gain robust-vs-nominal (ergodic): RSMA {b['rsma_gain_pct']:+.1f}%  SDMA {b['sdma_gain_pct']:+.1f}%")
         print(f"   ratio RSMA/SDMA: nominal {b['ratio_rsma_over_sdma_nominal']['ratio_of_means']:.2f}  "
-              f"robust {b['ratio_rsma_over_sdma_robust']['ratio_of_means']:.2f}")
+              f"robust {b['ratio_rsma_over_sdma_robust']['ratio_of_means']:.2f}  |  "
+              f"RSMA_rob/NOMA_rob {b['ratio_rsma_robust_over_noma_robust']:.2f}")
 
 
 if __name__ == "__main__":

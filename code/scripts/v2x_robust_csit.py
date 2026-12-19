@@ -90,6 +90,7 @@ def main():
                                             args.n_eval, seed=7000 + i, params=p)
                 rows.append({"step": i, "alpha": alpha, "scheme": scheme, "method": "nominal",
                              "mean_sum_c": ev["mean_sum_c"][0], "feasible_rate": ev["feasible_rate"][0],
+                             "ergodic_sum_c": ev["ergodic_sum_c"][0],
                              "p_c": ev["p_c"][0], "time_s": time.time() - t0})
 
                 t0 = time.time()
@@ -106,14 +107,15 @@ def main():
                                                      n_restarts=args.n_restarts, n_iter=args.n_iter,
                                                      n_err=args.n_err)
                 Ws = rres["Ws"]
-                # 用独立验证样本从 n_restarts 个候选中选（按 mean_sum_c 最高）
+                # 用独立验证样本从 n_restarts 个候选中选（按 ergodic_sum_c = 先平均再分配 最高）
                 val = zr.evaluate_candidates(scheme, h_hat, rho, Ws, alpha, 20,
                                              seed=9000 + i, params=p)
-                j = int(np.argmax(val["mean_sum_c"]))
+                j = int(np.argmax(val["ergodic_sum_c"]))
                 evr = zr.evaluate_candidates(scheme, h_hat, rho, [Ws[j]], alpha,
                                              args.n_eval, seed=7000 + i, params=p)
                 rows.append({"step": i, "alpha": alpha, "scheme": scheme, "method": "robust",
                              "mean_sum_c": evr["mean_sum_c"][0],
+                             "ergodic_sum_c": evr["ergodic_sum_c"][0],
                              "feasible_rate": evr["feasible_rate"][0], "p_c": evr["p_c"][0],
                              "time_s": time.time() - t0})
         print(f"[robust-csit part {args.part}] state {i} done ({time.time()-t_start:.0f}s)", flush=True)

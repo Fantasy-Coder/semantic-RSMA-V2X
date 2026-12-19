@@ -88,12 +88,16 @@ def optimize_expected_rsma(gamma0, rho, h_hat, alpha, *, params: ZhaoParams | No
         diag = torch.diagonal(S[..., 1:], dim1=2, dim2=3)          # (B,S,K)
         int_p = S[..., 1:].sum(dim=-1) - diag
         r_p = Bmhz * torch.log2(1.0 + diag / (int_p + 1.0))
-        r0c = r_c.min(dim=-1).values                              # (B,S)
-        a_lo = torch.clamp(cm * rho_t - r_p, min=0.0)
+        # ---- 文献口径（Joudeh & Clerckx 2016, 式(10)-(11); Mao 2022, P3）：
+        # 先对误差样本平均（E[R_c,k], E[R_p,k]），再取 min_k / 分配 a —— 不是 E[min_k R_c]。
+        r_c_bar = r_c.mean(dim=1)                                  # (B,K)
+        r_p_bar = r_p.mean(dim=1)                                  # (B,K)
+        r0c = r_c_bar.min(dim=-1).values                           # (B,)
+        a_lo = torch.clamp(cm * rho_t - r_p_bar, min=0.0)
         sum_alo = a_lo.sum(dim=-1)
-        sum_c = ((a_lo + r_p) / rho_t).sum(dim=-1) + (r0c - sum_alo) / rho_t[kb]
+        sum_c = ((a_lo + r_p_bar) / rho_t).sum(dim=-1) + (r0c - sum_alo) / rho_t[kb]
         viol = torch.clamp(sum_alo - (r0c - margin), min=0.0)
-        return sum_c.mean(dim=1), viol.mean(dim=1)
+        return sum_c, viol
 
     opt = torch.optim.Adam([x], lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=n_iter, eta_min=lr * 0.02)
@@ -148,10 +152,11 @@ def optimize_expected_sdma(gamma0, rho, h_hat, alpha, *, params: ZhaoParams | No
         diag = torch.diagonal(S, dim1=2, dim2=3)                  # (B,S,K)
         int_p = S.sum(dim=-1) - diag
         r_p = Bmhz * torch.log2(1.0 + diag / (int_p + 1.0))
-        sum_c = (r_p / rho_t).sum(dim=-1)                         # (B,S)
-        a_lo = torch.clamp(cm * rho_t - r_p, min=0.0)
+        r_p_bar = r_p.mean(dim=1)                                  # (B,K) —— 先平均
+        sum_c = (r_p_bar / rho_t).sum(dim=-1)                      # (B,)
+        a_lo = torch.clamp(cm * rho_t - r_p_bar, min=0.0)
         viol = a_lo.sum(dim=-1)
-        return sum_c.mean(dim=1), viol.mean(dim=1)
+        return sum_c, viol
 
     opt = torch.optim.Adam([x], lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=n_iter, eta_min=lr * 0.02)
@@ -177,9 +182,12 @@ def evaluate_candidates(scheme, h_hat, rho, Ws, alpha, n_eval, seed, params):
     K = h_hat.shape[0]
     H_ev = make_error_samples(h_hat, alpha, n_eval, seed=seed + 104729)
     out_sum = np.zeros(len(Ws))
+    out_erg = np.zeros(len(Ws))
     out_feas = np.zeros(len(Ws))
+    cm = params.c_min / 1e6
+    kb = int(np.argmax(1.0 / rho))
     for j, W in enumerate(Ws):
-        vals, feas = [], []
+        vals, feas, rc_list, rp_list = [], [], [], []
         for h in H_ev:
             g = np.sum(np.abs(h) ** 2, axis=1)
             if scheme == "rsma":
@@ -190,8 +198,22 @@ def evaluate_candidates(scheme, h_hat, rho, Ws, alpha, n_eval, seed, params):
                 ev = zbb.evaluate_W_sdma(g, h, W, rho, params)
             vals.append(ev["sum_c_mbps"])
             feas.append(bool(ev["feasible"]))
+            rc_list.append(np.asarray(ev["r_c"]) / 1e6)
+            rp_list.append(np.asarray(ev["r_p"]) / 1e6)
         out_sum[j] = float(np.mean(vals))
         out_feas[j] = float(np.mean(feas))
+        rc_bar = np.mean(rc_list, axis=0)
+        rp_bar = np.mean(rp_list, axis=0)
+        if scheme == "rsma":
+            r0c = float(rc_bar.min())
+            a_lo = np.maximum(0.0, cm * rho - rp_bar)
+            out_erg[j] = float(((a_lo + rp_bar) / rho).sum() + (r0c - a_lo.sum()) / rho[kb])
+        elif scheme == "sdma":
+            out_erg[j] = float((rp_bar / rho).sum())
+        else:
+            r0c = float(rc_bar.min())
+            a_lo = cm * rho
+            out_erg[j] = float((a_lo / rho).sum() + (r0c - a_lo.sum()) / rho[kb])
     if scheme == "rsma":
         p_c = np.array([float(np.sum(np.abs(W[0]) ** 2)) / max(float(np.sum(np.abs(W) ** 2)), 1e-30)
                         for W in Ws])
@@ -199,7 +221,8 @@ def evaluate_candidates(scheme, h_hat, rho, Ws, alpha, n_eval, seed, params):
         p_c = np.zeros(len(Ws))       # 无公共流
     else:                             # noma：全部功率在公共波束
         p_c = np.ones(len(Ws))
-    return {"mean_sum_c": out_sum, "feasible_rate": out_feas, "p_c": p_c}
+    return {"mean_sum_c": out_sum, "ergodic_sum_c": out_erg,
+            "feasible_rate": out_feas, "p_c": p_c}
 
 
 def optimize_expected_noma(gamma0, rho, h_hat, alpha, *, params: ZhaoParams | None = None,
@@ -235,11 +258,12 @@ def optimize_expected_noma(gamma0, rho, h_hat, alpha, *, params: ZhaoParams | No
         A = torch.einsum("skm,bm->bsk", Hs.conj(), w0)
         S = A.real ** 2 + A.imag ** 2
         r_c = Bmhz * torch.log2(1.0 + S)
-        r0c = r_c.min(dim=-1).values
+        r_c_bar = r_c.mean(dim=1)                                  # (B,K) —— 先平均
+        r0c = r_c_bar.min(dim=-1).values                           # (B,)
         sum_alo = float((cm * rho_t).sum())
         sum_c = float((cm * rho_t / rho_t).sum()) + (r0c - sum_alo) / rho_t[kb]
         viol = torch.clamp(sum_alo - (r0c - margin), min=0.0)
-        return sum_c.mean(dim=1), viol.mean(dim=1)
+        return sum_c, viol
 
     opt = torch.optim.Adam([x], lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=n_iter, eta_min=lr * 0.02)
