@@ -1,0 +1,16 @@
+E:\Graduation_project\mid-term\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarning: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more information.
+  warnings.warn(
+[joint part 2] 121/180 (5s)
+[joint part 2] 125/180 (23s)
+[joint part 2] 130/180 (46s)
+[joint part 2] 135/180 (71s)
+[joint part 2] 140/180 (94s)
+[joint part 2] 145/180 (118s)
+[joint part 2] 150/180 (141s)
+[joint part 2] 155/180 (164s)
+[joint part 2] 160/180 (187s)
+[joint part 2] 165/180 (209s)
+[joint part 2] 170/180 (233s)
+[joint part 2] 175/180 (255s)
+[joint part 2] 180/180 (278s)
+[joint part 2] done 120-180 (278s)
