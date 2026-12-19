@@ -1,0 +1,11 @@
+{
+  "optimal_mean_mbps": 198.91170373034663,
+  "tracking_mean_mbps": 198.75308620393605,
+  "tracking_ratio": 0.9992025731848057,
+  "fixed_mean_mbps": 198.91170373034663,
+  "fixed_ratio": 1.0,
+  "rho_changes": 55,
+  "pc_changes": 55,
+  "channel_rho": 0.95,
+  "n_slots": 200
+}
