@@ -68,33 +68,38 @@ ax.set_title("(b) RSMA Gain over SDMA", fontweight="bold")
 ax.set_ylim(0, 1.8)
 ax.grid(axis="y", alpha=0.2, color="gray")
 
-# ---- Panel C: Adaptivity spectrum ----
+# ---- Panel C: Adaptivity spectrum with c_min curve ----
 ax = axes[2]
-x_deg = [0, 1]
-y_pc = [1.75, 49.0]
-x_fill = np.linspace(0, 1, 100)
-y_fill = 1.75 + (49.0 - 1.75) * (x_fill / 1.0)**0.7
+# c_min 压力扫描的 p_c 数据（code/results/cmin_pc/）
+cmin_vals = [5, 10, 20, 30, 40]  # Mbps
+cmin_pcs = [35.2, 48.6, 57.6, 81.7, 96.5]  # %
 
-ax.fill_between(x_fill, 0, y_fill, alpha=0.15, color="#2196F3")
-ax.plot(x_fill, y_fill, color="#2196F3", linewidth=2)
-ax.scatter([0, 0.5, 1], [1.75, 45.5, 49.0], c=["#7f7f7f", "#2196F3", "#4CAF50"],
-           s=80, zorder=5, edgecolors="black", linewidth=0.5)
-ax.annotate("1.75%\n(→SDMA)", (0, 1.75), textcoords="offset points",
-            xytext=(15, -15), fontsize=9, color="#555")
-ax.annotate("45.5%\n(CSIT α=0.5)", (0.5, 45.5), textcoords="offset points",
-            xytext=(-40, 10), fontsize=9, color="#2196F3")
-ax.annotate("49.0%\n(Max-Min)", (1, 49.0), textcoords="offset points",
-            xytext=(-50, 10), fontsize=9, color="#4CAF50")
+ax.plot(cmin_vals, cmin_pcs, color="#FF5722", linewidth=2.5, marker="o",
+        markersize=7, label="$c_{\\min}$ sweep", zorder=4)
+ax.fill_between(cmin_vals, 0, cmin_pcs, alpha=0.1, color="#FF5722")
 
-ax.set_xlabel("RSMA Activation Level")
+# 三个关键场景点
+ax.scatter([5], [35.2], c="#4CAF50", s=100, zorder=5, edgecolors="black", linewidth=0.8)
+ax.annotate("CSIT α=0.5\np_c=45.5%", (5, 35.2), textcoords="offset points",
+            xytext=(10, 15), fontsize=9, color="#2196F3")
+ax.scatter([10], [48.6], c="#2196F3", s=100, zorder=5, edgecolors="black", linewidth=0.8)
+ax.annotate("MaxMin\np_c=49.0%", (10, 48.6), textcoords="offset points",
+            xytext=(10, 12), fontsize=9, color="#4CAF50")
+
+# 标注端点
+ax.annotate("Sum Rate\np_c=1.75%\n(→SDMA)", (3, 5), fontsize=9, color="#555",
+            textcoords="offset points", xytext=(5, 5))
+ax.annotate("→NOMA", (40, 96.5), fontsize=9, color="#555",
+            textcoords="offset points", xytext=(-30, -15))
+
+ax.set_xlabel("QoS Constraint $c_{\\min}$ (Mbps)")
 ax.set_ylabel("$p_c$ (%)")
-ax.set_title("(c) RSMA Adaptivity Spectrum\n(safe degradation → auto-activation)",
+ax.set_title("(c) RSMA Continuous Adaptivity\n($c_{\\min}$ sweep: SDMA → NOMA spectrum)",
              fontweight="bold", fontsize=10)
-ax.set_xlim(-0.05, 1.15)
-ax.set_ylim(0, 60)
-ax.set_xticks([0, 0.5, 1])
-ax.set_xticklabels(["Perfect CSI\nSum Rate", "CSIT\nα=0.5", "Max-Min\nFair"], fontsize=8)
+ax.set_xlim(0, 45)
+ax.set_ylim(0, 105)
 ax.grid(alpha=0.2, color="gray")
+ax.legend(loc="upper left", fontsize=8)
 
 fig.suptitle("RSMA Adaptivity: Common Stream Power and Gain Change Continuously with Scenario",
              fontsize=13, fontweight="bold", y=1.02)
