@@ -158,8 +158,58 @@ def main():
     gamma_seq = generate_time_varying_gamma(gamma_init, T_SLOTS, RHO_GAMMA, seed=42)
 
     print("=== 时变信道下的语义-比特 RSMA 自适应 ===\n")
-    print(f"信道: AR(1), ρ_γ={RHO_GAMMA}, T={T_SLOTS} slots")
-    print(f"γ 范围: {np.min(gamma_seq):.0f} - {np.max(gamma_seq):.0f} (线性)\n")
+
+    # 快变信道测试
+    for rho_gamma in [0.95, 0.7, 0.5, 0.3]:
+        gamma_seq = generate_time_varying_gamma(gamma_init, T_SLOTS, rho_gamma, seed=42)
+
+        # 逐拍最优
+        optimal_sums = []
+        for t in range(T_SLOTS):
+            g = gamma_seq[t]
+            best = solve_one_slot(params, g, CMIN_BIT)
+            optimal_sums.append(best[0]/1e6 if best else 0)
+
+        # 固定策略
+        best_init = solve_one_slot(params, gamma_seq[0], CMIN_BIT)
+        fixed_rho, fixed_pc = (best_init[1], best_init[2]) if best_init else (0.4, 0.9)
+        fixed_sums = []
+        for t in range(T_SLOTS):
+            g = gamma_seq[t]
+            rho = np.ones(K); rho[SEM] = fixed_rho
+            cmin_arr = np.full(K, CMIN_SEM); cmin_arr[BIT] = CMIN_BIT
+            p_comp = params.p0 * np.sum(params.load(rho[SEM]))
+            if p_comp >= params.P_max:
+                fixed_sums.append(0); continue
+            p_tx = params.P_max - p_comp
+            p_c = fixed_pc * p_tx
+            p_k = np.full(K, (p_tx - p_c) / K)
+            r_c, r_p, r_0c = params.rsma_rates(g, p_c, p_k)
+            a_lo = np.maximum(0.0, cmin_arr * rho - r_p)
+            if float(np.sum(a_lo)) > r_0c + 1e-6:
+                fixed_sums.append(0); continue
+            a = a_lo.copy()
+            remain = r_0c - float(np.sum(a_lo))
+            if remain > 0:
+                w = np.ones(K); w[SEM] = 1/rho[SEM]
+                a[int(np.argmax(w))] += remain
+            c = np.zeros(K)
+            for k in range(K):
+                if k in SEM: c[k] = (a[k]+r_p[k])/rho[k]
+                else: c[k] = a[k]+r_p[k]
+            if not np.all(c >= cmin_arr - 1e-6):
+                fixed_sums.append(0); continue
+            fixed_sums.append(float(np.sum(c)) / 1e6)
+
+        m_opt = np.mean(optimal_sums)
+        m_fixed = np.mean(fixed_sums)
+        ratio = m_fixed / m_opt if m_opt > 0 else 0
+        feas = np.mean([s > 0 for s in optimal_sums])
+
+        print(f"  ρ_γ={rho_gamma:.2f}: 最优={m_opt:.1f} 固定={m_fixed:.1f} "
+              f"固定/最优={ratio:.1%} 可行={feas:.0%}")
+
+    print()
 
     # 1. 逐时隙最优（上界）
     optimal_sums, optimal_rhos, optimal_pcs = [], [], []
