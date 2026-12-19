@@ -30,8 +30,9 @@ def main():
     rows = []
     for f in files:
         rows += list(csv.DictReader(open(f, encoding="utf-8-sig")))
-    n_states = len(rows) // 27
-    assert len(rows) == n_states * 27, len(rows)
+    n_states = max(int(r["step"]) for r in rows) + 1
+    n_cands = len({r["cand"] for r in rows})
+    assert len(rows) == n_states * 3 * n_cands, (len(rows), n_states, n_cands)
 
     best = {}
     for r in rows:
