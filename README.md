@@ -91,11 +91,11 @@ $PY scripts/v2x_imperfect_csit.py
 mid-term/
 ├── code/
 │   ├── src/            13 个核心模块
-│   ├── scripts/        20 个脚本（含 4 个创新/CSIT 模块）
-│   ├── results/        32 个目录
+│   ├── scripts/        23 个脚本（主线 + 3 个创新 + 画图）
+│   ├── results/        33 个目录（论文用到的）
 │   ├── data/           真实语料（Europarl）
 │   └── external/       DeepSC、RSMA-DDPG、ADJSCC
-├── docs/               论文 + 反思 + 文献精读（15 份学习报告）
+├── docs/               论文 + 反思 + 文献精读（18 份学习报告）
 ├── paper/              合并稿 docx
 └── README.md
 ```
@@ -106,5 +106,5 @@ mid-term/
 |---|---|
 | `docs/Zhao2025-精读-可执行规格.md` | 唯一权威规格 |
 | `docs/学习/15-RSMA公共流功率占比-文献精读.md` | p_c 的文献典型值 |
-| `docs/深度思考-论文创新的真正方向.md` | 创新设计 |
+| `docs/答辩总结-全部实验矩阵.md` | 主线结果一页纸（答辩用） |
 | `docs/教训-全过程记录.md` | SOP 与教训 |
