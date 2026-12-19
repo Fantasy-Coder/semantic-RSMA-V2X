@@ -747,3 +747,58 @@ c_min 压力       → p_c: 35.2%→96.5%（连续谱 SDMA→NOMA）
 感知级 200Hz 250 Mbps → 绑定（超容量 4 倍）
 → 路由只在极端条件（高帧率/窄带）下有意义
 ```
+---
+
+## 技术线记录 v2（2026-12-19 20:15 补充——自主创新实验）
+
+### 新实验矩阵（本轮 12 个新脚本）
+
+| # | 实验 | 脚本 | 核心发现 | 数据目录 |
+|---:|---|---|---|---|
+| 16 | 语义-比特共存 | v2x_semantic_bit_coexistence | 6S+2B 可行(ρ_sem 0.3→0.5)；4B 不可行 | sem_bit_coexist |
+| 17 | QoS 边界搜索 | (在 v2x_sem_bit_aoii 中) | 50M=15/24(62%)；<48M=100% | sem_bit_aoii |
+| 18 | AoII 驱动 RSMA | v2x_aoii_rsma | Greedy=0 AoII(高SNR过约束) | aoii_rsma |
+| 19 | 语义-比特+AoII | v2x_sem_bit_aoii | Greedy vs Random: 64%改善；吞吐=AoII | sem_bit_aoii |
+| 20 | 能效 RSMA | v2x_energy_efficient_rsma | EE=速率最优(1/ρ增益>功率代价) | energy_efficient |
+| 21 | CSIT v2 | v2x_csit_v2 | α=0-0.4 有效；α=0.6 R/S 回升 1.56× | csit_v2 |
+| 22 | 多层 RSMA | v2x_multilayer_rsma | MRT 下 < 1-layer(0.86×) | multilayer_rsma |
+| 23 | 信道硬度 | v2x_channel_hardness | p_c 恒 48%(QoS驱动) | hardness_rsma |
+| 24 | CSIT+MaxMin | v2x_csit_maxmin_combined | α>0 失败 | csit_maxmin |
+| 25 | 感知级路由 | v2x_perception_routing | 10Hz 不绑定；200Hz 绑定 | perception_routing |
+| 26 | 路由稀缺 | v2x_routing_under_scarcity | 10Hz 100%；200Hz 18% | routing_scarcity |
+
+### 语义-比特共存的关键发现
+
+```
+比特用户 QoS 边界：50 Mbps（15/24=62% 状态可行）
+  < 48M: 全部 24 状态可行（过松）
+  = 50M: 15/24 可行（间歇——AoII 有意义的区间）
+  > 50M: 不可行
+
+混合 6S+2B 的功率再分配：
+  ρ_sem: 0.30 → 0.50（少压缩 → 省计算功率给比特用户）
+  p_comp: 0.90W → 0.46W（释放 0.44W）
+  语义 Σc: 374 → 72 Mbps（压缩减弱）
+  比特 Σc: 0 → 100 Mbps（获得服务）
+```
+
+### AoII 在约束场景的表现
+
+```
+QoS=50M（间歇可行 62%）：
+  Greedy:    wAoII=25.28, serve=60%（达理论上限 97%）
+  Random:    wAoII=69.92, serve=19%（64% 改善）
+  吞吐最优 = AoII 最优（两目标在此场景对齐）
+```
+
+### 基础实验独立复核结论
+
+| 实验 | 精确吻合 | 可写论文 |
+|---|---|---|
+| SCA 主表 | ✓（逐拍重算） | ✅ |
+| 配对 t 检验 | ✓ t=39.18, p=1.6e-151 | ✅ |
+| CSIT α=0 | ✓ | ✅ |
+| CSIT α=0.5 | ⚠ 仅 1/12 有效 | 需用 v2 |
+| Max-Min | ✓ | ✅ |
+| c_min 谱 | ✓ | ✅ |
+| 精度感知 | ✓ | ✅ |
