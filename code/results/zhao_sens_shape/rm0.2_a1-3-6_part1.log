@@ -1,0 +1,17 @@
+[shape] err 20 rsma 0.2: Parameter value must be nonnegative.
+E:\Graduation_project\mid-term\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarning: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more information.
+  warnings.warn(
+E:\Graduation_project\mid-term\code\src\zhao_sca.py:933: RuntimeWarning: invalid value encountered in sqrt
+  return np.sqrt(float(Ptx) / max(h.shape[0], 1)) * h / np.maximum(hn, 1e-30)
+E:\Graduation_project\mid-term\code\src\zhao_sca.py:679: RuntimeWarning: invalid value encountered in divide
+  hp = h / np.sqrt(al)[:, None]
+E:\Graduation_project\mid-term\code\src\zhao_sca.py:680: RuntimeWarning: invalid value encountered in divide
+  ha = h / np.sqrt(ga * al)[:, None]
+[shape] err 20 sdma 0.2: Parameter value must be real.
+[shape] err 140 rsma 0.2: Parameter value must be nonnegative.
+[shape] err 140 sdma 0.2: Parameter value must be real.
+[shape] err 260 rsma 0.2: Parameter value must be nonnegative.
+[shape] err 260 sdma 0.2: Parameter value must be real.
+[shape] err 380 rsma 0.2: Parameter value must be nonnegative.
+[shape] err 380 sdma 0.2: Parameter value must be real.
+[shape] saved rm0.2_a1-3-6_part1.csv (46s)
