@@ -1,0 +1,7 @@
+﻿scheme,mean_mbps,step_std,seed_std,c_min_ok,infeasible_steps,share_pct,rho_uniq,bind_frac
+PSCom-RSMA (Alg.1),482.54,21.09,8.83,1.0000,0,76.7,3.89,0.35
+PSCom-RSMA+ (ref),485.35,21.26,8.63,1.0000,0,74.5,3.19,0.42
+PSCom-NOMA-B,532.26,42.72,32.75,1.0000,0,80.0,5.00,0.25
+PSCom-SDMA,202.00,2.13,0.77,1.0000,0,99.2,1.00,0.00
+Non-semantic-RSMA,148.39,5.19,2.09,1.0000,0,32.0,1.00,0.88
+Even,74.40,0.02,0.01,0.0000,0,35.2,1.00,1.00
