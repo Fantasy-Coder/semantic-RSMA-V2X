@@ -46,16 +46,20 @@ def main():
     ap.add_argument("--end", type=int, default=480)
     ap.add_argument("--part", type=int, default=0)
     ap.add_argument("--tag", default="zhao_recal_refine_v3")
+    ap.add_argument("--cache", default=None)
+    ap.add_argument("--rho-profiles", default=None)
+    ap.add_argument("--bench", default=None)
     args = ap.parse_args()
 
     out_dir = os.path.join(CODE, "results", args.tag)
     os.makedirs(out_dir, exist_ok=True)
 
     p = ZhaoParams(p0=0.04, c_min=1e7); p.M = 4
-    z = np.load(os.path.join(CODE, "results", "zhao_beam_fair", "cache.npz"))
-    rp = np.load(os.path.join(CODE, "results", "zhao_v2x_recal", "rho_profiles.npz"))
+    z = np.load(args.cache or os.path.join(CODE, "results", "zhao_beam_fair", "cache.npz"))
+    rp = np.load(args.rho_profiles or os.path.join(CODE, "results", "zhao_v2x_recal", "rho_profiles.npz"))
     bench = {int(r["step"]): r for r in csv.DictReader(
-        open(os.path.join(CODE, "results", "zhao_recal_joint_rho_v2", "bench.csv"), encoding="utf-8-sig"))}
+        open(args.bench or os.path.join(CODE, "results", "zhao_recal_joint_rho_v2", "bench.csv"),
+             encoding="utf-8-sig"))}
     H = z["h"]; G = z["gamma0"]
     prob_r = zs.RSMASCAProblem(8, 4, p.B_hz, 1.0)
     prob_s = zs.SDMASCAProblem(8, 4, p.B_hz, 1.0)
