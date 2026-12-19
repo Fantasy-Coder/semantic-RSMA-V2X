@@ -1,0 +1,467 @@
+{
+  "generated_at": "2026-12-19 10:47:07",
+  "tag": "zhao_fig10",
+  "setting": {
+    "K": 4,
+    "M": 8,
+    "Pmax_W": 1.0,
+    "B_hz": 10000000.0,
+    "p0s": [
+      0.002,
+      0.005,
+      0.01,
+      0.02,
+      0.05,
+      0.1,
+      0.2
+    ],
+    "nshare": 9,
+    "semantic_params": "ZhaoParams defaults: c_min=2e5, rho_min=0.25, C=(1,.7,.4,.25), A=(-1,-3,-6); 本文设定",
+    "channels": "zhao_orig_fixed/cache.npz, 16 unique static channels (4 seed × 4 ep), gamma0; MRT scalar, equal private power",
+    "f_values_at_breaks": {
+      "1.0": 1.0,
+      "0.7": 1.3,
+      "0.4": 2.2,
+      "0.25": 3.1
+    }
+  },
+  "definition": {
+    "share": "p_comp/Pmax, p_comp=p0*sum f(rho)",
+    "scan": "fixed allocation: p_comp<=s*Pmax AND P_tx<=(1-s)*Pmax; both bind at optimum; share_actual recorded",
+    "not_cap_only": "cap-only scan = prefix max of this F(s) => rises then plateaus, no drop",
+    "algorithm": "rho: exact vertex enumeration of convex-max polytope for fixed pc and ptx; pc: coarse grid (abs 1% ∪ rel 1% ∪ RSMA+ 24pt) + 2-round local refinement (±1%→±0.1% of ptx); a: closed-form optimal_a; suboptimal only via pc grid / equal private power / no W-opt",
+    "rho_vertex_count": "4^4 + 4*4^3 candidates before dedupe/filter (~<=512)",
+    "share_grid": "f-breakpoint corner shares (Σf for rho_k∈{1,.7,.4,.25} × p0) ∪ midpoints ∪ uniform fill"
+  },
+  "share_grid": {
+    "0.002": {
+      "n_points": 47,
+      "lo": 0.008,
+      "hi": 0.024800000000000003,
+      "n_corners": 23,
+      "corner_sums_all": [
+        4.0,
+        4.3,
+        4.6,
+        4.9,
+        5.2,
+        5.5,
+        5.8,
+        6.1,
+        6.4,
+        6.7,
+        7.0,
+        7.3,
+        7.6,
+        7.9,
+        8.2,
+        8.5,
+        8.8,
+        9.4,
+        9.7,
+        10.3,
+        10.6,
+        11.5,
+        12.4
+      ]
+    },
+    "0.005": {
+      "n_points": 47,
+      "lo": 0.02,
+      "hi": 0.062000000000000006,
+      "n_corners": 23,
+      "corner_sums_all": [
+        4.0,
+        4.3,
+        4.6,
+        4.9,
+        5.2,
+        5.5,
+        5.8,
+        6.1,
+        6.4,
+        6.7,
+        7.0,
+        7.3,
+        7.6,
+        7.9,
+        8.2,
+        8.5,
+        8.8,
+        9.4,
+        9.7,
+        10.3,
+        10.6,
+        11.5,
+        12.4
+      ]
+    },
+    "0.01": {
+      "n_points": 47,
+      "lo": 0.04,
+      "hi": 0.12400000000000001,
+      "n_corners": 23,
+      "corner_sums_all": [
+        4.0,
+        4.3,
+        4.6,
+        4.9,
+        5.2,
+        5.5,
+        5.8,
+        6.1,
+        6.4,
+        6.7,
+        7.0,
+        7.3,
+        7.6,
+        7.9,
+        8.2,
+        8.5,
+        8.8,
+        9.4,
+        9.7,
+        10.3,
+        10.6,
+        11.5,
+        12.4
+      ]
+    },
+    "0.02": {
+      "n_points": 47,
+      "lo": 0.08,
+      "hi": 0.24800000000000003,
+      "n_corners": 23,
+      "corner_sums_all": [
+        4.0,
+        4.3,
+        4.6,
+        4.9,
+        5.2,
+        5.5,
+        5.8,
+        6.1,
+        6.4,
+        6.7,
+        7.0,
+        7.3,
+        7.6,
+        7.9,
+        8.2,
+        8.5,
+        8.8,
+        9.4,
+        9.7,
+        10.3,
+        10.6,
+        11.5,
+        12.4
+      ]
+    },
+    "0.05": {
+      "n_points": 47,
+      "lo": 0.2,
+      "hi": 0.6200000000000001,
+      "n_corners": 23,
+      "corner_sums_all": [
+        4.0,
+        4.3,
+        4.6,
+        4.9,
+        5.2,
+        5.5,
+        5.8,
+        6.1,
+        6.4,
+        6.7,
+        7.0,
+        7.3,
+        7.6,
+        7.9,
+        8.2,
+        8.5,
+        8.8,
+        9.4,
+        9.7,
+        10.3,
+        10.6,
+        11.5,
+        12.4
+      ]
+    },
+    "0.1": {
+      "n_points": 45,
+      "lo": 0.4,
+      "hi": 0.995,
+      "n_corners": 19,
+      "corner_sums_all": [
+        4.0,
+        4.3,
+        4.6,
+        4.9,
+        5.2,
+        5.5,
+        5.8,
+        6.1,
+        6.4,
+        6.7,
+        7.0,
+        7.3,
+        7.6,
+        7.9,
+        8.2,
+        8.5,
+        8.8,
+        9.4,
+        9.7,
+        10.3,
+        10.6,
+        11.5,
+        12.4
+      ]
+    },
+    "0.2": {
+      "n_points": 15,
+      "lo": 0.8,
+      "hi": 0.995,
+      "n_corners": 4,
+      "corner_sums_all": [
+        4.0,
+        4.3,
+        4.6,
+        4.9,
+        5.2,
+        5.5,
+        5.8,
+        6.1,
+        6.4,
+        6.7,
+        7.0,
+        7.3,
+        7.6,
+        7.9,
+        8.2,
+        8.5,
+        8.8,
+        9.4,
+        9.7,
+        10.3,
+        10.6,
+        11.5,
+        12.4
+      ]
+    }
+  },
+  "a_lo_check": {
+    "max_a_lo_all_candidates": 200000.0003841501,
+    "max_a_lo_selected": 0.0,
+    "min_c_k_selected": 466222.74755942886
+  },
+  "per_p0": {
+    "0.002": {
+      "share_min": 0.008,
+      "share_max": 0.0248,
+      "share_at_peak": 0.0248,
+      "sum_c_peak": 510862595.644234,
+      "sum_c_first": 127973088.13047275,
+      "sum_c_last": 510862595.644234,
+      "sum_c_mean_over_points": 383666764.8440635,
+      "rise_pct_of_peak": 74.94960695466663,
+      "drop_pct_from_peak": 0.0,
+      "slopes_first3": [
+        49994662966.821304,
+        72633303196.99062,
+        31999014692.01397
+      ],
+      "slopes_last3": [
+        9611024895.534773,
+        6818636595.294662,
+        11441735789.931044
+      ]
+    },
+    "0.005": {
+      "share_min": 0.02,
+      "share_max": 0.062,
+      "share_at_peak": 0.062,
+      "sum_c_peak": 508515303.90934354,
+      "sum_c_first": 127789676.77258515,
+      "sum_c_last": 508515303.90934354,
+      "sum_c_mean_over_points": 382399204.01716167,
+      "rise_pct_of_peak": 74.87004308618269,
+      "drop_pct_from_peak": 0.0,
+      "slopes_first3": [
+        19946292231.36932,
+        28979891342.74899,
+        12758182888.048637
+      ],
+      "slopes_last3": [
+        3800002707.1735826,
+        2684325903.7891555,
+        4529698382.878882
+      ]
+    },
+    "0.01": {
+      "share_min": 0.04,
+      "share_max": 0.124,
+      "share_at_peak": 0.124,
+      "sum_c_peak": 504380073.48180264,
+      "sum_c_first": 127478721.06950432,
+      "sum_c_last": 504380073.48180264,
+      "sum_c_mean_over_points": 380206643.6699533,
+      "rise_pct_of_peak": 74.72566269529607,
+      "drop_pct_from_peak": 0.0,
+      "slopes_first3": [
+        9929370934.916626,
+        14427416009.785448,
+        6343840815.08167
+      ],
+      "slopes_last3": [
+        1859252415.0876982,
+        1302262921.3879137,
+        2221358458.565167
+      ]
+    },
+    "0.02": {
+      "share_min": 0.08,
+      "share_max": 0.248,
+      "share_at_peak": 0.248,
+      "sum_c_peak": 495110836.6038511,
+      "sum_c_first": 126836177.25757705,
+      "sum_c_last": 495110836.6038511,
+      "sum_c_mean_over_points": 375481122.94506365,
+      "rise_pct_of_peak": 74.38226597349525,
+      "drop_pct_from_peak": 0.0,
+      "slopes_first3": [
+        4919156039.573689,
+        7148768181.304203,
+        3134887231.5573864
+      ],
+      "slopes_last3": [
+        879676267.8726109,
+        601927785.8515859,
+        1056539303.3034792
+      ]
+    },
+    "0.05": {
+      "share_min": 0.2,
+      "share_max": 0.62,
+      "share_at_peak": 0.62,
+      "sum_c_peak": 452863175.0012146,
+      "sum_c_first": 124718835.44503233,
+      "sum_c_last": 452863175.0012146,
+      "sum_c_mean_over_points": 357264242.92946696,
+      "rise_pct_of_peak": 72.45992998995825,
+      "drop_pct_from_peak": 0.0,
+      "slopes_first3": [
+        1906523109.2085733,
+        2772196835.970205,
+        1203033741.018334
+      ],
+      "slopes_last3": [
+        226869616.13892862,
+        112836953.38543747,
+        275273390.3056997
+      ]
+    },
+    "0.1": {
+      "share_min": 0.4,
+      "share_max": 0.995,
+      "share_at_peak": 0.64,
+      "sum_c_peak": 344616159.36777824,
+      "sum_c_first": 120321977.66593516,
+      "sum_c_last": 159758204.64287537,
+      "sum_c_mean_over_points": 285354105.445166,
+      "rise_pct_of_peak": 65.08521890364224,
+      "drop_pct_from_peak": 53.641696623872,
+      "slopes_first3": [
+        886426745.5002134,
+        1290300349.6207187,
+        542026257.4989672
+      ],
+      "slopes_last3": [
+        -1065972719.8949963,
+        -1517016957.2161303,
+        -3746040101.4642777
+      ]
+    },
+    "0.2": {
+      "share_min": 0.8,
+      "share_max": 0.995,
+      "share_at_peak": 0.89,
+      "sum_c_peak": 122993917.08922645,
+      "sum_c_first": 102918150.30924557,
+      "sum_c_last": 69158778.33626693,
+      "sum_c_mean_over_points": 112530023.02890405,
+      "rise_pct_of_peak": 16.322568835186242,
+      "drop_pct_from_peak": 43.77057014446055,
+      "slopes_first3": [
+        258547079.3903524,
+        302191807.92902356,
+        348453948.65535814
+      ],
+      "slopes_last3": [
+        -453467631.3943573,
+        -881387329.7453763,
+        -2035488084.987714
+      ]
+    }
+  },
+  "validation": {
+    "cache_compare": {
+      "p0": 0.005,
+      "share": 0.062,
+      "n_channels": 16,
+      "ours_mean_sum_c": 508515303.90934354,
+      "cache_rsmaplus_mean_sum_c": 508017382.20079875,
+      "cache_rsmaplus_pc_mean": 0.9396875,
+      "ours_ge_cache_all": true,
+      "delta_mean": 497921.70854479074,
+      "cache_rho_all_025": true
+    },
+    "random_check": [
+      {
+        "p0": 0.02,
+        "share": 0.128,
+        "channels": [
+          0,
+          4,
+          8,
+          12
+        ],
+        "best_random_4ch_mean": 341416525.9599071,
+        "vertex_enum_4ch_mean": 360590538.5480319,
+        "vertex_minus_random_pct": 5.616017717424855,
+        "vertex_ge_random": true
+      },
+      {
+        "p0": 0.05,
+        "share": 0.3575,
+        "channels": [
+          0,
+          4,
+          8,
+          12
+        ],
+        "best_random_4ch_mean": 344014742.73873127,
+        "vertex_enum_4ch_mean": 353633030.84873986,
+        "vertex_minus_random_pct": 2.7958941623944864,
+        "vertex_ge_random": true
+      },
+      {
+        "p0": 0.1,
+        "share": 0.73,
+        "channels": [
+          0,
+          4,
+          8,
+          12
+        ],
+        "best_random_4ch_mean": 293646551.705728,
+        "vertex_enum_4ch_mean": 306296676.0594983,
+        "vertex_minus_random_pct": 4.307942415903928,
+        "vertex_ge_random": true
+      }
+    ]
+  },
+  "elapsed_s": 27.268019437789917
+}

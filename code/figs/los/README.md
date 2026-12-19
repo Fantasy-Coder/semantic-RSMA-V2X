@@ -1,6 +1,6 @@
 # V2X highway-LOS 主场景插图（`figs/los/`）—— 基础修复后重画（第十三批）+ 图 5-7（第十五批）
 
-> 生成日期：2026-12-19（基础复核修复后的重画版，覆盖 2026-12-18 旧版）；同日上午增补 `fig_fair`（图 5-7，第十五批 W-opt 公平对照 + 低 SNR 探针）。
+> 生成日期：2026-12-19（基础复核修复后的重画版，覆盖 2026-12-18 旧版）；同日上午增补 `fig_fair`（图 5-7，第十五批 W-opt 公平对照 + 低 SNR 探针）；再增补 `fig_fig10`（**Zhao 原设置 K=4/M=8 的 Fig.10 补做，第十八批，独立数据 `results/zhao_fig10/`，不参与 V2X-LOS 图 5-x 编号**）。
 > 绘图脚本：`scripts/zhao_plot_los.py`（`fig_p0`～`fig_learning`、`fig_main_bar`、`fig_data_summary.json`）、
 > `scripts/zhao_plot_hybrid.py`（`fig_hybrid`）与 `scripts/zhao_plot_fair.py`（`fig_fair`）。
 > 数据只读 `results/` 下修复后重跑的真实 CSV（`fig_fair` 另读 `zhao_beam_fair/`、`zhao_sca_K8_v2x/` 与第十五批文档低 SNR 表）；旧 tag 仅 `zhao_ddpg_los_s*`、`zhao_hybrid_ddpg_los2` 作为 os2 旧对照曲线/柱出现；未 commit。
@@ -27,6 +27,7 @@
 | `fig_learning.png/.pdf` | 图 5-5 | DDPG-24k（os5）学习曲线：4 seed 均值 ± std 阴影带；★ = 24k 评估；RSMA+/NOMA 基线；灰色虚线 = 旧 os2 4-seed 训练均值对照 | `zhao_ddpg_los_os5_s{0..3}/train_curve.csv`、`eval_quick.csv`；`zhao_hybrid_ddpg_los_os5/bench.csv`；基线 = `zhao_los2_A/sweep_p0_summary.csv` 默认点；旧对照 = `zhao_ddpg_los_s{0..3}/train_curve.csv`、`eval_quick.csv` |
 | `fig_hybrid.png/.pdf` | 图 5-6 | 混合策略 6 条柱（按 Σc 降序）：RSMA+、DDPG-A(os5)、NOMA、DDPG+闭式a(os5)、DDPG(os5)、DDPG-A(os2，旧，斜纹柱) | `zhao_los2_A/sweep_p0_summary.csv` 默认点（RSMA+/NOMA）；`zhao_hybrid_ddpg_los_os5/bench.csv`、`zhao_hybrid_ddpg_los2/bench.csv` |
 | `fig_fair.png/.pdf` | 图 5-7 | 双面板：（a）V2X-LOS 不同口径四方案 Σc 分组柱（标量 MRT/真-h MRT-realized/W-opt/SCA，480 步；NOMA-SCA 斜纹 †best-MRT，RSMA(0.2) SCA 留 —）；（b）低 SNR 探针 5 线 Σc vs 噪声倍数（10/30/100/300×，log x） | `zhao_beam_fair/summary.csv`、`prep_info.json`、`scheme_compare.csv`；`zhao_sca_K8_v2x/summary_v2x.csv`；低 SNR 探针表 = `docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md` §2（脚本硬编码，5 线 × 4 点） |
+| `fig_fig10.png/.pdf` | 附图（Zhao Fig.10 补做；**非 V2X-LOS 5-x**） | 双面板：（a）Zhao 原设置（K=4、M=8）下 7 个 p0 的 Σc vs 计算功率占比（固定份额扫描；★=p0=.10/.20 峰值）；（b）p0=.05、seed2000/ep0 单信道 ρ_k 阶梯（f 断点 0.70/0.40/0.25 与角点占比 21.5/26.0/30.5%） | `zhao_fig10/fig10_share_scan.csv`、`fig10_share_scan_per_channel.csv`、`fig10_corner_slopes.csv` |
 | `fig_main_bar.png/.pdf` | 备用（正文不编号） | 主结果 10 条线横向条形（按 Σc 降序；精度 + 误差棒；Zhao-Ref 仅竖虚线参照） | `zhao_los2_A/sweep_p0_summary.csv` 默认点；`zhao_hybrid_ddpg_los_os5/bench.csv`；`zhao_bench_los2_repair/bench.csv` |
 | `fig_data_summary.json` | — | 6 张 `zhao_plot_los.py` 图的关键数字、p_c 计数、全部断言/核对结果；`checks.hybrid_os5` / `hybrid_os2` 另收录混合图数据（供复核，不单独出图） | 同上 |
 | `README.md` | — | 本文件 | — |
@@ -220,6 +221,16 @@
 - **SCA 误差棒（图 5-7a）为 480 步样本 std（ddof=1，n=480）**：RSMA **170.46**、SDMA **115.01**、NOMA **30.30** Mbps，取 `summary_v2x.csv` 的 `sca_std_mbps`；文档第十四批 §5 / 第十五批 §1 的 170.29/114.89/30.27 是 ddof=0 总体 std，不可与图上/正文的 ddof=1 混写；该 std 的样本单元是 480 个 step 值，不是 4 个 seed 均值（后者 9.90/9.55/6.69）。
 - **低 SNR 探针（图 5-7b）**：独立实验（噪声 10/30/100/300×，K=8，2 seed×2 ep=120 步/点，repair 开），不是 0.5–4× 主噪声扫描；文档未给 std，图无误差棒，不要套主表 4-seed 误差棒。可写“RSMA+ 4/4 点最高（300× 仍 257.9 Mbps）”“NOMA 300× 144.5 < SDMA 189.4，跌至第 4（仅高于 NonSem）”“100× 起 NOMA 已低于 RSMA(0.2)”；不要写“NOMA 全程第二”。RSMA+/SDMA 倍数 2.22×→1.93×→1.62×→1.36× 随噪声收窄。
 
+## 6A. 增补：`fig_fig10` —— Zhao 原设置（K=4、M=8）Fig.10 补做（第十八批，2026-12-19）
+
+- **口径**：与 V2X-LOS 主图无关。K=4、M=8、Pmax=1 W、B=10 MHz；16 条唯一静态信道（`zhao_orig_fixed/cache.npz` 的 4 seed×4 ep 去重）；标量 MRT、私有流等功率、**无 W 优化/SCA**；p0 ∈ {0.002, 0.005, 0.01, 0.02, 0.05, 0.10, 0.20} W；`f(ρ)`、ρ_min=0.25、c_min=2e5 均为本文设定（f 断点 `f(1)=1, f(.7)=1.3, f(.4)=2.2, f(.25)=3.1`）。
+- **扫描定义（关键）**：给定 (p0, s)，**`p_comp≤s·Pmax` 且 `P_tx≤(1−s)·Pmax`**，在 ρ∈[ρ_min,1]^K、c_min 下最大化 Σc；最优点两约束取等 ⇒ `share_actual=s`（295/295 点，差 ≤2.0e−11）。**不是只给 p_comp 加 cap**：那种读法的扫描 = 本曲线的前缀最大值（先升后平），不会出现原文的「高占比急降」；「固定份额」是能对照原文的读法（原文未写扫描方法，见第十八批报告 §1.2）。
+- **算法**：给定 p_c → 枚举 {ρ∈[ρ_min,1]^4 : p0Σf≤sPmax} 的顶点（4⁴+4·4³ ≤512 候选；f 凸、Σc(ρ) 凸 ⇒ 顶点即全局最优；c_min 不紧，`a_lo≡0`，min c_k=4.66e5）；p_c = 绝对/相对 1% 网格 ∪ RSMA+ 24 点 + 两轮局部细化。**ρ 为给定 p_c 的预算受限全局最优；整体为次优**（p_c 离散、等功率私有流、无 W/SCA/Alg.3）。
+- **验证**：与 cache RSMA+ 同点（p0=.005、s=6.2%）：cache 5.080174e8 vs 本扫描 **5.085153e8**（+0.098%，**16/16 信道 ≥ cache**）；随机可行 ρ 采样 3 点均低于顶点枚举 2.8–5.6%；295/295 点 c_min_ok=1.000。
+- **数值要点**：7 条 p0 曲线、295 点。`p0=.10`：40% 12.03→**64.0% 峰值 34.46×10⁷**→99.5% 15.98×10⁷（较峰 **−53.6%**）；`p0=.20`：80% 10.29→**89.0% 峰值 12.30×10⁷**→99.5% 6.92×10⁷（**−43.8%**）。**`p0≤.05` 只到上升段**（可达占比上限 12.4·p0/Pmax：6.2%/12.4%/24.8%/62%；p0=.05 末端仍 +19.4×10⁷/份额）。**分段**：斜率在 f 角点下跳（p0=.05：21.5% −44.1%、26.0% −28.9%、30.5% **−91.1%**；p0=.10：61→64% **−96.7%**，82% 后 −21.5→−374.6×10⁷/份额）；单信道 ρ 阶梯 1→.7→.4→.25（一次压一个用户）。**严格凹不成立（段内凸+断点下跳）；V8 判 PARTIAL，不能写 PASS/复现成功。**
+- **文件**：`figs/los/fig_fig10.png/.pdf`（2155×1019 px，300 dpi，双面板）；数据 `results/zhao_fig10/`（`fig10_share_scan.csv` 295 行、`fig10_share_scan_per_channel.csv` 4720 行、`fig10_corner_slopes.csv` 138 行、`summary.json`、`summary.md`）；脚本 `scripts/zhao_fig10.py`（扫描）、`scripts/zhao_plot_fig10.py`（图）；报告 `docs/结果-Zhao-第十八批-Fig10计算功率占比扫描.md`。
+- **图读法**：(a) 7 条 p0 曲线，x=占比（%），y=Σc（×10⁸ bps），★=p0=.10（64%，3.45×10⁸）与 p0=.20（89%，1.23×10⁸）；(b) p0=.05、seed 2000/ep 0 的 ρ_k 阶梯；水平虚线=断点 0.70/0.40/0.25，竖点线=角点占比 21.5%/26.0%/30.5%。
+
 ## 7. 复现
 
 在 `code/` 目录、设置 UTF-8 后（Python：`E:\Graduation_project\mid-term\envs\rsma_sem\python.exe`）：
@@ -229,6 +240,8 @@ $env:PYTHONIOENCODING='utf-8'
 E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_los.py
 E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_hybrid.py
 E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_fair.py
+E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_fig10.py        # Fig.10 补做扫描（第十八批，295 点，约 28 s）
+E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_fig10.py   # 重画 figs/los/fig_fig10.png/.pdf
 # 只重画部分图（不覆盖 fig_data_summary.json）：
 # ... scripts\zhao_plot_los.py --only fig_p0,fig_noise
 ```

@@ -1,12 +1,13 @@
 # 附录
 
-> 本附录收集正文第 5、6 章引用的补充结果：压力场景、Zhao 原设置一致性复现、波束数值优化、
-> 语义掩码负结果、早期敏感性/投影/β/K/速度实验。**附录数字均来自真实 CSV。**
+> 本附录收集正文第 5、6 章引用的补充结果：压力场景、Zhao 原设置修复后复跑与 Algorithm 1–3、
+> 波束数值优化、语义掩码负结果、早期敏感性/投影/β/K/速度实验。**附录数字均来自真实 CSV。**
 >
-> **重要口径：除特别注明外，附录 A/B/D/E 的复算均属 2026-12-19 凌晨“基础复核修复”之前的口径**
-> （动作 logit clip ±3、`$p_c$` 网格 13 点、DDPG `out_scale=2`）；修复后（clip ±8、24 点 `$p_c$` 网格、
-> DDPG `out_scale=5`）的主场景数字见正文与《结果-Zhao-第十三批-基础复核总表》。
-> 附录仅作历史记录与条件性对照，**不与正文主表绝对数值横比**。
+> **口径说明：附录 B 已按 2026-12-19 修复后原设置复跑（第十六批）与 Algorithm 1–3（第十七批）的新结果全面重写，
+> 是正文 4.3/5.9 的补充，不与正文 V2X 主表绝对数值横比；修复前旧口径在 B 中只留一句历史。附录 A、D、E 仍是
+> 2026-12-19 凌晨“基础复核修复”之前的历史口径（动作 logit clip ±3、$p_c$ 网格 13 点、DDPG `out_scale=2`）；
+> 附录 C 是基础复核前的独立子实验。修复后（clip ±8、24 点 $p_c$ 网格、DDPG `out_scale=5`）的主场景数字见正文与
+> 《结果-Zhao-第十三批-基础复核总表》。附录 A/D/E 仅作历史记录与条件性对照。**
 >
 > 原说明：
 > 其中早期 UMa-NLOS 场景的 $p_c$ 动作范围为当时使用的 $[0.02,0.60]$（后放宽为 $[0,1]$），
@@ -37,13 +38,38 @@
 
 **结论。** 压力场景下 RSMA 退化不是模型错误（$1/M$、$r_0^c$ 的 min、闭式 $\mathbf a$ 已逐行核对），而是"城区 NLOS 深边缘 + 最弱用户"的**条件性**结果；把距离收到 200–300 m、改 LOS、或降 $K$/升 $M$，RSMA 优势即出现（+12.6%～+38.0%）。因此主场景采用 3GPP TR 37.885 highway LOS，此表仅作鲁棒性/条件性对照。
 
-## 附录 B  Zhao 原设置的一致性复现（$K=4$、$M=8$、30 dBm）
+## 附录 B  Zhao 原设置（$K=4$、$M=8$、30 dBm）的修复后复跑与 Algorithm 1–3
 
-**设置。** 按 Zhao §IV：$K=4$、$M=8$、$P_{\max}=30$ dBm(1 W)、$B=10$ MHz、路损 $128.1+37.6\log_{10}d_{\rm km}$、阴影 4 dB、$d\sim U(50,500)$ m（原文未给距离分布，本文设定）、静态 block fading、噪声 $-174$ dBm/Hz+7 dB NF；$p_0$、$c_{\min}$、$A/B/C$ 等仍同主场景（原文未给）。
+**设置。** 按 Zhao §IV：$K=4$、$M=8$、$P_{\max}=30$ dBm（1 W）、$B=10$ MHz、路损 $128.1+37.6\log_{10}d_{\rm km}$、阴影 $\mathcal N(0,4^2)$ dB、$d\sim U(50,500)$ m（原文未给距离分布，本文设定）、静态 block fading、噪声 $-174$ dBm/Hz 加 7 dB 噪声系数；$p_0=0.005$ W、$c_{\min}=2\times10^5$ bps、$\rho_{\min}=0.25$、$C=(1,0.70,0.40,0.25)$、$A=(-1,-3,-6)$、$B=(2.0,3.4,4.6)$ 等仍是本文设定（原文仅写 “same parameters as in [23]”，[23] 的数值未得）。4 个评测 seed（2000–2003）× 4 episode × 30 步 = 480 步/策略；动作编码 logit 截断 $\pm8$、$p_c$ 网格 24 点（含 $0/1$ 端点）、`repair_cmin` 开。V1 判 PASS 只表示设置对齐。
 
-**默认点（4 seed × 4 episode，480 步；repair 开）。** 在旧 $p_c$ 网格 $\{0.05,\ldots,0.5\}$（受当时 $p_c\in[0.02,0.60]$ 动作范围限制，480/480 拍都选到上界 0.5，被截断）下：PSCom-RSMA+ $35.9705\times10^7$、PSCom-RSMA(0.2) $30.9885\times10^7$、PSCom-SDMA $25.8073\times10^7$、PSCom-NOMA $25.0253\times10^7$、Non-semantic-RSMA $9.8480\times10^7$ bps；RSMA+ 比 SDMA 高 39.4%（同 seed 配对 $p<10^{-4}$）、比 NonSem 高 265%。把 $p_c$ 放宽到 $\{0,0.05,\ldots,0.95\}$ 的宽 $p_c$ 诊断线为 **$43.8121\times10^7$** bps（4 seed × 480 步；对 SDMA +69.8%、对 NonSem +344.9%），与后文“最优 $p_c$ 在 0.9–0.95”一致；$35.97\times10^7$ 只是旧网格的截断值。**“RSMA 最高、非语义最差”与原文一致**；NOMA 在原始编码下略低于 SDMA（−3.0%，$p=0.178$，不显著），其原因是 NOMA 的 $\rho/\mathbf a$ 编码损失：把 NOMA 的 $\rho$ 固定为 $\rho_{\min}=0.25$（与 SDMA 同压缩口径）后，NOMA 为 $27.077\times10^7$、超过 SDMA $25.807\times10^7$，次序恢复为原文的 RSMA > NOMA > SDMA（RSMA+ $43.81$ > NOMA $27.08$ > SDMA $25.81$）。
-另外，本设置下 $\gamma_0$ 整体比压力场景高约 30 dB（逐用户 min/中位/p95 = 14.25/31.74/48.74 dB，每 episode 最弱中位 23.25 dB），所以 $p_c$ 最优在 0.9–0.95 而非 0——这也从另一面印证了压力场景的退化是低 SNR/弱用户造成的。
-（本附录仅用于“同一套实现、换 Zhao 原设置能复现 RSMA 高于 SDMA 的定性结论”的一致性旁证；NOMA 与 SDMA 的次序未复现，故不作一致性判断；不与正文主表数值比较。）
+**标量 MRT 五线（env rollout；×10^7 bps；均值 ± seed std；数据 `code/results/zhao_orig_fixed/`）。**
+
+| 排名 | 策略 | $\sum_k c_k$ | ± | `c_min_ok` | $p_{\rm comp}$ share | 规划值 | 保留率 |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | **PSCom-RSMA+** | **50.7509** | 1.0889 | 1.000 | 6.20% | 50.8017 | 99.90% |
+| 2 | PSCom-RSMA(0.2) | 35.3582 | 0.2824 | 1.000 | 6.20% | 35.3937 | 99.90% |
+| 3 | **PSCom-NOMA** | **30.8200** | 1.2097 | 1.000 | 3.50% | 30.9582 | 99.54% |
+| 4 | **PSCom-SDMA** | **29.4474** | 0.1410 | 1.000 | 6.20% | 29.4770 | 99.90% |
+| 5 | Non-semantic-RSMA | 9.8480 | 0.0941 | 1.000 | 0.00% | 9.8480 | 100% |
+
+排序为 **RSMA+ > RSMA(0.2) > NOMA > SDMA > Non-semantic**：NOMA 仅高 SDMA **+4.66%**（4/4 seed 同向，seed 级配对 $p=0.090$，边缘不显著），RSMA+ 高 NOMA **+64.67%**、高 SDMA **+72.34%**；全部 480 步 `c_min_ok`=1.000。修复的收益来自编码/候选集：规划值与上一轮几乎逐位相同，保留率由旧 $\pm3$ clip 的 71.0/87.5/87.55/80.8/100% 升到 **99.90/99.90/99.90/99.54/100%**。**历史注：**修复前旧口径（$\pm3$、13 点 $p_c$ 网格）曾给出 RSMA+ 35.9705、RSMA(0.2) 30.9885、SDMA 25.8073、NOMA 25.0253、NonSem 9.8480（×10^7 bps），NOMA 第四；该旧数字仅作历史，不再作为任何依据。
+
+**W-opt 公平对照与真-h MRT-realized（Mbps；480 步；同 $h$、各方案自己的 $\rho$、同 $P_{\rm tx}$）。**
+
+| 方案 | 标量 MRT（rollout） | 真-h MRT-realized | W-opt（4×300） |
+|---|---:|---:|---:|
+| PSCom-RSMA+ | 507.51 | **364.37 ± 7.96** | **1286.62 ± 22.86** |
+| PSCom-RSMA(0.2) | 353.58 | 322.58 ± 4.24 | —（未做） |
+| PSCom-SDMA | 294.47 | 320.61 ± 4.29 | **1279.70 ± 26.13** |
+| PSCom-NOMA | 308.20 | 224.26 ± 9.76 | **295.94 ± 10.42** |
+
+W-opt 下 RSMA+ ≈ SDMA（+0.54%，254/480 步 RSMA+ 更高，中位比 1.0000；8×600 预算核对 RSMA+/SDMA 仅 +0.32%/+1.37%，属预算内，应报“打平”）>> NOMA（295.94，SDMA 的 23.1%）；RSMA+ 平均公共功率占比仅 0.71%（median 0），NOMA 的 W-opt 295.94 低于自身标量 309.58（0.956×）。真-h 下 RSMA+ 364.37 最高（+13.6% vs SDMA），但 NOMA 224.26 比 SDMA 320.61 低 30.1%。**V6 只判 PARTIAL**：标量 MRT 默认点排序 PASS，W-opt/真-h FAIL。
+
+**SCA / Algorithm 1–3（Mbps；均值 ± std；`code/results/zhao_alg3_K4/`、`zhao_alg3_v2x/`）。** 原设置 16 个独立 episode×30 步：只 SCA-30 1286.79±231.97（16/16 收敛，均值 15.06 轮）、SCA-120 同 1286.79、Alg3($E=4$) 1287.07±232.05、MRT-realized（$p_c=0.5$）310.80±50.84；Alg3−SCA +0.02%（+0.275 Mbps，14/16 更好、2 相等、0 更差），`rho_changed=0/16`、$D_k$ 恒 [3,3,3,3]，**Alg 1 未带来增益**。V2X-LOS（480 个不同 $h$，$K=8$、$M=4$）Alg3 1782.83±140.39 vs SCA-30 1750.21±170.46（+3.22%，455/480 更好，中位 +1.19%），但 `rho_changed=0/480`，增益来自 SCA 续跑（总轮数 90.2 vs 28.6）与热启动，不是 Alg 1；与单次 SCA-120 子集（1732.94；Alg3 1744.89）比中位 −0.46、14/24 更差。初值敏感：$\rho_0=0.40$ 时 ep0/ep3 的 Alg3 为 950.98/1055.43 Mbps，$\rho_0=1.00$ 时为 311.64/304.05 Mbps（(18a) 中点无可行段→回退）；(18b) 弱用户中点松弛在 V2X 的 1299/1779 次 Alg 1 调用中触发，原设置 0 次。
+
+**Fig.6–9 扫描。** 20/20 个 PSCom 可行点 RSMA+ 最高。Fig.6（$p_0$ 6 点）：趋势 PASS，$p_0=0.05$ W 时 SDMA 28.8230 与 NOMA 28.8046 打平（SDMA 略高）。Fig.7（$P_{\max}$ 10–40 dBm 6 点）：趋势 PASS，但 10 dBm 时 PSCom 全线不可行，NonSem 5.2415 > SDMA 0.1675 > RSMA+ 0.0334（RSMA+ 第 4）；$\ge$30 dBm 时 RSMA+ 第一。Fig.8（B 4 点）：部分——RSMA+ 4/4 最高，但全序只在 B=5、10 MHz 为 NOMA>SDMA，B=20/40 为 SDMA>NOMA（−6.99%/−18.21%）。Fig.9（noise 4 点）：趋势 PASS，RSMA+/SDMA 由 1.848→1.723→1.604→1.490×（绝对差 25.19→13.87×10^7），2×/4× 时 SDMA>NOMA。**Fig.10 已补做简化扫描（V8 PARTIAL）（V8 PARTIAL）**。
+
+**V1–V8 判定：** V1 PASS（设置对齐；p0/A/B/C/ρmin/cmin 本文设定）；V2 PASS；V3 PASS（实现；Alg3≈SCA）；V4 PARTIAL（W-opt 未做 NonSem/RSMA(0.2)；SCA 基线只做 V2X 的 SDMA/NOMA，原设置未做）；V5 PARTIAL（Fig.6/7/9 PASS，Fig.8 部分，Fig.10 已补做简化扫描）；V6 PARTIAL（标量 MRT 默认点 PASS，W-opt/真-h FAIL）；V7 PASS；V8 PARTIAL。**结论：不能写“完全复现”。** 可写：“在原文 §IV 设置的标量 MRT 口径下，五线排序与原文一致（RSMA+ > NOMA > SDMA > NonSem）；但 RSMA+ 高 NOMA +64.7%（非 ‘slight lag’），且在把波束 W 优化/SCA 纳入的公平口径下 RSMA+ 与 SDMA 打平（1286.62 vs 1279.70 Mbps）、NOMA 远低（295.94）。” 附录 B 只作正文 4.3/5.9 的补充证据，不与正文 V2X 主表横比。
 
 ## 附录 C  波束 $\mathbf W$ 的数值优化（基础复核前的独立子实验，不与主表混比）
 
@@ -81,7 +107,7 @@ $f_k^*=\min\{1,\gamma_k^{\rm lin}/\gamma_{\rm sem}^{\rm lin}\}$，$M_k^*=\lfloor
 
 ## 附录 F  复现与数据来源
 
-- 配置：`code/configs/v2x_los.yaml`（主场景）、`configs/v2x_los_os5.yaml`（DDPG `out_scale=5` 重训）、`configs/default.yaml`（旧 UMa-NLOS 压力场景）；Zhao 原设置由 `scripts/zhao_orig_repro.py` + `src/zhao_channel.py` 内置（K=4、M=8、128.1+37.6log d、4 dB）。
-- 主表与扫描（**修复后最终**）：`code/results/zhao_los2_A`（p0、Pmax）、`zhao_los2_B`（B、噪声）、`zhao_ddpg_los_os5_s0..3`、`zhao_ddpg_los_s0..3`（os2 对照）、`zhao_hybrid_ddpg_los_os5`、`zhao_hybrid_ddpg_los2`、`zhao_bench_los2_repair`、`zhao_pccap_diag2`、`zhao_rerun_p0`；SCA/W-opt 公平对照：`zhao_sca_K8_v2x`（V2X-LOS SCA）、`zhao_sca_K8`（UMa-NLOS 低 SNR SCA）、`zhao_sca_smoke`、`zhao_beam_fair`（W-opt/MRT-realized）；图表：`code/figs/los/`（图 5-7 = `fig_fair.png`）。修复前旧目录已清理（可在 git 历史回溯）。
-- 一致性复现：`code/results/zhao_orig_setting/`；压力场景（旧 UMa-NLOS）历史结果与早期 K/v 扫描已清理（可在 git 历史回溯）；掩码：`code/results/zhao_mask_K8/`。
-- 全部脚本：`zhao_sweep_zhao.py`、`zhao_sweep_rsmaplus.py`、`zhao_bench.py`、`zhao_train.py`、`zhao_plot_los.py`、`zhao_hybrid_eval.py`、`zhao_plot_hybrid.py`、`zhao_sca_bench.py`、`zhao_beam_fair.py`、`zhao_plot_fair.py`、`verify_base_numeric.py`、`zhao_orig_repro.py`、`zhao_mask_bench.py`、`zhao_beam_bench.py`；对应 `src/zhao.py`、`zhao_env.py`、`zhao_baselines.py`、`zhao_rsmaplus.py`、`zhao_beam.py`、`zhao_beam_baselines.py`、`zhao_sca.py`。
+- 配置：`code/configs/v2x_los.yaml`（主场景）、`configs/v2x_los_os5.yaml`（DDPG `out_scale=5` 重训）、`configs/default.yaml`（旧 UMa-NLOS 压力场景）；Zhao 原设置由 `src/zhao_channel.py` 内置（K=4、M=8、128.1+37.6log d、4 dB）；原设置修复后复跑由 `scripts/zhao_orig_fixed.py`，Algorithm 1–3 由 `src/zhao_alg3.py` + `scripts/zhao_alg3_bench.py`。
+- 主表与扫描（**修复后最终**）：`code/results/zhao_los2_A`（p0、Pmax）、`zhao_los2_B`（B、噪声）、`zhao_ddpg_los_os5_s0..3`、`zhao_ddpg_los_s0..3`（os2 对照）、`zhao_hybrid_ddpg_los_os5`、`zhao_hybrid_ddpg_los2`、`zhao_bench_los2_repair`、`zhao_pccap_diag2`、`zhao_rerun_p0`；SCA/W-opt 公平对照：`zhao_sca_K8_v2x`（V2X-LOS SCA）、`zhao_sca_K8`（UMa-NLOS 低 SNR SCA）、`zhao_sca_smoke`、`zhao_beam_fair`（W-opt/MRT-realized）；原设置与 Algorithm 1–3：`zhao_orig_fixed`（标量 MRT 五线、W-opt、真-h、Fig.6–9 扫描）、`zhao_alg3_K4`、`zhao_alg3_v2x`、`zhao_alg3_smoke`；图表：`code/figs/los/`（图 5-7 = `fig_fair.png`）。修复前旧目录已清理（可在 git 历史回溯）。
+- 原设置复跑：`code/results/zhao_orig_fixed/`、`zhao_alg3_K4/`、`zhao_alg3_v2x/`、`zhao_alg3_smoke/`（`zhao_orig_setting/` 为旧 gamma0 cache 来源）；压力场景（旧 UMa-NLOS）历史结果与早期 K/v 扫描已清理（可在 git 历史回溯）；掩码：`code/results/zhao_mask_K8/`。
+- 全部脚本：`zhao_sweep_zhao.py`、`zhao_sweep_rsmaplus.py`、`zhao_bench.py`、`zhao_train.py`、`zhao_plot_los.py`、`zhao_hybrid_eval.py`、`zhao_plot_hybrid.py`、`zhao_sca_bench.py`、`zhao_beam_fair.py`、`zhao_plot_fair.py`、`verify_base_numeric.py`、`zhao_orig_repro.py`、`zhao_orig_fixed.py`、`zhao_alg3_bench.py`、`zhao_mask_bench.py`、`zhao_beam_bench.py`；对应 `src/zhao.py`、`zhao_env.py`、`zhao_baselines.py`、`zhao_rsmaplus.py`、`zhao_beam.py`、`zhao_beam_baselines.py`、`zhao_sca.py`、`zhao_alg3.py`。
