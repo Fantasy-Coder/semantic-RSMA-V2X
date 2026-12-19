@@ -1051,6 +1051,7 @@ W-opt 的 $\rho$ 与公共功率占比也说明标量解的运行点不是 W 优
 - **场景、参数与基线覆盖。** 主结果仅覆盖单 $K=8$、单速度 50 km/h、4 个评测 seed × 4 episode；$p_0$、$P_{\max}$、$B$、噪声各只做 4–6 点单因素扫描（$c_{\min}$ 敏感性见 §5.5b），主场景未做 $\rho_{\min}$、$C,A$、$M$、$K$、速度的敏感性（旧 UMa-NLOS 场景做过 $K$ 与速度扫描，见附录 E）；参数多为本文设定，Even 是弱参考线，重校准后默认点 $c_{\min}$ QoS 贴边率为 35%；语义速率沿用 Zhao 的速率层模型，未测真实 DeepSC 保真度。，见附录 E）；参数多为本文设定，Even 是弱参考线，默认点 $c_{\min}$ 全程松弛；语义速率沿用 Zhao 的速率层模型，未测真实 DeepSC 保真度。W-opt/SCA 只覆盖 V2X-LOS 默认点（$K=8$、$v=50$ km/h）的 480 步，未对四类扫描重做 W-opt/SCA；原设置只做了标量 MRT 扫描与默认点的 W-opt/真-h/SCA/Alg3，未做原设置 SCA 基线、NonSem W-opt；Fig.10 只做标量 MRT 简化扫描（未做 SCA/W 优化口径）；低 SNR 只有旧 UMa-NLOS 的一批 480 步与 2 seed×2 ep=120 步/点的噪声探针（未做完整 480 步扫描），探针只跑标量 MRT 线，未跑 W-opt/SCA；两批低 SNR 数据不可与 V2X-LOS 主表横比。旧 UMa-NLOS 在早期标量口径下曾观察 RSMA 与 SDMA 接近，但低 SNR 公平对照（SCA）给出 RSMA-SCA 372.28 > SDMA-SCA 320.53（+16.1%），噪声×10–300 探针下 RSMA+ 仍最高；故“UMa-NLOS 下 RSMA 优势消失”或“RSMA 只在高 SNR 有优势”均不成立，低 SNR 下只是领先幅度随口径/SNR 收窄。本文主表结论仍不外推到深 NLOS 或其他信道。
 
 
+
 ---
 
 # 附录
