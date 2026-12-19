@@ -68,6 +68,10 @@ def parse_args() -> argparse.Namespace:
                     help="启用 β 功率分配动作（动作 3K+1，ZhaoParams.dist_power=True）")
     ap.add_argument("--config", default="configs/default.yaml",
                     help="场景配置（V2X highway-LOS: configs/v2x_los.yaml）")
+    ap.add_argument("--p0", type=float, default=None,
+                    help="计算功率系数覆盖（重校准默认 0.04；不传则用 ZhaoParams 默认）")
+    ap.add_argument("--cmin", type=float, default=None,
+                    help="最小语义速率覆盖（重校准默认 1e7；不传则用 ZhaoParams 默认）")
     return ap.parse_args()
 
 
@@ -103,6 +107,11 @@ def train(args, cfg, out_dir):
     env = ZhaoSemanticEnv(cfg, seed=args.seed)
     env.p.repair_cmin = bool(args.repair_cmin)
     env.p.dist_power = bool(getattr(args, "dist_power", False))
+    # 2026-12-19 重校准（第二十批）：p0/c_min 可由 CLI 覆盖（V2X 主场景定标 p0=0.04、c_min=1e7）
+    if getattr(args, "p0", None) is not None:
+        env.p.p0 = float(args.p0)
+    if getattr(args, "cmin", None) is not None:
+        env.p.c_min = float(args.cmin)
     obs = env.reset(K=args.K, speed_kmh=args.speed)
     # ★ 维度以 _obs() 的真实返回为准：当前 src/zhao_env.py 的 obs_dim 属性按
     #   2K+3 计算，但 _obs() 实际拼的是 feat(K)+a_prev(K)+rho_prev(K)+glob(3)
