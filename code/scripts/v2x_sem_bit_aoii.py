@@ -36,12 +36,12 @@ T_SLOTS = 100
 SEM_USERS = [0, 1, 2, 3, 4, 5]  # 语义用户
 BIT_USERS = [6, 7]              # 比特用户
 CMIN_SEM = 1e7   # 语义 QoS: 10 Mbps
-CMIN_BIT = 4e7   # 比特 QoS: 40 Mbps（边界搜索）
+CMIN_BIT = 5e7   # 比特 QoS: 50 Mbps（边界：62% 状态可行）
 # AoII 权重（比特用户更重要——安全关键）
 AOII_WEIGHT = np.ones(K)
 AOII_WEIGHT[BIT_USERS] = 5.0
 
-PC_GRID = (0.0, 0.2, 0.5, 0.8, 0.95, 0.99)
+PC_GRID = (0.3, 0.5, 0.7, 0.85, 0.9, 0.95, 0.98, 0.99, 0.995, 1.0)
 RHO_GRID = (1.0, 0.7, 0.55, 0.4, 0.3, 0.25)
 
 
