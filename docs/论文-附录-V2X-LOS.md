@@ -3,7 +3,7 @@
 > 本附录收集正文第 5、6 章引用的补充结果：压力场景、Zhao 原设置修复后复跑与 Algorithm 1–3、
 > 波束数值优化、语义掩码负结果、早期敏感性/投影/β/K/速度实验。**附录数字均来自真实 CSV。**
 >
-> **口径说明：附录 B 已按 2026-12-19 修复后原设置复跑（第十六批）与 Algorithm 1–3（第十七批）的新结果全面重写，
+> **口径说明：附录 B 已按 2026-12-19 修复后原设置复跑（第十六批）、Algorithm 1–3（第十七批）与 Fig.10（第十八批）的新结果全面重写，
 > 是正文 4.3/5.9 的补充，不与正文 V2X 主表绝对数值横比；修复前旧口径在 B 中只留一句历史。附录 A、D、E 仍是
 > 2026-12-19 凌晨“基础复核修复”之前的历史口径（动作 logit clip ±3、$p_c$ 网格 13 点、DDPG `out_scale=2`）；
 > 附录 C 是基础复核前的独立子实验。修复后（clip ±8、24 点 $p_c$ 网格、DDPG `out_scale=5`）的主场景数字见正文与
@@ -67,7 +67,7 @@ W-opt 下 RSMA+ ≈ SDMA（+0.54%，254/480 步 RSMA+ 更高，中位比 1.0000�
 
 **SCA / Algorithm 1–3（Mbps；均值 ± std；`code/results/zhao_alg3_K4/`、`zhao_alg3_v2x/`）。** 原设置 16 个独立 episode×30 步：只 SCA-30 1286.79±231.97（16/16 收敛，均值 15.06 轮）、SCA-120 同 1286.79、Alg3($E=4$) 1287.07±232.05、MRT-realized（$p_c=0.5$）310.80±50.84；Alg3−SCA +0.02%（+0.275 Mbps，14/16 更好、2 相等、0 更差），`rho_changed=0/16`、$D_k$ 恒 [3,3,3,3]，**Alg 1 未带来增益**。V2X-LOS（480 个不同 $h$，$K=8$、$M=4$）Alg3 1782.83±140.39 vs SCA-30 1750.21±170.46（+3.22%，455/480 更好，中位 +1.19%），但 `rho_changed=0/480`，增益来自 SCA 续跑（总轮数 90.2 vs 28.6）与热启动，不是 Alg 1；与单次 SCA-120 子集（1732.94；Alg3 1744.89）比中位 −0.46、14/24 更差。初值敏感：$\rho_0=0.40$ 时 ep0/ep3 的 Alg3 为 950.98/1055.43 Mbps，$\rho_0=1.00$ 时为 311.64/304.05 Mbps（(18a) 中点无可行段→回退）；(18b) 弱用户中点松弛在 V2X 的 1299/1779 次 Alg 1 调用中触发，原设置 0 次。
 
-**Fig.6–9 扫描。** 20/20 个 PSCom 可行点 RSMA+ 最高。Fig.6（$p_0$ 6 点）：趋势 PASS，$p_0=0.05$ W 时 SDMA 28.8230 与 NOMA 28.8046 打平（SDMA 略高）。Fig.7（$P_{\max}$ 10–40 dBm 6 点）：趋势 PASS，但 10 dBm 时 PSCom 全线不可行，NonSem 5.2415 > SDMA 0.1675 > RSMA+ 0.0334（RSMA+ 第 4）；$\ge$30 dBm 时 RSMA+ 第一。Fig.8（B 4 点）：部分——RSMA+ 4/4 最高，但全序只在 B=5、10 MHz 为 NOMA>SDMA，B=20/40 为 SDMA>NOMA（−6.99%/−18.21%）。Fig.9（noise 4 点）：趋势 PASS，RSMA+/SDMA 由 1.848→1.723→1.604→1.490×（绝对差 25.19→13.87×10^7），2×/4× 时 SDMA>NOMA。**Fig.10 已补做简化扫描（V8 PARTIAL）（V8 PARTIAL）**。
+**Fig.6–10 扫描。** 20/20 个 PSCom 可行点 RSMA+ 最高。Fig.6（$p_0$ 6 点）：趋势 PASS，$p_0=0.05$ W 时 SDMA 28.8230 与 NOMA 28.8046 打平（SDMA 略高）。Fig.7（$P_{\max}$ 10–40 dBm 7 点、其中 6 个 PSCom 可行点）：趋势 PASS，但 10 dBm 时 PSCom 全线不可行，NonSem 5.2415 > SDMA 0.1675 > RSMA+ 0.0334（RSMA+ 第 4）；$\ge$30 dBm 时 RSMA+ 第一。Fig.8（B 4 点）：部分——RSMA+ 4/4 最高，但全序只在 B=5、10 MHz 为 NOMA>SDMA，B=20/40 为 SDMA>NOMA（−6.99%/−18.21%）。Fig.9（noise 4 点）：趋势 PASS，RSMA+/SDMA 由 1.848→1.723→1.604→1.490×（绝对差 25.19→13.87×10^7），2×/4× 时 SDMA>NOMA。**Fig.10 已补做简化扫描（V8 PARTIAL）**。
 
 **V1–V8 判定：** V1 PASS（设置对齐；p0/A/B/C/ρmin/cmin 本文设定）；V2 PASS；V3 PASS（实现；Alg3≈SCA）；V4 PARTIAL（W-opt 未做 NonSem/RSMA(0.2)；SCA 基线只做 V2X 的 SDMA/NOMA，原设置未做）；V5 PARTIAL（Fig.6/7/9 PASS，Fig.8 部分，Fig.10 已补做简化扫描）；V6 PARTIAL（标量 MRT 默认点 PASS，W-opt/真-h FAIL）；V7 PASS；V8 PARTIAL。**结论：不能写“完全复现”。** 可写：“在原文 §IV 设置的标量 MRT 口径下，五线排序与原文一致（RSMA+ > NOMA > SDMA > NonSem）；但 RSMA+ 高 NOMA +64.7%（非 ‘slight lag’），且在把波束 W 优化/SCA 纳入的公平口径下 RSMA+ 与 SDMA 打平（1286.62 vs 1279.70 Mbps）、NOMA 远低（295.94）。” 附录 B 只作正文 4.3/5.9 的补充证据，不与正文 V2X 主表横比。
 

@@ -2,7 +2,7 @@
 
 > **最终主线（2026-12-19；基础复核修复 + 公平对照 + 原设置复现 + Algorithm 1–3）**：以 Zhao 2025 (IEEE TCOM) 的模型与仿真结构（式 (2)–(12) + Algorithm 1–3 + 3 个文献基线 + 4 类单变量扫描）为起点，主场景为 **V2X highway LOS（3GPP TR 37.885，自设 K=8/M=4）**，另按 Zhao 原文 §IV 设置（K=4、M=8、30 dBm、10 MHz、128.1+37.6log10 d_km、4 dB 阴影）做修复后复跑与 V1–V8 验收；用 DDPG 作为学习法对照。
 > 动作编码 logit 截断已由 ±3 放宽到 **±8**；PSCom-RSMA+ 的 $p_c$ 网格扩为 **24 点**（含 0.99/0.995/0.998/0.999）；DDPG 另以 `out_scale=5` 重训（4 seed × 24k）。
-> 本页数字均为修复后最终值；主表权威表：`docs/结果-Zhao-第十三批-基础复核总表.md`；公平对照权威表：`docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md`、`docs/结果-Zhao-第十四批-SCA实现与对照.md`；原设置复现与 Algorithm 1–3 权威表：`docs/结果-Zhao-第十六批-原文设置修复后重跑.md`、`docs/结果-Zhao-第十七批-Algorithm1-3实现与对照.md`；验收：`docs/复现验收-V1-V8.md`。
+> 本页数字均为修复后最终值；主表权威表：`docs/结果-Zhao-第十三批-基础复核总表.md`；公平对照权威表：`docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md`、`docs/结果-Zhao-第十四批-SCA实现与对照.md`；原设置复现与 Algorithm 1–3 权威表：`docs/结果-Zhao-第十六批-原文设置修复后重跑.md`、`docs/结果-Zhao-第十七批-Algorithm1-3实现与对照.md`、`docs/结果-Zhao-第十八批-Fig10计算功率占比扫描.md`；验收：`docs/复现验收-V1-V8.md`。
 > **主表 +191.3%/+25.21% 是固定 MRT 等功率、私有流等功率、1/M 期望干扰的标量口径**；W 优化后 RSMA+ 对 SDMA 仅 **+20.6%**、对 NOMA **+267.1%**；SCA 已按原文式 (43)+Algorithm 2 用 cvxpy/Clarabel 实现，另有低 SNR 对照与噪声探针。详见下文「W 优化 / SCA 公平对照（重要修正）」。
 > 早前在 UMa-NLOS（600 m、6 dB 阴影）压力场景下的语义掩码、β 功率分配、K/车速扫描等只作**附录/历史**；旧 UMa-NLOS 批现另作低 SNR 的 SCA 对照与噪声探针（§5.8），不再概括为“RSMA 优势消失”。
 
@@ -131,7 +131,7 @@ DDPG-A(os5) 与 RSMA+ 的剩余差距 5.75e7 bps（9.5%）来自 actor 的 p_c�
 - `docs/论文-第2章-Zhao口径.md`（系统模型，参数表 V2X highway LOS；模型未变）
 - `docs/论文-第3-6章-V2X-LOS.md`（方法/仿真设置/结果/结论，约 1.73 万汉字 / 约 7.87 万字符，7 图 9 表；含 §5.9 原设置复现与 Algorithm 1–3）
 - 合并稿：`paper/论文初稿-V2X-LOS.md`、`paper/论文初稿-V2X-LOS.docx`（需按本页数字重新合并）
-- 结果：`docs/结果-Zhao-第十二批-编码修复后扫描A.md`、`...扫描B.md`、`docs/结果-Zhao-第十三批-基础复核总表.md`、`docs/结果-Zhao-第十四批-SCA实现与对照.md`、`docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md`、`docs/结果-Zhao-第十六批-原文设置修复后重跑.md`、`docs/结果-Zhao-第十七批-Algorithm1-3实现与对照.md`、`docs/复现验收-V1-V8.md`、`docs/反思-我把复现做坏了.md`、`docs/原文口径对照表.md`、`docs/学习/09-Zhao原文结论vs我们结果-差异清单.md`
+- 结果：`docs/结果-Zhao-第十二批-编码修复后扫描A.md`、`...扫描B.md`、`docs/结果-Zhao-第十三批-基础复核总表.md`、`docs/结果-Zhao-第十四批-SCA实现与对照.md`、`docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md`、`docs/结果-Zhao-第十六批-原文设置修复后重跑.md`、`docs/结果-Zhao-第十七批-Algorithm1-3实现与对照.md`、`docs/结果-Zhao-第十八批-Fig10计算功率占比扫描.md`、`docs/复现验收-V1-V8.md`、`docs/反思-我把复现做坏了.md`、`docs/原文口径对照表.md`、`docs/学习/09-Zhao原文结论vs我们结果-差异清单.md`
 - 场景与诊断：`docs/学习/07-V2X信道RSMA退化诊断.md`、`docs/学习/06-V2X语义RSMA论文-设置与结论.md`、`docs/学习/00-学习总结与整改计划.md`
 - 历史：早期批次的旧文档（第一~十一批等，含修复前旧 os2 混合）、旧 UMa-NLOS 场景稿、旧复核记录与掩码方案等已从工作区清理，**可在 git 历史回溯**；它们不是最终主线，本页不再列失效路径。
 
