@@ -69,7 +69,7 @@ W-opt 下 RSMA+ ≈ SDMA（+0.54%，254/480 步 RSMA+ 更高，中位比 1.0000�
 
 **Fig.6–10 扫描。** 20/20 个 PSCom 可行点 RSMA+ 最高。Fig.6（$p_0$ 6 点）：趋势 PASS，$p_0=0.05$ W 时 SDMA 28.8230 与 NOMA 28.8046 打平（SDMA 略高）。Fig.7（$P_{\max}$ 10–40 dBm 7 点、其中 6 个 PSCom 可行点）：趋势 PASS，但 10 dBm 时 PSCom 全线不可行，NonSem 5.2415 > SDMA 0.1675 > RSMA+ 0.0334（RSMA+ 第 4）；$\ge$30 dBm 时 RSMA+ 第一。Fig.8（B 4 点）：部分——RSMA+ 4/4 最高，但全序只在 B=5、10 MHz 为 NOMA>SDMA，B=20/40 为 SDMA>NOMA（−6.99%/−18.21%）。Fig.9（noise 4 点）：趋势 PASS，RSMA+/SDMA 由 1.848→1.723→1.604→1.490×（绝对差 25.19→13.87×10^7），2×/4× 时 SDMA>NOMA。**Fig.10 已补做简化扫描（V8 PARTIAL）**。
 
-**V1–V8 判定：** V1 PASS（设置对齐；p0/A/B/C/ρmin/cmin 本文设定）；V2 PASS；V3 PASS（实现；Alg3≈SCA）；V4 PARTIAL（W-opt 未做 NonSem/RSMA(0.2)；SCA 基线只做 V2X 的 SDMA/NOMA，原设置未做）；V5 PARTIAL（Fig.6/7/9 PASS，Fig.8 部分，Fig.10 已补做简化扫描）；V6 PARTIAL（标量 MRT 默认点 PASS，W-opt/真-h FAIL）；V7 PASS；V8 PARTIAL。**结论：不能写“完全复现”。** 可写：“在原文 §IV 设置的标量 MRT 口径下，五线排序与原文一致（RSMA+ > NOMA > SDMA > NonSem）；但 RSMA+ 高 NOMA +64.7%（非 ‘slight lag’），且在把波束 W 优化/SCA 纳入的公平口径下 RSMA+ 与 SDMA 打平（1286.62 vs 1279.70 Mbps）、NOMA 远低（295.94）。” 附录 B 只作正文 4.3/5.9 的补充证据，不与正文 V2X 主表横比。
+**V1–V8 判定：** V1 PASS（设置对齐；p0/A/B/C/ρmin/cmin 本文设定）；V2 PASS；V3 PASS（实现；Alg3≈SCA）；V4 PASS（第十九批补齐）；V5 PARTIAL（Fig.6/7/9 PASS，Fig.8 部分，Fig.10 已补做简化扫描）；V6 PARTIAL（标量 MRT 默认点 PASS，W-opt/真-h FAIL）；V7 PASS；V8 PARTIAL。**结论：不能写“完全复现”。** 可写：“在原文 §IV 设置的标量 MRT 口径下，五线排序与原文一致（RSMA+ > NOMA > SDMA > NonSem）；但 RSMA+ 高 NOMA +64.7%（非 ‘slight lag’），且在把波束 W 优化/SCA 纳入的公平口径下 RSMA+ 与 SDMA 打平（1286.62 vs 1279.70 Mbps）、NOMA 远低（295.94）。” 附录 B 只作正文 4.3/5.9 的补充证据，不与正文 V2X 主表横比。
 
 ## 附录 C  波束 $\mathbf W$ 的数值优化（基础复核前的独立子实验，不与主表混比）
 

@@ -1,0 +1,14 @@
+{
+  "generated_at": "2026-12-19T11:15:23",
+  "stage": "wopt",
+  "cache": "E:\\Graduation_project\\mid-term\\code\\results\\zhao_orig_fixed\\cache.npz",
+  "n_steps": 8,
+  "methods": [
+    "nonsem_wopt",
+    "rsma02_wopt",
+    "rsma02_wopt_plusinit"
+  ],
+  "n_restarts": 4,
+  "n_iter": 300,
+  "elapsed_s": 9.804061651229858
+}
