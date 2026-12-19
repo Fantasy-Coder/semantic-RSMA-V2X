@@ -1,0 +1,54 @@
+[
+  {
+    "alpha": 0.0,
+    "p_c_mean": 0.47374603239683283,
+    "p_c_std": 0.0,
+    "rsma_mbps": 524.3870147255664,
+    "rsma_std": 0.0,
+    "sdma_mbps": 284.00966210119964,
+    "sdma_std": 0.0,
+    "noma_mbps": 292.6155588977706,
+    "rsma_over_sdma": 1.8463703341850193,
+    "n_states": 48,
+    "n_seeds": 3
+  },
+  {
+    "alpha": 0.2,
+    "p_c_mean": 0.48477774963889636,
+    "p_c_std": 0.09546412460413878,
+    "rsma_mbps": 205.36597306058093,
+    "rsma_std": 36.93477440519843,
+    "sdma_mbps": 133.00448105918258,
+    "sdma_std": 18.57103885391202,
+    "noma_mbps": 189.86758350654225,
+    "rsma_over_sdma": 1.5440530381017756,
+    "n_states": 48,
+    "n_seeds": 3
+  },
+  {
+    "alpha": 0.5,
+    "p_c_mean": 0.0,
+    "p_c_std": 0.0,
+    "rsma_mbps": 0.0,
+    "rsma_std": 0.0,
+    "sdma_mbps": 0.0,
+    "sdma_std": 0.0,
+    "noma_mbps": 184.53615827726378,
+    "rsma_over_sdma": 0,
+    "n_states": 48,
+    "n_seeds": 3
+  },
+  {
+    "alpha": 0.8,
+    "p_c_mean": 0.24169181657201047,
+    "p_c_std": 0.4186225060763397,
+    "rsma_mbps": 61.85744367555922,
+    "rsma_std": 107.1402352723987,
+    "sdma_mbps": 61.85744367555922,
+    "sdma_std": 107.1402352723987,
+    "noma_mbps": 178.9124016884692,
+    "rsma_over_sdma": 1.0,
+    "n_states": 48,
+    "n_seeds": 3
+  }
+]
