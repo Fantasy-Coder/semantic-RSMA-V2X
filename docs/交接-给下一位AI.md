@@ -147,3 +147,7 @@ GitHub: https://github.com/Fantasy-Coder/semantic-RSMA-V2X.git
 >
 > 先别写代码：读完交接文件后，用你自己的话复述「当前什么是可信的、什么是错的、你要先做哪一件事」，
 > 我确认后再开始。之后：按 P0→P1 顺序做，每步记录到 `docs/`，commit+push。
+
+> ➕ 2026-12-20 04:30 补充（阶段 B）：
+> - **第十二轮（不完美 CSIT 期望速率鲁棒设计）**：docs/审计-第十二轮-CSIT期望速率鲁棒设计.md + docs/学习/19-...md；src/zhao_robust.py（SAA）、esults/zhao_robust_csit*。σ_e²=0.25：RSMA 标称 301.2→鲁棒 459.5（+52.6%）、p_c .435→.960、可行率 .03→.92；SDMA 无增益；RSMA/SDMA 1.24→1.90。
+> - **第十三轮（参数敏感性 p0/cmin/ρ_min/f）**：docs/审计-第十三轮-参数敏感性p0-cmin.md；esults/zhao_sens*。p0≤.04 时 1.27–1.49，p0=.05 塌到 1.02；cmin 5–20M 为 1.41–1.67；ρ_min/f 1.36–1.42 稳。

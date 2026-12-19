@@ -737,6 +737,9 @@ def main():
     ap.add_argument("--epochs", type=int, default=50)
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--d-model", type=int, default=64)
+    ap.add_argument("--n-layers", type=int, default=2)
+    ap.add_argument("--n-heads", type=int, default=2)
+    ap.add_argument("--d-ff", type=int, default=128)
     ap.add_argument("--k-v", type=int, default=16, help="基准信道编码维度")
     ap.add_argument("--rho-list", default="1.0,0.75,0.5,0.25,0.125")
     ap.add_argument("--lr", type=float, default=3e-4)
@@ -772,7 +775,8 @@ def main():
     # 模型
     model = DeepSCVariable(
         vocab_size=len(vocab), d_model=args.d_model, k_v=args.k_v,
-        rho_list=rho_list, n_layers=2, n_heads=2, d_ff=128, max_len=20
+        rho_list=rho_list, n_layers=args.n_layers, n_heads=args.n_heads,
+        d_ff=args.d_ff, max_len=20
     ).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[sem] model params: {n_params:,}")
