@@ -43,3 +43,5 @@ code/figs/*.png
 .DS_Store
 Thumbs.db
 external/
+code/data/*.tgz
+code/data/europarl*

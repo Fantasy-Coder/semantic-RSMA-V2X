@@ -5,7 +5,7 @@
 Zhao 模型里的标量速率乘子 ρ。输出 = 真实的 BLEU-压缩比曲线 A(ρ)。
 
 模块结构：
-  1. V2X 文本数据集（合成：车辆消息、路况、安全告警）
+  1. V2X 文本数据集（真实语料：Europarl / Project Gutenberg；无则回退复杂合成）
   2. DeepSC 语义编码器（Transformer，d_model=128）
   3. 可变压缩信道编码器（输出维度 = ceil(k_v · ρ)，k_v=16 为 DeepSC 默认）
   4. 信道（AWGN，SNR 可调）
@@ -15,14 +15,27 @@ Zhao 模型里的标量速率乘子 ρ。输出 = 真实的 BLEU-压缩比曲线
 用法：
   训练:  python scripts/v2x_semantic_deepsc.py --train
   评估:  python scripts/v2x_semantic_deepsc.py --eval --checkpoint results/sem_deepsc/best.pth
+
+数据（优先级从高到低）：
+  1. code/data/europarl-v7.de-en.en（或从 europarl_de-en.tgz 自动解压）
+  2. code/data/gutenberg_*.txt（Project Gutenberg 书籍纯文本）
+  清洗（小写、去标点、6~18 词、去重）后缓存为 data/v2x_real_sentences.txt
+  3. 回退：复杂合成 V2X 生成器（数百句式组合，>500 词汇量）
+
+输出：
+  results/sem_deepsc/bleu_vs_rho_snr.json —— (rho, SNR) → 词级准确率矩阵
+  results/sem_deepsc/accuracy_curve.json  —— A(ρ) 实测点 + power-law / logistic 拟合
 """
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import math
 import os
 import random
+import re
+import shutil
 import sys
 import time
 
@@ -37,64 +50,201 @@ sys.path.insert(0, CODE)
 sys.path.insert(0, os.path.join(CODE, "external", "DeepSC"))
 
 # ======================================================================
-# 1. V2X 合成文本数据集
+# 1. 真实文本语料（Europarl / Gutenberg）+ 复杂合成回退
 # ======================================================================
-V2X_SENTENCES = [
-    "vehicle ahead is braking hard",
-    "lane change from left to center",
-    "traffic light ahead is red",
-    "speed limit changed to sixty",
-    "pedestrian crossing in progress",
-    "road construction ahead merge right",
-    "emergency vehicle approaching from behind",
-    "slippery road condition warning",
-    "vehicle stopped in right lane",
-    "curve ahead reduce speed",
-    "fog area visibility reduced",
-    "intersection clear proceed with caution",
-    "vehicle merging from ramp",
-    "traffic congestion ahead five kilometers",
-    "traffic signal turning green",
-    "blind spot vehicle detected",
-    "road surface icy drive carefully",
-    "school zone children present",
-    "heavy rain reduce speed now",
-    "obstacle on road ahead",
-]
-
-V2X_VARIATIONS = [
-    "{base}",
-    "attention {base}",
-    "warning {base}",
-    "caution {base}",
-    "alert {base} immediately",
-]
+DATA_DIR = os.path.join(CODE, "data")
+CACHE_FILE = os.path.join(DATA_DIR, "v2x_real_sentences.txt")
+EUROPARL_TGZ = os.path.join(DATA_DIR, "europarl_de-en.tgz")
+EUROPARL_EN = os.path.join(DATA_DIR, "europarl-v7.de-en.en")
 
 
-def build_v2x_dataset(n_samples=5000, seed=42):
-    """生成 V2X 语义通信的合成文本数据集。"""
+def _clean_sentence(raw, min_words=6, max_words=18):
+    """清洗一句话：小写、只保留 [a-z0-9 ]，按词数过滤。返回 None 表示丢弃。"""
+    s = re.sub(r"[^a-z0-9]+", " ", raw.lower()).strip()
+    words = s.split()
+    if not (min_words <= len(words) <= max_words):
+        return None
+    if len(set(words)) < 0.5 * len(words):  # 排版噪声：大量重复词
+        return None
+    return " ".join(words)
+
+
+def _sentences_from_gutenberg(path):
+    """Project Gutenberg 纯文本 → 句子列表（去掉头尾许可证与项目标记）。"""
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        text = f.read()
+    i = text.find("*** START OF")
+    j = text.find("*** END OF")
+    if i >= 0:
+        text = text[i:]
+    if j >= 0:
+        text = text[:j]
+    text = text.replace("\r", " ").replace("\n", " ")
+    text = re.sub(r"_+", " ", text)  # 去掉 __斜体__ 标记
+    out = []
+    for frag in re.split(r"[.!?:;]+", text):
+        c = _clean_sentence(frag)
+        if c:
+            out.append(c)
+    return out
+
+
+def _sentences_from_europarl(path, max_lines=200000):
+    """Europarl 平行语料英文侧（每行一句）→ 清洗后的句子列表。"""
+    out = []
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        for k, line in enumerate(f):
+            if k >= max_lines:
+                break
+            c = _clean_sentence(line)
+            if c:
+                out.append(c)
+    return out
+
+
+def _extract_europarl_en(tgz_path, dest_path):
+    """从 tgz 中只解压英文侧文件。"""
+    import tarfile
+    with tarfile.open(tgz_path, "r:gz") as tf:
+        member = next(m for m in tf.getmembers()
+                      if m.name.endswith("de-en.en"))
+        with tf.extractfile(member) as src, open(dest_path, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+    return dest_path
+
+
+def prepare_real_corpus(max_cache=80000, seed=42):
+    """扫描 data/ 下的原始语料，清洗去重后写入缓存文件。返回句子列表（无源则 None）。"""
+    sources = []
+    if os.path.exists(EUROPARL_EN):
+        sources.append(("europarl-en", _sentences_from_europarl(EUROPARL_EN)))
+    elif os.path.exists(EUROPARL_TGZ):
+        try:
+            print("[data] extracting europarl english side from tgz ...")
+            _extract_europarl_en(EUROPARL_TGZ, EUROPARL_EN)
+            sources.append(("europarl-en", _sentences_from_europarl(EUROPARL_EN)))
+        except Exception as e:  # noqa: BLE001
+            print(f"[data] europarl extract failed: {e}")
+    for path in sorted(glob.glob(os.path.join(DATA_DIR, "gutenberg_*.txt"))):
+        sources.append((os.path.basename(path), _sentences_from_gutenberg(path)))
+    if not sources:
+        return None
+    merged, seen = [], set()
+    for name, sents in sources:
+        before = len(merged)
+        for s in sents:
+            if s not in seen:
+                seen.add(s)
+                merged.append(s)
+        print(f"[data] source {name}: {len(sents)} cleaned -> cumulative unique {len(merged)} (+{len(merged)-before})")
     rng = random.Random(seed)
-    sentences = []
+    rng.shuffle(merged)
+    merged = merged[:max_cache]
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(CACHE_FILE, "w", encoding="utf-8") as f:
+        for s in merged:
+            f.write(s + "\n")
+    print(f"[data] real corpus cache -> {CACHE_FILE} ({len(merged)} unique sentences)")
+    return merged
+
+
+# ---- 复杂合成回退（仅当没有任何真实语料时使用）------------------------
+V2X_TEMPLATES = [
+    "vehicle {num} in {lane} lane is {action} at {speed} km/h",
+    "traffic signal at {intersection} is {color} for {direction} traffic",
+    "{weather} condition detected on {road_type} ahead {distance} meters",
+    "emergency {vehicle_type} approaching from {direction} at {speed} km/h",
+    "platooning group of {count} trucks reports {delay} delay near {location}",
+    "lane closure on {road_type} requires merge into {lane} lane",
+    "vulnerable {roaduser} detected within {distance} meters of {intersection}",
+    "hazard {hazard_type} reported by vehicle {num} near {location}",
+    "{roaduser} crossing at {intersection} while signal is {color}",
+    "connected vehicle {num} broadcasts {delay} arrival estimate for {location}",
+    "roadwork zone begins {distance} meters ahead with speed limit {speed} km/h",
+    "trailer {vehicle_type} turning {direction} at {intersection} with caution",
+    "adaptive cruise failed for vehicle {num} in {weather} near {location}",
+    "{hazard_type} on {road_type} reduces visibility to {distance} meters",
+    "bus at stop near {location} signals {direction} merge request",
+    "toll plaza queue length {count} vehicles with {delay} wait at {location}",
+    "collision risk between vehicle {num} and {roaduser} at {intersection}",
+    "traffic jam extends {distance} meters on {road_type} toward {location}",
+    "sensor reports {weather} and {hazard_type} near {intersection}",
+    "vehicle {num} requests {lane} lane priority for {distance} meters",
+]
+
+V2X_SLOT_VALUES = {
+    "num": [str(i) for i in range(1, 900)],
+    "lane": ["left", "center", "right", "inner", "outer", "fast", "slow", "emergency"],
+    "action": ["braking", "accelerating", "coasting", "swerving", "stopping", "overtaking"],
+    "speed": ["20", "30", "40", "45", "50", "55", "60", "70", "80", "90", "100", "120"],
+    "intersection": ["main street", "river bridge", "station square", "market crossing",
+                     "tunnel entrance", "highway ramp", "school corner", "park gate"],
+    "color": ["red", "amber", "green", "flashing red", "dark"],
+    "direction": ["northbound", "southbound", "eastbound", "westbound", "oncoming", "left", "right"],
+    "weather": ["heavy rain", "dense fog", "light snow", "strong wind", "hail", "drizzle"],
+    "road_type": ["highway", "urban road", "bridge", "tunnel", "mountain pass", "coastal road"],
+    "distance": ["50", "80", "100", "150", "200", "300", "400", "500", "800"],
+    "vehicle_type": ["ambulance", "fire truck", "police car", "tow truck", "bus", "truck"],
+    "count": [str(i) for i in range(2, 40)],
+    "delay": ["two minute", "five minute", "ten minute", "fifteen minute", "heavy", "slight"],
+    "location": ["downtown depot", "north gate", "river port", "central station",
+                 "airport road", "university campus", "industrial park", "old town square"],
+    "roaduser": ["pedestrian", "cyclist", "motorcyclist", "child", "worker", "elderly walker"],
+    "hazard_type": ["oil spill", "fallen tree", "broken glass", "black ice", "rockslide", "flooding"],
+}
+
+
+def build_v2x_synthetic(n_samples=5000, seed=42):
+    """复杂合成 V2X 生成器：模板 × 槽位组合，句子几乎不可能重复。"""
+    rng = random.Random(seed)
+    out = []
     for _ in range(n_samples):
-        base = rng.choice(V2X_SENTENCES)
-        tmpl = rng.choice(V2X_VARIATIONS)
-        sent = tmpl.format(base=base)
-        # 随机添加一些词汇多样性
-        words = sent.split()
-        if rng.random() < 0.3:
-            pos = rng.randint(0, len(words) - 1)
-            words[pos] = words[pos]  # keep same, just structure variety
-        sentences.append(" ".join(words))
-    return sentences
+        tmpl = rng.choice(V2X_TEMPLATES)
+        vals = {k: rng.choice(v) for k, v in V2X_SLOT_VALUES.items()}
+        out.append(tmpl.format(**vals))
+    return out
 
 
-def build_vocab(sentences, max_vocab=500):
+def build_v2x_dataset(n_samples=5000, seed=42, clip_vocab=800):
+    """加载真实语料（缓存或 data/ 原始文件）；无真实数据则回退复杂合成生成器。
+
+    clip_vocab > 0 时：统计整个语料词频，只保留由最高频 clip_vocab 个词组成的
+    句子（UNK≈0）。这样词汇量仍是真实文本量级（数百），但小模型在 CPU 训练
+    预算内能真正学会利用信道特征做句子重建，而不是退化成上下文语言模型。
+    """
+    sents = None
+    if os.path.exists(CACHE_FILE):
+        with open(CACHE_FILE, "r", encoding="utf-8") as f:
+            sents = [ln.strip() for ln in f if ln.strip()]
+        print(f"[data] loaded real corpus cache: {len(sents)} sentences")
+    else:
+        sents = prepare_real_corpus(seed=seed)
+    if not sents:
+        print("[data] no real corpus available -> rich synthetic V2X generator")
+        return build_v2x_synthetic(n_samples, seed)
+    if clip_vocab and clip_vocab > 0:
+        from collections import Counter
+        cnt = Counter(w for s in sents for w in s.split())
+        top = set(w for w, _ in cnt.most_common(clip_vocab))
+        before = len(sents)
+        sents = [s for s in sents if all(w in top for w in s.split())]
+        print(f"[data] vocab-clipped corpus (top-{clip_vocab} words): "
+              f"{before} -> {len(sents)} sentences")
+    rng = random.Random(seed)
+    rng.shuffle(sents)
+    if len(sents) < n_samples:
+        print(f"[data] corpus smaller than requested ({len(sents)} < {n_samples}); using all")
+        return sents
+    return sents[:n_samples]
+
+
+def build_vocab(sentences, max_vocab=800):
     """构建词汇表。"""
     from collections import Counter
     words = Counter()
     for s in sentences:
         words.update(s.lower().split())
-    vocab = {"<PAD>": 0, "<START>": 1, "<END>": 2, "<UNK>": 3}
+    vocab = {"<PAD>": 0, "<START>": 1, "<END>": 2, "<UNK>": 3, "<MASK>": 4}
     for w, cnt in words.most_common(max_vocab - 4):
         vocab[w] = len(vocab)
     return vocab
@@ -324,10 +474,10 @@ class DeepSCVariable(nn.Module):
         enc_out = self.encoder(src, src_mask)
         # 信道编码（压缩）
         channel_enc = self.channel_encoders[key](enc_out)
-        # 功率归一化
-        power = torch.mean(channel_enc ** 2).sqrt()
-        if power > 1:
-            channel_enc = channel_enc / power
+        # 功率归一化：每样本归一到单位平均功率（无论大小都要归一，
+        # 否则训练初期小信号会被噪声淹没，解码器会学会忽略信道）
+        power = channel_enc.pow(2).mean(dim=(1, 2), keepdim=True).sqrt()
+        channel_enc = channel_enc / (power + 1e-8)
         # AWGN 信道
         snr = 10 ** (snr_db / 10)
         noise_std = 1 / math.sqrt(2 * snr)
@@ -342,15 +492,17 @@ class DeepSCVariable(nn.Module):
 # ======================================================================
 # 3. 训练与评估
 # ======================================================================
-def train(model, train_loader, vocab, device, epochs=30, lr=1e-4):
+def train(model, train_loader, vocab, device, epochs=30, lr=3e-4, prefix_dropout=0.35):
     pad_idx = vocab["<PAD>"]
     start_idx = vocab["<START>"]
+    mask_idx = vocab.get("<MASK>", vocab["<UNK>"])
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=5e-4)
     criterion = nn.CrossEntropyLoss(reduction="none")
     model.train()
 
     rho_list = model.rho_list
-    snr_range = (2, 12)  # dB
+    snr_range = (0, 12)  # dB
+    curriculum_epochs = max(1, epochs // 4)  # 前期固定干净信道：先让解码器学会利用信道特征
 
     for epoch in range(epochs):
         total_loss = 0
@@ -360,8 +512,20 @@ def train(model, train_loader, vocab, device, epochs=30, lr=1e-4):
             trg_inp = batch[:, :-1]
             trg_real = batch[:, 1:]
 
+            # 前缀 dropout：随机遮住解码器输入前缀的一部分词。
+            # 被遮住的词无法从局部上下文推断，只能靠信道记忆重建，
+            # 这迫使语义/信道编解码器真正协同传信息（否则模型会退化为
+            # 纯上下文语言模型，A(ρ) 曲线持平）。评估时用干净前缀。
+            if prefix_dropout > 0:
+                corrupt = ((torch.rand(trg_inp.shape) < prefix_dropout)
+                           & (trg_inp != pad_idx) & (trg_inp != start_idx))
+                trg_inp = trg_inp.masked_fill(corrupt, mask_idx)
+
             rho = random.choice(rho_list)
-            snr = random.uniform(*snr_range)
+            if epoch < curriculum_epochs:
+                snr = 12.0
+            else:
+                snr = random.uniform(*snr_range)
 
             optimizer.zero_grad()
             pred = model(batch, trg_inp, rho, snr, pad_idx)
@@ -370,7 +534,7 @@ def train(model, train_loader, vocab, device, epochs=30, lr=1e-4):
             loss_mat = criterion(pred.contiguous().view(-1, ntokens),
                                  trg_real.contiguous().view(-1))
             mask = (trg_real != pad_idx).float().view(-1)
-            loss = (loss_mat * mask).mean()
+            loss = (loss_mat * mask).sum() / mask.sum().clamp(min=1.0)
             loss.backward()
             optimizer.step()
 
@@ -439,6 +603,129 @@ def evaluate_bleu(model, test_loader, vocab, device, rho_list, snr_list):
 
 
 # ======================================================================
+# 4. A(ρ) 曲线拟合（供 RSMA 框架使用）
+# ======================================================================
+def fit_accuracy_curve(results, rho_list, snr_list, out_path):
+    """把 A(ρ)（各 SNR 平均的词级准确率）拟合成解析形式。
+
+    两种候选形式：
+      power_law: A(ρ) = α₁·ρ^α₂ + α₃
+      logistic : A(ρ) = 1/(1+exp(-β₁(ρ-β₂)))
+    输出 accuracy_curve.json，含实测点、两种拟合参数与 R²。
+    """
+    from scipy.optimize import curve_fit
+
+    rho_arr, acc_arr = [], []
+    per_rho = {}
+    for rho in rho_list:
+        vals = [results[f"rho={rho:.3f}_snr={snr:.0f}dB"] for snr in snr_list]
+        mean_v = float(np.mean(vals))
+        per_rho[f"{rho:.3f}"] = {
+            "mean_over_snr": mean_v,
+            "per_snr_dB": {str(snr): v for snr, v in zip(snr_list, vals)},
+        }
+        rho_arr.append(rho)
+        acc_arr.append(mean_v)
+    x = np.array(rho_arr)
+    y = np.array(acc_arr)
+
+    def power_law(r, a1, a2, a3):
+        return a1 * np.power(r, a2) + a3
+
+    def logistic(r, b1, b2):
+        return 1.0 / (1.0 + np.exp(-b1 * (r - b2)))
+
+    ss_tot = float(((y - y.mean()) ** 2).sum())
+
+    def score(yhat):
+        ss_res = float(((y - yhat) ** 2).sum())
+        r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else 1.0
+        rmse = float(np.sqrt(np.mean((y - yhat) ** 2)))
+        return r2, rmse
+
+    fits = {}
+    # --- power law ---
+    try:
+        span = max(float(y.max() - y.min()), 1e-6)
+        p0 = [span, 1.0, float(y.min())]
+        # 约束：α₁>0（压缩↑准确率↓）、α₂≥0.05（曲线对 ρ 有真实敏感度，
+        # 防止退化为 α₂≈0 的"压缩免费"解）、α₃∈[0,1]（ρ→0 的精度下限）
+        popt, _ = curve_fit(power_law, x, y, p0=p0, maxfev=50000,
+                            bounds=([0.0, 0.05, 0.0], [1.0, 10.0, 1.0]))
+        r2, rmse = score(power_law(x, *popt))
+        fits["power_law"] = {
+            "form": "A(rho) = alpha1 * rho**alpha2 + alpha3",
+            "alpha1": float(popt[0]), "alpha2": float(popt[1]), "alpha3": float(popt[2]),
+            "r2": r2, "rmse": rmse,
+        }
+    except Exception as e:  # noqa: BLE001
+        fits["power_law"] = {"error": str(e)}
+    # --- logistic（多组初值取最优）---
+    try:
+        best = None
+        for b1_0 in (2.0, 5.0, 10.0):
+            for b2_0 in (0.25, 0.5, 0.75):
+                try:
+                    popt, _ = curve_fit(logistic, x, y, p0=[b1_0, b2_0], maxfev=50000)
+                    r2, rmse = score(logistic(x, *popt))
+                    if best is None or rmse < best[2]:
+                        best = (popt, r2, rmse)
+                except Exception:  # noqa: BLE001
+                    continue
+        if best is None:
+            raise RuntimeError("logistic fit did not converge from any initial guess")
+        popt, r2, rmse = best
+        fits["logistic"] = {
+            "form": "A(rho) = 1 / (1 + exp(-beta1 * (rho - beta2)))",
+            "beta1": float(popt[0]), "beta2": float(popt[1]),
+            "r2": r2, "rmse": rmse,
+        }
+    except Exception as e:  # noqa: BLE001
+        fits["logistic"] = {"error": str(e)}
+
+    candidates = {k: v for k, v in fits.items() if "r2" in v}
+    recommended = max(candidates, key=lambda k: candidates[k]["r2"]) if candidates else None
+
+    # 用推荐形式在细网格上取值，供 RSMA 框架直接查表/插值
+    grid_rho = [round(0.05 * i, 2) for i in range(1, 21)]
+    grid_A = []
+    if recommended == "power_law":
+        f_ = fits["power_law"]
+        grid_A = [float(power_law(r, f_["alpha1"], f_["alpha2"], f_["alpha3"])) for r in grid_rho]
+    elif recommended == "logistic":
+        f_ = fits["logistic"]
+        grid_A = [float(logistic(r, f_["beta1"], f_["beta2"])) for r in grid_rho]
+
+    out = {
+        "description": "DeepSC variable-compression semantic accuracy curve A(rho)",
+        "metric": "word-level BLEU-1 accuracy averaged over evaluated SNR list",
+        "snr_list_dB": list(snr_list),
+        "measured": {"rho": rho_arr, "A": acc_arr, "per_rho": per_rho},
+        "fits": fits,
+        "recommended": recommended,
+        "fit_grid": {"rho": grid_rho, "A": grid_A} if grid_A else None,
+    }
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=2)
+
+    print("\n=== A(rho) 拟合 ===")
+    for rho, acc in zip(rho_arr, acc_arr):
+        print(f"  rho={rho:.3f}: A={acc:.4f}")
+    for name, f_ in fits.items():
+        if "r2" in f_:
+            if name == "power_law":
+                print(f"  power_law : A = {f_['alpha1']:.4f}*rho^{f_['alpha2']:.4f} + {f_['alpha3']:.4f}"
+                      f"  (R2={f_['r2']:.4f}, RMSE={f_['rmse']:.4f})")
+            else:
+                print(f"  logistic  : A = 1/(1+exp(-{f_['beta1']:.4f}*(rho-{f_['beta2']:.4f})))"
+                      f"  (R2={f_['r2']:.4f}, RMSE={f_['rmse']:.4f})")
+    if recommended:
+        print(f"  recommended: {recommended}")
+    print(f"  saved -> {out_path}")
+    return out
+
+
+# ======================================================================
 # 主程序
 # ======================================================================
 def main():
@@ -452,14 +739,24 @@ def main():
     ap.add_argument("--d-model", type=int, default=64)
     ap.add_argument("--k-v", type=int, default=16, help="基准信道编码维度")
     ap.add_argument("--rho-list", default="1.0,0.75,0.5,0.25,0.125")
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--max-vocab", type=int, default=800)
+    ap.add_argument("--clip-vocab", type=int, default=800,
+                    help="词表截断：仅保留由最高频 N 词组成的句子；0=不截断")
+    ap.add_argument("--prefix-dropout", type=float, default=0.35,
+                    help="训练时解码器前缀词的遮盖率，迫使模型利用信道；0=关闭")
     args = ap.parse_args()
 
     device = torch.device("cpu")
     rho_list = [float(x) for x in args.rho_list.split(",")]
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
 
     # 数据
-    sentences = build_v2x_dataset(args.n_samples)
-    vocab = build_vocab(sentences)
+    sentences = build_v2x_dataset(args.n_samples, seed=args.seed, clip_vocab=args.clip_vocab)
+    vocab = build_vocab(sentences, max_vocab=args.max_vocab)
     n_train = int(0.8 * len(sentences))
     train_sents = sentences[:n_train]
     test_sents = sentences[n_train:]
@@ -483,7 +780,8 @@ def main():
     if args.train:
         print("[sem] training...")
         t0 = time.time()
-        model = train(model, train_loader, vocab, device, epochs=args.epochs)
+        model = train(model, train_loader, vocab, device, epochs=args.epochs, lr=args.lr,
+                     prefix_dropout=args.prefix_dropout)
         print(f"[sem] training done in {time.time()-t0:.1f}s")
         os.makedirs(os.path.dirname(args.checkpoint), exist_ok=True)
         torch.save(model.state_dict(), args.checkpoint)
@@ -503,6 +801,10 @@ def main():
         with open(os.path.join(out_dir, "bleu_vs_rho_snr.json"), "w") as f:
             json.dump(results, f, indent=2)
         print(f"[sem] results → {os.path.join(out_dir, 'bleu_vs_rho_snr.json')}")
+
+        # 拟合 A(rho) 曲线
+        fit_accuracy_curve(results, rho_list, snr_list,
+                           os.path.join(out_dir, "accuracy_curve.json"))
 
         # 打印矩阵
         print("\n=== BLEU-1 矩阵 ===")

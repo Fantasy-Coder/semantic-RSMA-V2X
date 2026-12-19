@@ -1,4 +1,0 @@
-﻿method,n,wopt_minus_scalar_mean_mbps,wopt_minus_scalar_std_mbps,n_improved_vs_scalar,n_degraded_vs_scalar,wopt_minus_mrt_realized_mean_mbps,wopt_minus_mrt_realized_std_mbps,n_improved_vs_mrt_realized,n_degraded_vs_mrt_realized,ratio_of_means_wopt_over_scalar,ratio_of_means_wopt_over_mrt_realized
-rsma_wopt_plus,6,698.6912293994902,36.80700314590083,6,0,873.7991236813779,33.39009474696672,6,0,2.3382484593509694,3.5182553474226976
-sdma_wopt,6,896.5579894348723,66.39836902070833,6,0,911.2896421680468,54.78289672436176,6,0,4.019433467601807,4.2292612879849205
-noma_wopt,6,-23.087596368065793,5.663886619908214,0,6,77.99850935562553,30.758831126321805,6,0,0.9316466932523992,1.32954921572247
