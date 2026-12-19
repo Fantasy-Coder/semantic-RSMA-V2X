@@ -1,4 +1,4 @@
-# 面向 RSMA-V2X 网络的语义通信策略研究（Zhao 2025 复现 · V2X highway-LOS 主场景）
+# 面向 RSMA-V2X 网络的语义通信策略研究（以 Zhao 2025 为起点的 V2X highway-LOS 数值研究）
 
 > **最终主线（2026-12-19 基础复核修复后定稿；公平对照见第十五批）**：照抄 Zhao 2025 (IEEE TCOM) 的模型与仿真结构（式 (2)–(12) + Algorithm 1 + 3 个文献基线 +
 > 4 类单变量扫描 + 7 张结果图），把信道换成 **V2X highway LOS（3GPP TR 37.885）**，用 DDPG 作为学习法对照。
@@ -6,6 +6,8 @@
 > 本页数字均为修复后最终值；主表权威表：`docs/结果-Zhao-第十三批-基础复核总表.md`；公平对照权威表：`docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md`、`docs/结果-Zhao-第十四批-SCA实现与对照.md`。
 > **主表 +191.3%/+25.21% 是固定 MRT 等功率、私有流等功率、1/M 期望干扰的标量口径**；W 优化后 RSMA+ 对 SDMA 仅 **+20.6%**、对 NOMA **+267.1%**；SCA 已按原文式 (43)+Algorithm 2 用 cvxpy/Clarabel 实现，另有低 SNR 对照与噪声探针。详见下文「W 优化 / SCA 公平对照（重要修正）」。
 > 早前在 UMa-NLOS（600 m、6 dB 阴影）压力场景下的语义掩码、β 功率分配、K/车速扫描等只作**附录/历史**；旧 UMa-NLOS 批现另作低 SNR 的 SCA 对照与噪声探针（§5.8），不再概括为“RSMA 优势消失”。
+
+> **复现状态（2026-12-19 上午，诚实版）：还没有复现 Zhao 原文的结论。** 原文的排序「PSCom-RSMA 最高、PSCom-NOMA 略低、PSCom-SDMA 紧随其后」在我们的任何口径下都没有同时出现：标量 MRT 口径为 RSMA+ > NOMA >> SDMA，W-opt/SCA 口径为 RSMA+ > SDMA >> NOMA；只保住了「RSMA 最高、非语义最低」。且下文全部数字来自**本文自设的 V2X highway-LOS 标量 MRT 模型**（K=8、M=4、p0/A/B/C/cmin 等自设），不是原文的仿真设置（K=4、M=8、128.1+37.6log d、4 dB、[23] 参数）；完整 Algorithm 3（ρ 的 0–1 定段 + Alg 1 与 SCA 交替）也没做。详见 `docs/反思-我把复现做坏了.md` 与 `docs/原文口径对照表.md`。
 
 ## 主结果（K=8，v=50 km/h，p0=0.005 W，Pmax=1 W，B=10 MHz；解析线 4 seed × 4 episode = 480 步/线；DDPG 系 4 ckpt × 480 = 1920 步/线）
 

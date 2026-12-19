@@ -1,5 +1,7 @@
 # 摘要
 
+**复现状态（2026-12-19，诚实版）：本文尚未复现 Zhao 原文的结论**——原文排序「PSCom-RSMA 最高、PSCom-NOMA 略低、PSCom-SDMA 紧随」在我们的任何口径下都未同时出现（标量 MRT：RSMA+ > NOMA >> SDMA；W-opt/SCA：RSMA+ > SDMA >> NOMA），只保住「RSMA 最高、非语义最低」。且本文全部数字来自**自设的 V2X highway-LOS 标量 MRT 模型**（$K=8$、$M=4$、$p_0/A/B/C/c_{\min}$ 等自设），不是原文的仿真设置（$K=4$、$M=8$、$128.1+37.6\log_{10}d_{\rm km}$、4 dB、[23] 参数）；完整 Algorithm 3 未做。详见 `docs/反思-我把复现做坏了.md` 与 `docs/原文口径对照表.md`。
+
 面向 V2X 的语义通信把“传多少比特”转为“传多少语义”，而速率分拆多址（RSMA）通过公共流与私有流的分层，可在多用户间兼顾速率与公平。本文沿用 Zhao 等（IEEE TCOM, 2025）的概率语义通信—RSMA 模型：以压缩比 $\rho_k$ 刻画概率图语义压缩，语义速率 $c_k=(a_k+r_k^p)/\rho_k$，计算负载 $f(\rho_k)$ 与计算功率 $p_0 f(\rho_k)$ 计入总功率约束，在给定信道上最大化语义速率和。针对 V2X 场景，本文采用 3GPP TR 37.885 highway LOS 下行信道（$M=4$ 天线 MRT、$K=8$ 辆车、$B=10$ MHz、$P_{\max}=1$ W），并把公共功率占比 $p_c/P_{\rm tx}$ 作为待优化变量之一。
 
 在主线固定 MRT 等功率、私有流等功率、$1/M$ 期望干扰的标量口径下，本文提出以 $p_c$ 的 24 点网格（含 0.99/0.995/0.998/0.999）、$\rho$ 的 7 点坐标搜索与闭式公共速率分配 $\mathbf a$ 组合的数值参照解 PSCom-RSMA+（动作编码 logit 截断 $\pm8$）；同时实现 PSCom-NOMA、PSCom-SDMA 与 Non-semantic-RSMA 三个文献基线，并以 DDPG 作为学习法对照（原始 `out_scale=2` 与放宽 `out_scale=5` 两套动作范围，各 4 个训练 seed × 24k 步）。为检验公平性与跨 SNR 泛化，另按原文式 (43)+Algorithm 2 用 cvxpy/Clarabel 实现 SCA（式 (42) 取带系数 2 的一阶 Taylor 形式），并在同一完整 CSI 下用 Adam 做四方案的 W 数值优化（W-opt，4 起点×300 步），同时给出旧 UMa-NLOS 低 SNR 的 480 步 SCA 对照与噪声×10–300 探针。
@@ -12,7 +14,10 @@ V2X highway LOS 默认点下，PSCom-RSMA+ 取得最高语义速率和 $6.0698\t
 
 **关键词**：速率分拆多址（RSMA）；语义通信；V2X；压缩比分配；深度强化学习（DDPG）
 
+
 # Abstract
+
+**Reproduction status (2026-12-19, honest): this thesis has NOT reproduced the ordering claimed by Zhao et al.** ("PSCom-RSMA highest, PSCom-NOMA slightly lower, PSCom-SDMA following closely") — it does not appear in any of our settings (scalar MRT: RSMA+ > NOMA >> SDMA; W-opt/SCA: RSMA+ > SDMA >> NOMA); only "RSMA highest / non-semantic lowest" holds. All numbers come from **our own V2X highway-LOS scalar MRT model** ($K=8$, $M=4$, own $p_0/A/B/C/c_{\min}$), not from the original setting ($K=4$, $M=8$, $128.1+37.6\log_{10}d_{\rm km}$, 4 dB, parameters of [23]); the full Algorithm 3 is not implemented. See `docs/反思-我把复现做坏了.md` and `docs/原文口径对照表.md`.
 
 Semantic communication for V2X shifts the objective from "how many bits" to "how much semantics", while rate-splitting multiple access (RSMA) balances rate and fairness across users with a common stream and private streams. This thesis follows the probabilistic semantic communication model of Zhao et al. (IEEE TCOM, 2025): the semantic compression ratio $\rho_k$ gives the semantic rate $c_k=(a_k+r_k^p)/\rho_k$, the computation load $f(\rho_k)$ consumes power $p_0 f(\rho_k)$ within the total power budget, and the sum semantic rate is maximized over the channel. For the V2X setting we adopt the 3GPP TR 37.885 highway-LOS downlink channel ($M=4$ MRT antennas, $K=8$ vehicles, $B=10$ MHz, $P_{\max}=1$ W), and treat the common power fraction $p_c/P_{\rm tx}$ as an optimization variable.
 
