@@ -1,0 +1,6 @@
+[expand-prep   30] seed=2022 ep=0 t=29 elapsed 36s
+[expand-prep   60] seed=2022 ep=1 t=29 elapsed 71s
+[expand-prep   90] seed=2022 ep=2 t=29 elapsed 106s
+[expand-prep  120] seed=2022 ep=3 t=29 elapsed 138s
+[expand-prep] seed 2022 done (138s)
+[expand-prep] saved E:\Graduation_project\mid-term\code\results\zhao_expand_seeds\cache_seeds_2022_2022.npz  n=120  (138s)

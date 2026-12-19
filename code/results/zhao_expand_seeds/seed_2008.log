@@ -1,0 +1,6 @@
+[expand-prep   30] seed=2008 ep=0 t=29 elapsed 43s
+[expand-prep   60] seed=2008 ep=1 t=29 elapsed 85s
+[expand-prep   90] seed=2008 ep=2 t=29 elapsed 128s
+[expand-prep  120] seed=2008 ep=3 t=29 elapsed 165s
+[expand-prep] seed 2008 done (165s)
+[expand-prep] saved E:\Graduation_project\mid-term\code\results\zhao_expand_seeds\cache_seeds_2008_2008.npz  n=120  (165s)

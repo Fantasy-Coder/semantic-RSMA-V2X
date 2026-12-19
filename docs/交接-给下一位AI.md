@@ -1,5 +1,13 @@
 # 交接：给下一位 AI
 
+> ⚠️ **2026-12-20 02:30 更新（第十轮，重要）**：第九轮的 v1 主表（995.9 / 588.8 / 293.7，1.691×）**已作废**——
+> 两个 bug：(a) `_POWER_TOL=1e-9` 与 solver_tol 不匹配 → SDMA 约一半迭代点被误拒（低估 SDMA，v1 的 1.69× 虚高）；
+> (b) NOMA 的 SCA 首轮即 SolverError（n_iter=0）→ v1 的 NOMA 列其实是 4 初值 MRT 基线。
+> 已修（`_project_power` 投影 + max_iter 30→200）并重跑：**v2 主表 `results/zhao_recal_joint_rho_v2/` =
+> RSMA 1054.5 / SDMA 706.9 / NOMA-MRT 293.7，RSMA/SDMA 1.492×（480/480 >1）**；W-opt 同 ρ 交叉验证 1.364×。
+> 详见 `docs/审计-第十轮-SCA收敛率与功率容差修复.md`、`docs/诊断-SCA收敛.md`。
+> 下面第 2–4 节仍保留（是交接时的状态），但**主表数字以 v2 为准**。
+
 > 2026-12-20 00:50。仓库 `E:\Graduation_project\mid-term`，commit `c93c272`，`main` 与 `origin/main` 同步。
 > 读这一份再动手。末尾有「可以直接发给你的那段话」。
 

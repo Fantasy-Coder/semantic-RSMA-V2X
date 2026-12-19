@@ -33,7 +33,7 @@ from src import zhao_beam as zb  # noqa: E402
 from src import zhao_sca as zs  # noqa: E402
 
 UNIFORMS = [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60]
-SCA_KW = dict(max_iter=30, tol=1e-4, patience=2, margin_bps=1000.0,
+SCA_KW = dict(max_iter=200, tol=1e-4, patience=2, margin_bps=1000.0,
               cmin_margin_bps=200.0, solver_tol=1e-6)
 
 
@@ -60,6 +60,7 @@ def main():
     ap.add_argument("--part", type=int, default=0)
     ap.add_argument("--cache", default=None, help="默认 results/zhao_beam_fair/cache.npz")
     ap.add_argument("--rho-profiles", default=None, help="默认 results/zhao_v2x_recal/rho_profiles.npz")
+    ap.add_argument("--uniforms", default=None, help="逗号分隔 uniform 候选；缺省 0.25..0.60 全 8 个")
     args = ap.parse_args()
 
     out_dir = os.path.join(CODE, "results", args.tag)
@@ -73,6 +74,7 @@ def main():
     rp = np.load(rho_path)
     H = z["h"]; G = z["gamma0"]
     RHO_SCALAR = {"rsma": rp["rho_rsmaplus"], "sdma": rp["rho_sdma"], "noma": rp["rho_noma_b"]}
+    uniforms = ([float(x) for x in args.uniforms.split(",")] if args.uniforms else UNIFORMS)
 
     prob = {"rsma": zs.RSMASCAProblem(8, 4, p.B_hz, 1.0),
             "sdma": zs.SDMASCAProblem(8, 4, p.B_hz, 1.0),
@@ -84,7 +86,7 @@ def main():
         hi = H[i].copy(); g0i = G[i].copy()
         for scheme in ("rsma", "sdma", "noma"):
             cands = [("scalar", np.asarray(RHO_SCALAR[scheme][i], dtype=float))]
-            cands += [(f"u{u:.2f}", np.full(8, u)) for u in UNIFORMS]
+            cands += [(f"u{u:.2f}", np.full(8, u)) for u in uniforms]
             for cname, rho in cands:
                 t0 = time.time()
                 if scheme == "rsma":
@@ -111,9 +113,11 @@ def main():
                     o = max(nf, key=lambda x: x["sum_c_mbps"]) if nf else max(res, key=lambda x: x["sum_c_mbps"])
                     val = o["sum_c_mbps"]; ok = bool(o["feasible"]); conv = bool(o["converged"])
                     nit = int(o["n_iter"]); pcf = 1.0
-                rows.append({"step": i, "scheme": scheme, "cand": cname,
+                rows.append({"step": i, "seed": int(z["seed"][i]) if "seed" in z.files else "",
+                             "scheme": scheme, "cand": cname,
                              "sum_c_mbps": float(val), "feasible": ok, "converged": conv,
                              "n_iter": nit, "pcf": pcf, "time_s": time.time() - t0,
+                             "n_proj": int(o.get("n_power_projected", 0)),
                              "rho": ";".join(f"{x:.3f}" for x in rho)})
         if (i + 1) % 5 == 0 or i == args.start:
             print(f"[joint part {args.part}] {i+1}/{args.end} ({time.time()-t_start:.0f}s)", flush=True)

@@ -1,0 +1,16 @@
+E:\Graduation_project\mid-term\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarning: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more information.
+  warnings.warn(
+[joint part 4] 241/300 (21s)
+[joint part 4] 245/300 (83s)
+[joint part 4] 250/300 (149s)
+[joint part 4] 255/300 (223s)
+[joint part 4] 260/300 (296s)
+[joint part 4] 265/300 (364s)
+[joint part 4] 270/300 (425s)
+[joint part 4] 275/300 (509s)
+[joint part 4] 280/300 (590s)
+[joint part 4] 285/300 (670s)
+[joint part 4] 290/300 (743s)
+[joint part 4] 295/300 (827s)
+[joint part 4] 300/300 (901s)
+[joint part 4] done 240-300 (901s)

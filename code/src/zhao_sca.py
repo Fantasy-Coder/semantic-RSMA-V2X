@@ -140,6 +140,20 @@ def _floors(x):
     return np.maximum(np.asarray(x, dtype=float), 1e-12)
 
 
+def _project_power(W, Ptx):
+    """功率投影（2026-12-20 修）。
+
+    Clarabel 的 `optimal` 解只保证约束满足到 solver_tol(1e-6) 量级：返回的 W 可能超过
+    Ptx 达 1e-9–7e-6 W。原 `_POWER_TOL=1e-9` 会把这类点判 `power_ok=False`，导致
+    SDMA 约一半迭代点被拒、best 回退到初值。若超限 ≤ Ptx*1e-4（纯求解器容差量级），
+    整体缩放回 Ptx；超得更多不投（照旧判不可行）。返回 (W_proj, projected_bool)。
+    """
+    tx = float(np.sum(np.abs(W) ** 2))
+    if tx > Ptx and tx <= Ptx * (1.0 + 1e-4):
+        return W * np.sqrt(Ptx / tx), True
+    return W, False
+
+
 # ======================================================================
 # 1. 精确评估（(4)(5) 从 W 重算；支持任意 sigma2，sigma2=1 与 zhao_beam 一致）
 # ======================================================================
@@ -1017,6 +1031,7 @@ def sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None, *,
     small = 0
     prev_surr = None
     prev_exact = None
+    n_proj = 0
     last_status = None
     solve_wall = 0.0
     if verbose:
@@ -1038,6 +1053,8 @@ def sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None, *,
         if sol is None:
             break
         Wnew = sol["W"]
+        Wnew, _proj = _project_power(Wnew, Ptx)
+        n_proj += int(_proj)
         ev = evaluate_rsma(h, Wnew, rho, p, sigma2)
         surr = float(problem.prob.value) if problem.prob.value is not None else float("nan")
         row = _metric_row(it, ev, surr, status, wall, a_sca=sol["a_sca"], W=Wnew,
@@ -1074,6 +1091,7 @@ def sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None, *,
         "n_iter": int(len(history) - 1),
         "converged": bool(converged),
         "n_small": int(small),
+        "n_power_projected": int(n_proj),
         "tol": float(tol), "patience": int(patience),
         "margin_bps": float(margin_bps), "cmin_margin_bps": float(cmin_margin_bps),
         "solver": solver, "solver_tol": float(solver_tol),
@@ -1125,6 +1143,7 @@ def sdma_sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None,
     best, best_W, best_row = dict(ev0), W.copy(), history[0]
     converged, small = False, 0
     prev_surr = prev_exact = None
+    n_proj = 0
     last_status = None
     solve_wall = 0.0
     for it in range(1, int(max_iter) + 1):
@@ -1142,6 +1161,8 @@ def sdma_sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None,
         if sol is None:
             break
         Wnew = sol["W"]
+        Wnew, _proj = _project_power(Wnew, Ptx)
+        n_proj += int(_proj)
         ev = evaluate_sdma(h, Wnew, rho, p, sigma2)
         surr = float(problem.prob.value) if problem.prob.value is not None else float("nan")
         row = _metric_row(it, ev, surr, status, wall, W=Wnew,
@@ -1171,6 +1192,7 @@ def sdma_sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None,
         "method": "sdma_sca", "sum_c_bps": final_eval["sum_c"],
         "sum_c_mbps": final_eval["sum_c_mbps"],
         "n_iter": int(len(history) - 1), "converged": bool(converged),
+        "n_power_projected": int(n_proj),
         "tol": float(tol), "patience": int(patience),
         "margin_bps": float(margin_bps), "cmin_margin_bps": float(cmin_margin_bps),
         "solver": solver, "solver_tol": float(solver_tol),
@@ -1213,6 +1235,7 @@ def noma_sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None,
     best, best_w0, best_row = dict(ev0), w0.copy(), history[0]
     converged, small = False, 0
     prev_surr = prev_exact = None
+    n_proj = 0
     last_status = None
     solve_wall = 0.0
     for it in range(1, int(max_iter) + 1):
@@ -1230,6 +1253,8 @@ def noma_sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None,
         if sol is None:
             break
         wnew = sol["w0"]
+        wnew, _proj = _project_power(wnew, Ptx)
+        n_proj += int(_proj)
         ev = evaluate_noma(h, wnew, rho, p, sigma2)
         surr = float(problem.prob.value) if problem.prob.value is not None else float("nan")
         row = _metric_row(it, ev, surr, status, wall, a_sca=sol["a_sca"], W=ev["W"],
@@ -1259,6 +1284,7 @@ def noma_sca_solve(h, rho, B=None, sigma2=1.0, Pmax=None, Pcomp=None, cmin=None,
         "method": "noma_sca", "sum_c_bps": final_eval["sum_c"],
         "sum_c_mbps": final_eval["sum_c_mbps"],
         "n_iter": int(len(history) - 1), "converged": bool(converged),
+        "n_power_projected": int(n_proj),
         "tol": float(tol), "patience": int(patience),
         "margin_bps": float(margin_bps), "cmin_margin_bps": float(cmin_margin_bps),
         "solver": solver, "solver_tol": float(solver_tol),

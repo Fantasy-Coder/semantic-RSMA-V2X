@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""v2x_recal_joint_rho_merge.py —— 合并 8 个分片的 multi-start joint ρ 主表。
+"""v2x_recal_joint_rho_merge.py —— 合并分片的 multi-start joint ρ 主表。
 
-输出：
-  results/zhao_recal_joint_rho/bench.csv       —— 每状态每方案最优候选（480 行）
-  results/zhao_recal_joint_rho/summary.json    —— 均值、步 std、seed std、比率、候选分布
-（原始候选级数据：part_*.csv，共 12960 行 = 480 × 3 方案 × 9 候选）
+用法：python v2x_recal_joint_rho_merge.py [--tag zhao_recal_joint_rho_v2]
+输出：results/<tag>/bench.csv、summary.json
+
+取优规则：每状态每方案在候选里取「feasible 优先 → Σc 最大」。
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import csv
 import glob
@@ -17,15 +18,20 @@ import os
 import numpy as np
 
 CODE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(CODE, "results", "zhao_recal_joint_rho")
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="zhao_recal_joint_rho")
+    args = ap.parse_args()
+    OUT = os.path.join(CODE, "results", args.tag)
+
     files = sorted(glob.glob(os.path.join(OUT, "part_*.csv")))
     rows = []
     for f in files:
         rows += list(csv.DictReader(open(f, encoding="utf-8-sig")))
-    assert len(rows) == 480 * 3 * 9, len(rows)
+    n_states = len(rows) // 27
+    assert len(rows) == n_states * 27, len(rows)
 
     best = {}
     for r in rows:
@@ -38,30 +44,40 @@ def main():
             if (ok and not bok) or (ok == bok and v > bv):
                 best[key] = r
 
-    seeds = [2000 + i // 120 for i in range(480)]
+    seeds = sorted({int(best[(i, "rsma")]["seed"]) if "seed" in best[(i, "rsma")] else 0 for i in range(n_states)})
     out_rows = []
-    for i in range(480):
-        row = {"step": i, "seed": seeds[i]}
+    for i in range(n_states):
+        row = {"step": i}
         for s in ("rsma", "sdma", "noma"):
             b = best[(i, s)]
             row[f"{s}_mbps"] = float(b["sum_c_mbps"])
             row[f"{s}_cand"] = b["cand"]
             row[f"{s}_converged"] = b["converged"].lower() == "true"
+            row[f"{s}_n_iter"] = int(float(b.get("n_iter", 0) or 0))
+            row[f"{s}_n_proj"] = int(float(b.get("n_proj", 0) or 0))
         out_rows.append(row)
 
     with open(os.path.join(OUT, "bench.csv"), "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(out_rows[0].keys())); w.writeheader(); w.writerows(out_rows)
 
-    summary = {"table": "重校准标定 (p0=0.04, cmin=1e7) multi-start joint rho + SCA; 480 states; same h"}
+    # seed 由 step 推：480 → 2000 + i//120；扩展集另有 seed 列时用其自身的
+    def seed_of(i):
+        b = best[(i, "rsma")]
+        return int(b["seed"]) if "seed" in b and str(b["seed"]).strip() != "" else 2000 + i // 120
+
+    sd_list = sorted({seed_of(i) for i in range(n_states)})
+
+    summary = {"table": f"{args.tag} (p0=0.04, cmin=1e7) multi-start joint rho + SCA; {n_states} states"}
     for s in ("rsma", "sdma", "noma"):
         v = np.array([r[f"{s}_mbps"] for r in out_rows])
-        sm = [float(np.mean([r[f"{s}_mbps"] for r in out_rows if r["seed"] == sd])) for sd in (2000, 2001, 2002, 2003)]
+        sm = [float(np.mean([r[f"{s}_mbps"] for r in out_rows if seed_of(r["step"]) == sd])) for sd in sd_list]
         summary[s] = {
             "mean_mbps": float(v.mean()), "std_mbps": float(v.std(ddof=1)),
             "seed_means": sm, "seed_std": float(np.std(sm, ddof=1)),
             "median_mbps": float(np.median(v)),
             "candidate_counts": dict(collections.Counter(r[f"{s}_cand"] for r in out_rows)),
             "converged_rate": float(np.mean([r[f"{s}_converged"] for r in out_rows])),
+            "n_power_projected_total": int(sum(r[f"{s}_n_proj"] for r in out_rows)),
         }
     rv = np.array([r["rsma_mbps"] / r["sdma_mbps"] for r in out_rows])
     sdv = np.array([r["sdma_mbps"] for r in out_rows])
@@ -72,6 +88,14 @@ def main():
     }
     summary["ratio_rsma_over_noma"] = float(
         np.mean([r["rsma_mbps"] for r in out_rows]) / np.mean([r["noma_mbps"] for r in out_rows]))
+    # 候选级 feasible / converged
+    for s in ("rsma", "sdma", "noma"):
+        rs = [r for r in rows if r["scheme"] == s]
+        summary.setdefault("candidate_level", {})[s] = {
+            "n": len(rs),
+            "feasible_rate": float(np.mean([r["feasible"].lower() == "true" for r in rs])),
+            "converged_rate": float(np.mean([r["converged"].lower() == "true" for r in rs])),
+        }
     with open(os.path.join(OUT, "summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
     print(json.dumps(summary, indent=2, ensure_ascii=False))
