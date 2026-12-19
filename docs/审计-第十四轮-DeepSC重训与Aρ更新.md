@@ -49,3 +49,25 @@
 
 `code/results/sem_deepsc_big/`（新模型）、`code/results/sem_deepsc/`（已切换为新，旧在 git）、
 `code/results/sem_rsma_fusion/`（新结果）、`code/scripts/v2x_semantic_deepsc.py`（+3 CLI 参数）。
+
+## 六、多指标评估：越"语义"的度量对压缩越敏感（05:40 补）
+
+`v2x_deepsc_multimetric.py`（同模型、同 7 ρ × 5 SNR 网格）：在简化 word-level BLEU-1 之外，
+补算标准 BLEU-1/2/4（n-gram 精度 + brevity penalty）与句级 exact match（ρ 对各 SNR 平均）：
+
+| ρ | BLEU-1 | BLEU-2 | BLEU-4 | exact match |
+|---:|---:|---:|---:|---:|
+| 1.00 | 0.752 | 0.658 | **0.474** | **0.182** |
+| 0.85 | 0.740 | 0.641 | 0.450 | 0.168 |
+| 0.70 | 0.733 | 0.631 | 0.438 | 0.167 |
+| 0.55 | 0.713 | 0.605 | 0.407 | 0.144 |
+| 0.40 | 0.696 | 0.582 | 0.380 | 0.141 |
+| 0.30 | 0.659 | 0.533 | 0.323 | 0.109 |
+| 0.25 | 0.596 | 0.450 | **0.228** | **0.060** |
+
+- 4× 压缩（1→0.25）的降幅：BLEU-1 −20.8%、BLEU-2 −31.6%、**BLEU-4 −51.8%**、**exact match −67.3%**。
+- → **"A(ρ) 平不平"是度量相关的**：用词级 BLEU-1 看曲线平（−20%）；用 BLEU-4 / exact match 看，
+  压缩的语义损失非常明显（−52% / −67%）。
+- 这也回应了「换更有区分度的度量」：word-level BLEU-1 把「词对」当对、对句子结构不敏感；
+  BLEU-4 / exact 更接近"语义是否正确传达"。**论文应同时报 BLEU-1 与 BLEU-4/exact，并说明 A(ρ) 的绝对值取决于度量。**
+- 还没做：用 BLEU-4 的 A(ρ) 再跑一遍 accuracy-aware fusion（预期折扣更大）；用 BLEU-4 拟合幂律。
