@@ -58,6 +58,8 @@ def main():
     ap.add_argument("--end", type=int, default=480)
     ap.add_argument("--tag", default="zhao_recal_joint_rho")
     ap.add_argument("--part", type=int, default=0)
+    ap.add_argument("--cache", default=None, help="默认 results/zhao_beam_fair/cache.npz")
+    ap.add_argument("--rho-profiles", default=None, help="默认 results/zhao_v2x_recal/rho_profiles.npz")
     args = ap.parse_args()
 
     out_dir = os.path.join(CODE, "results", args.tag)
@@ -65,8 +67,10 @@ def main():
 
     p = ZhaoParams(p0=0.04, c_min=1e7)
     p.M = 4
-    z = np.load(os.path.join(CODE, "results", "zhao_beam_fair", "cache.npz"))
-    rp = np.load(os.path.join(CODE, "results", "zhao_v2x_recal", "rho_profiles.npz"))
+    cache_path = args.cache or os.path.join(CODE, "results", "zhao_beam_fair", "cache.npz")
+    rho_path = args.rho_profiles or os.path.join(CODE, "results", "zhao_v2x_recal", "rho_profiles.npz")
+    z = np.load(cache_path)
+    rp = np.load(rho_path)
     H = z["h"]; G = z["gamma0"]
     RHO_SCALAR = {"rsma": rp["rho_rsmaplus"], "sdma": rp["rho_sdma"], "noma": rp["rho_noma_b"]}
 
