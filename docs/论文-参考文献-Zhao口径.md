@@ -33,6 +33,12 @@
 
 [15] J. Liu, et al. Adaptable Semantic Compression and Resource Allocation for Task-Oriented Communications. IEEE Transactions on Cognitive Communications and Networking, vol. 10, no. 3, pp. 769–782, June 2024.
 
+[16] S. Zhang, et al. DRL-Driven Dynamic Resource Allocation for Task-Oriented Semantic Communication. IEEE Transactions on Communications, vol. 71, no. 7, pp. 3992–4004, Jul. 2023.
+
+[17] S. F. Hasan, et al. Semantic and Task-Oriented V2X Communication for Connected and Automated Vehicles: A Comprehensive Review. IEEE Open Journal of the Communications Society, vol. 7, pp. 10540–, 2026.
+
+[18] D. Gündüz, et al. Beyond Transmitting Bits: Context, Semantics, and Task-Oriented Communications. IEEE Journal on Selected Areas in Communications, vol. 41, no. 1, pp. 5–41, Jan. 2023.
+
 ---
 
 ## 引用对照（正文 → 文献）
@@ -46,5 +52,7 @@
 | 第 2 章 系统模型（式 (2)–(12)） | [2]；信道 [1] |
 | 第 3.5 节 掩码（置信度图/二值选择/条件解码；logistic 保真度） | [8][9] |
 | 第 2.4 节 计算负载 f(ρ)（式 (10)） | [2][3] |
+| §3.8 精度感知压缩分配（A(ρ) 曲线的文献依据） | [16][5][18] |
+| §3.9 事件相关度流分配（信息路由的文献空白） | [17][4] |
 
 > 注：正文若还需引用 [13][14][15]，请在对应段落补编号；本表仅作编号底稿。
