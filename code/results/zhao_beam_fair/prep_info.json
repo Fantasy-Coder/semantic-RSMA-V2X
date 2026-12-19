@@ -1,0 +1,88 @@
+{
+  "generated_at": "2026-12-19T09:21:37",
+  "config": "configs/v2x_los.yaml",
+  "K": 8,
+  "speed_kmh": 50.0,
+  "seeds": [
+    2000,
+    2001,
+    2002,
+    2003
+  ],
+  "episodes": 4,
+  "episode_len": 30,
+  "n_steps": 480,
+  "elapsed_s": 74.1,
+  "h_seed_base": 20261218,
+  "pc_rsmaplus_counts": {
+    "0.998": 74,
+    "0.999": 406
+  },
+  "rho_stats": {
+    "rho_rsmaplus": {
+      "0.25": 3840
+    },
+    "rho_rsma02": {
+      "0.25": 3840
+    },
+    "rho_sdma": {
+      "0.25": 3840
+    },
+    "rho_noma": {
+      "0.25": 480,
+      "0.7": 3360
+    }
+  },
+  "sanity": {
+    "n_steps": 480,
+    "n_cross_samples": 6720,
+    "h_norm_max_abs_rel_err": 1.1102230246251565e-15,
+    "cross_interference_mean_over_gamma0": 0.2457518096701265,
+    "cross_interference_std_over_gamma0": 0.19565674257160454,
+    "expected_1_over_M": 0.25,
+    "MRT_signal_gain_over_gamma0": 1.0,
+    "note": "h_k=sqrt(gamma0_k)u_k/||u_k||; cross E=1/M; scalar common-rate assumes |h_k^H w0|^2=p_c*gamma0_k for all k (not simultaneously achievable by one w0)."
+  },
+  "scalar_summary": [
+    {
+      "name": "PSCom-RSMA+ (24-pc x rho coord, scalar MRT)",
+      "n": 480,
+      "mean_bps": 607586365.2012537,
+      "std_bps": 19866037.746147025,
+      "mean_mbps": 607.5863652012537,
+      "std_mbps": 19.866037746147025,
+      "published_env_mean_bps": 606979399.4913722,
+      "rel_diff_vs_published": 0.0009999774463351494
+    },
+    {
+      "name": "PSCom-RSMA(0.2) (scalar MRT)",
+      "n": 480,
+      "mean_bps": 248548486.31731674,
+      "std_bps": 41802.664758712424,
+      "mean_mbps": 248.54848631731673,
+      "std_mbps": 0.04180266475871242,
+      "published_env_mean_bps": 248298693.30924377,
+      "rel_diff_vs_published": 0.0010060182143683996
+    },
+    {
+      "name": "PSCom-NOMA (scalar MRT)",
+      "n": 480,
+      "mean_bps": 487753480.51703453,
+      "std_bps": 25915754.70710498,
+      "mean_mbps": 487.7534805170345,
+      "std_mbps": 25.91575470710498,
+      "published_env_mean_bps": 484770280.7556298,
+      "rel_diff_vs_published": 0.006153842097652369
+    },
+    {
+      "name": "PSCom-SDMA (scalar MRT)",
+      "n": 480,
+      "mean_bps": 208599577.31814626,
+      "std_bps": 22287.746775696378,
+      "mean_mbps": 208.59957731814626,
+      "std_mbps": 0.02228774677569638,
+      "published_env_mean_bps": 208389931.01990134,
+      "rel_diff_vs_published": 0.0010060289248087616
+    }
+  ]
+}

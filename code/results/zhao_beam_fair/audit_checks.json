@@ -1,0 +1,282 @@
+{
+  "scenario_mismatch": {
+    "old_run": "results/zhao_beam_K8_full (scripts/zhao_beam_full.py uses load_config() = configs/default.yaml, UMa-NLOS)",
+    "old_gamma0_mean": 58.322050819393056,
+    "old_gamma0_min": 0.04088406687032057,
+    "old_gamma0_max": 1697.861710423506,
+    "old_scalar_mrt_mean_mbps": 97.05507650462879,
+    "old_wopt_mean_mbps": 373.4375632186384,
+    "new_run": "configs/v2x_los.yaml, 480 steps, 4 seeds x 4 ep x 30",
+    "new_gamma0_mean": 42535.54854113794,
+    "new_gamma0_min": 2469.699849047466,
+    "new_gamma0_max": 416766.7535862285,
+    "mean_gamma0_diff_db": 28.629192508847893,
+    "note": "旧 373.44 Mbps 与主表 6.0698e8 不是同一场景/同一信道；旧 373.44 不能代表修复后的 V2X-LOS 口径。"
+  },
+  "make_channel_sanity": {
+    "n_steps": 480,
+    "n_cross_samples": 6720,
+    "h_norm_max_abs_rel_err": 1.1102230246251565e-15,
+    "cross_interference_mean_over_gamma0": 0.2457518096701265,
+    "cross_interference_std_over_gamma0": 0.19565674257160454,
+    "expected_1_over_M": 0.25,
+    "MRT_signal_gain_over_gamma0": 1.0,
+    "note": "h_k=sqrt(gamma0_k)u_k/||u_k||; cross E=1/M; scalar common-rate assumes |h_k^H w0|^2=p_c*gamma0_k for all k (not simultaneously achievable by one w0)."
+  },
+  "scalar_anchor_direct_vs_published": {
+    "PSCom-RSMA+ (24-pc x rho coord, scalar MRT)": {
+      "direct_mean_bps": 607586365.2012537,
+      "published_env_mean_bps": 606979399.4913722,
+      "rel_diff": 0.0009999774463351494
+    },
+    "PSCom-RSMA(0.2) (scalar MRT)": {
+      "direct_mean_bps": 248548486.31731674,
+      "published_env_mean_bps": 248298693.30924377,
+      "rel_diff": 0.0010060182143683996
+    },
+    "PSCom-NOMA (scalar MRT)": {
+      "direct_mean_bps": 487753480.51703453,
+      "published_env_mean_bps": 484770280.7556298,
+      "rel_diff": 0.006153842097652369
+    },
+    "PSCom-SDMA (scalar MRT)": {
+      "direct_mean_bps": 208599577.31814626,
+      "published_env_mean_bps": 208389931.01990134,
+      "rel_diff": 0.0010060289248087616
+    }
+  },
+  "scalar_vs_mrt_realized": {
+    "rsma_wopt_plus": {
+      "scalar_mean_mbps": 607.5863652012537,
+      "mrt_realized_mean_mbps": 493.0696110050448,
+      "mrt_realized_over_scalar": 0.8115218498060323
+    },
+    "rsma_wopt_02": {
+      "scalar_mean_mbps": 248.54848631731673,
+      "mrt_realized_mean_mbps": 228.3480396294561,
+      "mrt_realized_over_scalar": 0.9187263338949844
+    },
+    "sdma_wopt": {
+      "scalar_mean_mbps": 208.59957731814626,
+      "mrt_realized_mean_mbps": 223.46079881439766,
+      "mrt_realized_over_scalar": 1.071242816918971
+    },
+    "noma_wopt": {
+      "scalar_mean_mbps": 487.7534805170345,
+      "mrt_realized_mean_mbps": 410.3307348591288,
+      "mrt_realized_over_scalar": 0.8412666464710101
+    }
+  },
+  "wopt_summary": {
+    "rsma_wopt_plus": {
+      "scalar_mean_mbps": 607.5863652012537,
+      "mrt_realized_mean_mbps": 493.0696110050448,
+      "wopt_mean_mbps": 1724.5809604449203,
+      "wopt_std_mbps": 178.93207627738292,
+      "wopt_over_scalar": 2.838412872997371,
+      "wopt_over_mrt_realized": 3.497641959579771,
+      "feasible_rate": 1.0,
+      "cmin_ok_rate": 1.0,
+      "repair_count": "0"
+    },
+    "rsma_wopt_02": {
+      "scalar_mean_mbps": 248.54848631731673,
+      "mrt_realized_mean_mbps": 228.3480396294561,
+      "wopt_mean_mbps": 1735.9442629156692,
+      "wopt_std_mbps": 177.62994226302712,
+      "wopt_over_scalar": 6.9843284448710135,
+      "wopt_over_mrt_realized": 7.602185968982317,
+      "feasible_rate": 1.0,
+      "cmin_ok_rate": 1.0,
+      "repair_count": "0"
+    },
+    "sdma_wopt": {
+      "scalar_mean_mbps": 208.59957731814626,
+      "mrt_realized_mean_mbps": 223.46079881439766,
+      "wopt_mean_mbps": 1430.2448093794353,
+      "wopt_std_mbps": 172.3484601912146,
+      "wopt_over_scalar": 6.8564127874434435,
+      "wopt_over_mrt_realized": 6.400428249463879,
+      "feasible_rate": 1.0,
+      "cmin_ok_rate": 1.0,
+      "repair_count": "72"
+    },
+    "noma_wopt": {
+      "scalar_mean_mbps": 487.7534805170345,
+      "mrt_realized_mean_mbps": 410.3307348591288,
+      "wopt_mean_mbps": 469.74482726673057,
+      "wopt_std_mbps": 22.804810281923988,
+      "wopt_over_scalar": 0.9630783705916066,
+      "wopt_over_mrt_realized": 1.1447956181688395,
+      "feasible_rate": 1.0,
+      "cmin_ok_rate": 1.0,
+      "repair_count": "0"
+    }
+  },
+  "scheme_compare": [
+    {
+      "comparison": "rsma_wopt_plus vs sdma_wopt",
+      "n": "480",
+      "a_wopt_mean_mbps": "1724.5809604449203",
+      "b_wopt_mean_mbps": "1430.2448093794353",
+      "wopt_ratio_a_over_b": "1.2057942452475627",
+      "wopt_gap_pct_a_over_b": "20.579424524756273",
+      "wopt_a_higher_steps": "451",
+      "wopt_a_lower_steps": "29",
+      "a_scalar_mean_mbps": "607.5863652012537",
+      "b_scalar_mean_mbps": "208.59957731814626",
+      "scalar_ratio_a_over_b": "2.912692216411309",
+      "scalar_gap_pct_a_over_b": "191.2692216411309",
+      "a_mrt_realized_mean_mbps": "493.0696110050448",
+      "b_mrt_realized_mean_mbps": "223.46079881439766",
+      "mrt_realized_ratio_a_over_b": "2.206515029128573"
+    },
+    {
+      "comparison": "rsma_wopt_plus vs noma_wopt",
+      "n": "480",
+      "a_wopt_mean_mbps": "1724.5809604449203",
+      "b_wopt_mean_mbps": "469.74482726673057",
+      "wopt_ratio_a_over_b": "3.671314425066928",
+      "wopt_gap_pct_a_over_b": "267.1314425066928",
+      "wopt_a_higher_steps": "480",
+      "wopt_a_lower_steps": "0",
+      "a_scalar_mean_mbps": "607.5863652012537",
+      "b_scalar_mean_mbps": "487.7534805170345",
+      "scalar_ratio_a_over_b": "1.245683300008833",
+      "scalar_gap_pct_a_over_b": "24.5683300008833",
+      "a_mrt_realized_mean_mbps": "493.0696110050448",
+      "b_mrt_realized_mean_mbps": "410.3307348591288",
+      "mrt_realized_ratio_a_over_b": "1.2016394803433899"
+    },
+    {
+      "comparison": "noma_wopt vs sdma_wopt",
+      "n": "480",
+      "a_wopt_mean_mbps": "469.74482726673057",
+      "b_wopt_mean_mbps": "1430.2448093794353",
+      "wopt_ratio_a_over_b": "0.3284366593650123",
+      "wopt_gap_pct_a_over_b": "-67.15633406349878",
+      "wopt_a_higher_steps": "0",
+      "wopt_a_lower_steps": "480",
+      "a_scalar_mean_mbps": "487.7534805170345",
+      "b_scalar_mean_mbps": "208.59957731814626",
+      "scalar_ratio_a_over_b": "2.3382285179472624",
+      "scalar_gap_pct_a_over_b": "133.82285179472623",
+      "a_mrt_realized_mean_mbps": "410.3307348591288",
+      "b_mrt_realized_mean_mbps": "223.46079881439766",
+      "mrt_realized_ratio_a_over_b": "1.8362537726357178"
+    }
+  ],
+  "budget_validation": {
+    "n_steps": 32,
+    "steps": [
+      0,
+      15,
+      31,
+      46,
+      62,
+      77,
+      93,
+      108,
+      124,
+      139,
+      155,
+      170,
+      185,
+      201,
+      216,
+      232,
+      247,
+      263,
+      278,
+      294,
+      309,
+      324,
+      340,
+      355,
+      371,
+      386,
+      402,
+      417,
+      433,
+      448,
+      464,
+      479
+    ],
+    "recorded_budget": "4x300",
+    "full_budget": "8x600",
+    "per_method": {
+      "rsma_wopt_plus": {
+        "n": 32,
+        "mean_ratio_full_over_recorded": 1.046686853515252,
+        "min_ratio": 1.0001069585401179,
+        "max_ratio": 1.3139067707089134,
+        "mean_abs_rel_diff": 0.046686853515252175,
+        "max_abs_rel_diff": 0.31390677070891343
+      },
+      "rsma_wopt_02": {
+        "n": 32,
+        "mean_ratio_full_over_recorded": 1.0422645442072573,
+        "min_ratio": 1.0000867577868142,
+        "max_ratio": 1.1696406829355976,
+        "mean_abs_rel_diff": 0.04226454420725731,
+        "max_abs_rel_diff": 0.16964068293559773
+      },
+      "sdma_wopt": {
+        "n": 32,
+        "mean_ratio_full_over_recorded": 1.079857998150595,
+        "min_ratio": 0.7796038347285779,
+        "max_ratio": 1.4364043489328553,
+        "mean_abs_rel_diff": 0.10547786484815631,
+        "max_abs_rel_diff": 0.4364043489328552
+      },
+      "noma_wopt": {
+        "n": 32,
+        "mean_ratio_full_over_recorded": 1.0010783841946709,
+        "min_ratio": 0.9999964185143637,
+        "max_ratio": 1.0255708491744133,
+        "mean_abs_rel_diff": 0.0010786080375229754,
+        "max_abs_rel_diff": 0.025570849174413376
+      }
+    }
+  },
+  "budget_check_rows_n": 128,
+  "rho_spot_check": {
+    "step_0": {
+      "rho_init_sum_c_mbps": 1925.51,
+      "rho_coord_sum_c_mbps": 1936.34,
+      "rho_final": [
+        0.25,
+        1.0,
+        0.25,
+        0.25,
+        0.7,
+        0.25,
+        0.85,
+        0.85
+      ],
+      "n_restarts": 4,
+      "n_iter": 300,
+      "n_iter_coord": 250
+    },
+    "step_100": {
+      "rho_init_sum_c_mbps": 1451.99,
+      "rho_coord_sum_c_mbps": 1462.19,
+      "rho_final": [
+        0.25,
+        0.7,
+        0.25,
+        0.25,
+        0.25,
+        0.3,
+        0.85,
+        0.7
+      ]
+    },
+    "note": "optimize_rho_coord 固定 rho 的 W-opt 仅抽查 2 步；+0.56%/+0.70%，固定 rho 偏保守，不改变结论。"
+  },
+  "old_protocol_on_v2x": {
+    "rsma_wopt_at_rho_pc02_mbps": 1735.944,
+    "rsma_wopt_at_rsmaplus_rho_mbps": 1724.581,
+    "note": "v2x_los 下 RSMA+ 与 RSMA(0.2) 的 rho 都是全 0.25；两者 W-opt 是同一优化问题，仅初值不同，差异 0.66% 为局部最优/初值噪声。"
+  }
+}

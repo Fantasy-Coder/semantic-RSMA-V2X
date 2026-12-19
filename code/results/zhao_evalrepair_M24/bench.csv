@@ -1,3 +1,0 @@
-policy,repair_cmin,sum_c_mean,sum_c_std,c_min_ok_rate,c_min_ok_std,reward_mean,reward_std,power_mean,n_ckpt,steps_per_ckpt,n_steps,K,speed_kmh,eval_seeds,episodes_per_seed,checkpoints
-DDPG-24k,0,56690576.32554084,2404383.075599902,0.8796875,0.048869600440582944,1.070029423315875,0.04818459950290371,1.0,4,480,1920,8,50.0,4,4,zhao_ddpg_M24_s0;zhao_ddpg_M24_s1;zhao_ddpg_M24_s2;zhao_ddpg_M24_s3
-DDPG-24k+evalrepair,1,56722094.0375675,2465165.5217795745,0.9864583333333334,0.019056142686128104,1.189199376016314,0.06461984584425692,1.0,4,480,1920,8,50.0,4,4,zhao_ddpg_M24_s0;zhao_ddpg_M24_s1;zhao_ddpg_M24_s2;zhao_ddpg_M24_s3

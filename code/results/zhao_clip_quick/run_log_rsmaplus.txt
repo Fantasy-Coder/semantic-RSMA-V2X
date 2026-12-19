@@ -1,9 +1,0 @@
-RSMA+ 补算 log  workers=8 seeds=[2000] episodes=1
-[p0=0.001] sum_c=4.5836508857e+08 ok=1.000000 reward=+5.161772 pc={'1.00': 30} fallback=0
-[p0=0.002] sum_c=4.5827095756e+08 ok=1.000000 reward=+5.160553 pc={'1.00': 30} fallback=0
-[p0=0.005] sum_c=4.5795719108e+08 ok=1.000000 reward=+5.156478 pc={'1.00': 30} fallback=0
-[p0=0.01] sum_c=4.5729930690e+08 ok=1.000000 reward=+5.147889 pc={'1.00': 30} fallback=0
-[p0=0.02] sum_c=4.5504370009e+08 ok=1.000000 reward=+5.118156 pc={'1.00': 30} fallback=0
-[p0=0.05] sum_c=3.3890176708e+08 ok=1.000000 reward=+3.558753 pc={'1.00': 30} fallback=0
-
-anchor: FAIL

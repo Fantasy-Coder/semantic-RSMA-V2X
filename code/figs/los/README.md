@@ -1,10 +1,10 @@
-# V2X highway-LOS 主场景插图（`figs/los/`）—— 基础修复后重画（第十三批）
+# V2X highway-LOS 主场景插图（`figs/los/`）—— 基础修复后重画（第十三批）+ 图 5-7（第十五批）
 
-> 生成日期：2026-12-19（基础复核修复后的重画版，覆盖 2026-12-18 旧版）。
-> 绘图脚本：`scripts/zhao_plot_los.py`（`fig_p0`～`fig_learning`、`fig_main_bar`、`fig_data_summary.json`）
-> 与 `scripts/zhao_plot_hybrid.py`（`fig_hybrid`）。
-> 数据只读 `results/` 下修复后重跑的真实 CSV；旧 tag 仅 `zhao_ddpg_los_s*`、`zhao_hybrid_ddpg_los2` 作为 os2 旧对照曲线/柱出现；未 commit。
-> 图号：`fig_p0` = 图 5-1、`fig_pmax` = 图 5-2、`fig_bandwidth` = 图 5-3、`fig_noise` = 图 5-4、`fig_learning` = 图 5-5、`fig_hybrid` = 图 5-6；`fig_main_bar` 为备用主结果图（正文不编号，论文写作按“备用”处理）。
+> 生成日期：2026-12-19（基础复核修复后的重画版，覆盖 2026-12-18 旧版）；同日上午增补 `fig_fair`（图 5-7，第十五批 W-opt 公平对照 + 低 SNR 探针）。
+> 绘图脚本：`scripts/zhao_plot_los.py`（`fig_p0`～`fig_learning`、`fig_main_bar`、`fig_data_summary.json`）、
+> `scripts/zhao_plot_hybrid.py`（`fig_hybrid`）与 `scripts/zhao_plot_fair.py`（`fig_fair`）。
+> 数据只读 `results/` 下修复后重跑的真实 CSV（`fig_fair` 另读 `zhao_beam_fair/`、`zhao_sca_K8_v2x/` 与第十五批文档低 SNR 表）；旧 tag 仅 `zhao_ddpg_los_s*`、`zhao_hybrid_ddpg_los2` 作为 os2 旧对照曲线/柱出现；未 commit。
+> 图号：`fig_p0` = 图 5-1、`fig_pmax` = 图 5-2、`fig_bandwidth` = 图 5-3、`fig_noise` = 图 5-4、`fig_learning` = 图 5-5、`fig_hybrid` = 图 5-6、`fig_fair` = 图 5-7；`fig_main_bar` 为备用主结果图（正文不编号，论文写作按“备用”处理）。
 
 ## 1. 本轮重画对应的三处修复
 
@@ -26,11 +26,12 @@
 | `fig_noise.png/.pdf` | 图 5-4 | 噪声功率倍数扫描（0.5/1/2/4×，对数 x；单调下降） | `zhao_los2_B/sweep_noise*.csv`、`rsmaplus_pc_choice.csv` |
 | `fig_learning.png/.pdf` | 图 5-5 | DDPG-24k（os5）学习曲线：4 seed 均值 ± std 阴影带；★ = 24k 评估；RSMA+/NOMA 基线；灰色虚线 = 旧 os2 4-seed 训练均值对照 | `zhao_ddpg_los_os5_s{0..3}/train_curve.csv`、`eval_quick.csv`；`zhao_hybrid_ddpg_los_os5/bench.csv`；基线 = `zhao_los2_A/sweep_p0_summary.csv` 默认点；旧对照 = `zhao_ddpg_los_s{0..3}/train_curve.csv`、`eval_quick.csv` |
 | `fig_hybrid.png/.pdf` | 图 5-6 | 混合策略 6 条柱（按 Σc 降序）：RSMA+、DDPG-A(os5)、NOMA、DDPG+闭式a(os5)、DDPG(os5)、DDPG-A(os2，旧，斜纹柱) | `zhao_los2_A/sweep_p0_summary.csv` 默认点（RSMA+/NOMA）；`zhao_hybrid_ddpg_los_os5/bench.csv`、`zhao_hybrid_ddpg_los2/bench.csv` |
+| `fig_fair.png/.pdf` | 图 5-7 | 双面板：（a）V2X-LOS 不同口径四方案 Σc 分组柱（标量 MRT/真-h MRT-realized/W-opt/SCA，480 步；NOMA-SCA 斜纹 †best-MRT，RSMA(0.2) SCA 留 —）；（b）低 SNR 探针 5 线 Σc vs 噪声倍数（10/30/100/300×，log x） | `zhao_beam_fair/summary.csv`、`prep_info.json`、`scheme_compare.csv`；`zhao_sca_K8_v2x/summary_v2x.csv`；低 SNR 探针表 = `docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md` §2（脚本硬编码，5 线 × 4 点） |
 | `fig_main_bar.png/.pdf` | 备用（正文不编号） | 主结果 10 条线横向条形（按 Σc 降序；精度 + 误差棒；Zhao-Ref 仅竖虚线参照） | `zhao_los2_A/sweep_p0_summary.csv` 默认点；`zhao_hybrid_ddpg_los_os5/bench.csv`；`zhao_bench_los2_repair/bench.csv` |
 | `fig_data_summary.json` | — | 6 张 `zhao_plot_los.py` 图的关键数字、p_c 计数、全部断言/核对结果；`checks.hybrid_os5` / `hybrid_os2` 另收录混合图数据（供复核，不单独出图） | 同上 |
 | `README.md` | — | 本文件 | — |
 
-**导出规格（实测）**：全部 PNG 为 **300 dpi、宽 2155 px（7.18 in）**；`fig_p0/pmax/bandwidth/noise` = 2155×1087，`fig_learning` = 2155×1088，`fig_hybrid` = 2155×1150，`fig_main_bar` = 2155×1510。全部 PDF 单页、页宽 **517.4 pt ≈ 7.19 in**（高：4 扫描 261.0 pt、learning 261.2 pt、hybrid 276.2 pt、main_bar 362.6 pt），嵌入 **Arial / Arial-BoldMT / Microsoft YaHei / Microsoft YaHei Bold** 4 个 TrueType 子集（`pdf.fonttype=42`）。
+**导出规格（实测）**：8 张 PNG 均为 **300 dpi、宽 2155 px（7.18 in）**；`fig_p0/pmax/bandwidth/noise` = 2155×1087，`fig_learning` = 2155×1088，`fig_hybrid` = 2155×1150，`fig_fair` = 2155×1480，`fig_main_bar` = 2155×1510。8 个 PDF 均单页、页宽 **517.4 pt ≈ 7.19 in**（高：4 扫描 261.0 pt、learning 261.2 pt、hybrid 276.2 pt、**fair 355.4 pt**、main_bar 362.6 pt），嵌入 **Arial / Arial-BoldMT / Microsoft YaHei / Microsoft YaHei Bold** 4 个字体子集（`pdf.fonttype=42`）。`fig_fair` 由独立脚本 `zhao_plot_fair.py` 生成并自检，不写入 `fig_data_summary.json`。
 
 ## 3. 统一口径与画法
 
@@ -43,9 +44,15 @@
 - **约束**：4 套扫描全部 5 线 × 各点、主结果 10 条线、混合 6 条柱/3 策略、4 seed × 800 条训练 episode、以及全部 DDPG 评测，`c_min_ok` **全部 = 1.000**。学习曲线只画 Σc 单面板，不另画恒 1.0 的平线（标题注明 `c_min_ok 全程 1.000`）。
 - **不再需要 x 微错位**：修复后 RSMA+ 在 19/19 个扫描点严格高于 NOMA（最小差距为 p0=0.05 W 的 +7.91%，仍远超误差棒），旧版 RSMA+×0.972 / NOMA×1.028 的防遮挡错位已删除；x 与真实刻度一致。
 - **配色**（全目录一致）：RSMA+ 莓红 `#B5475B`（圆）、NOMA 琥珀 `#D89B3C`（方）、RSMA(0.2) 钢蓝 `#3F7FAE`（上三角）、SDMA 青绿 `#16857C`（菱）、Non-semantic 灰蓝 `#7F919B`（下三角 + 虚线）；DDPG 深青蓝 `#1F6F8B`；DDPG-A 绿 `#2E8B57`；DDPG+闭式a 中蓝 `#5B8FBE`；旧 os2 对照浅灰蓝/浅绿斜纹；Random 紫 `#8C74B8`、Even 浅灰蓝 `#B3BEC7`；Zhao-Ref 灰竖虚线。
+- **`fig_fair` 专用口径（图 5-7，2026-12-19 上午增补）**：
+  - **(a) 分组柱**：**标量 MRT（主表口径）** 取 `zhao_beam_fair/prep_info.json` 的 `published_env_mean_bps`（= `zhao_los2_A` 默认点 env 执行值 606.98/248.30/208.39/484.77；不是 `summary.csv` 的直接标量式 607.59/248.55/208.60/487.75，两者差 ≤0.62%）；**真-h MRT-realized** 取 `summary.csv` 的 `mrt_realized_mean_mbps`；**W-opt（4×300，torch）** 取 `wopt_mean_mbps`；**SCA（式(43)/Alg.2，cvxpy，单起点 30 轮）** 取 `zhao_sca_K8_v2x/summary_v2x.csv` 的 `sca_mean_mbps`。
+  - **(a) SCA 误差棒（2026-12-19 lead 定稿：统一 ddof=1）**：直接取 `summary_v2x.csv` 的 `sca_std_mbps` 列（**480 步样本 std，ddof=1，n=480**）= RSMA **170.46**、SDMA **115.01**、NOMA **30.30** Mbps（原值 170.4637/115.0139/30.2982；脚本断言到两位小数）。该 std 由 480 步逐点值（4 评测 seed × 4 ep × 30 step）计算，**不是** 4 个 seed 均值之间的 std（后者为 9.90/9.55/6.69，供辨析）；与主表解析线的 4 seed std 均为 ddof=1 口径，但样本单元不同，正文引用时写清“480 步样本 std（ddof=1）”。文档第十四批 §5 / 第十五批 §1 的 170.29/114.89/30.27 是总体 std（ddof=0，= ddof1×sqrt(479/480)），本图不再使用，仅保留对照。仅 SCA 柱有误差棒（任务设计；其余口径只画均值柱）。
+  - **(a) NOMA-SCA = best-MRT 退化**：V2X-LOS 下 NOMA 的 (43) 首解 480 步全部失败（`sca_mean_n_iter=0`、`sca_converged_rate=0`；`feasible/cmin_ok=1` 仅指退化 MRT 解可行）；421.04 是 4 个 MRT 初值中的 best-feasible，不是 SCA 解。图中 NOMA 的 SCA 柱用浅紫斜纹 + 柱顶数值 `421.04†` + 上方 `†best-MRT`；`†` 脚注说明。**RSMA(0.2) 与 RSMA+ 的 ρ 全 480 步均为 0.25**（`rho_rsmaplus == rho_rsma02 == {"0.25": 3840}`），固定 ρ 下是同一子问题，SCA 只跑了 RSMA 一列，图中 RSMA(0.2) 的 SCA 位置留空并标 “—”（不重复画同一 SCA 值）。
+  - **(b) 低 SNR 探针**：`docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md` §2 表（**硬编码**；文档 ×10⁸ bps ×100 → Mbps；10/30/100/300×；K=8；2 seed×2 ep = 120 步/点；repair 开；**文档未给 std/误差棒，图不画误差棒**）。脚本把 5 条线 × 4 点与文档 3 位小数表逐点核对（容差 5×10⁻⁴ e8），并断言 RSMA+ 全程最高、100× NOMA 略高于 SDMA 但低于 RSMA(0.2)、300× 排序 RSMA+ > RSMA(0.2) > SDMA > NOMA > NonSem。
+  - **(a) 的“口径色”与 (b) 的“方案语义色”分开**：面板 (a) 四根柱依次为 浅灰蓝（标量 MRT）/钢蓝（真-h）/深青（W-opt）/紫（SCA）；面板 (b) 沿用本目录 RSMA+ 莓红、NOMA 琥珀、RSMA(0.2) 钢蓝、SDMA 青绿、NonSem 灰蓝虚线。面板 (a) 的 x 轴写方案名（PSCom-*），面板 (b) 的图例写完整方案名；两面板不共用同一颜色编码。
 - **风格**：Arial（拉丁/数字）+ Microsoft YaHei（中文）+ DejaVu Sans（Σ、⁸、→ 等回退）；白底、浅灰 y 向网格（条形图为 x 向）、去上/右边框、300 dpi、PDF `fonttype=42`；脚本把 `Glyph ... missing` 警告升级为异常，全量运行无缺字。
 
-## 4. 每图要点（数值均来自 CSV；单位 ×10⁸ bps）
+## 4. 每图要点（数值均来自 CSV；单位 ×10⁸ bps；图 5-7 除外：为 Mbps，含第十五批文档低 SNR 硬编码表）
 
 ### 图 5-1 `fig_p0.png` — p0 扫描（6 点）
 
@@ -117,6 +124,32 @@
 - **p_c 均值（反馈层）**：os5 DDPG 0.989、+闭式a 0.978、DDPG-A 0.988（os2：0.869/0.865/0.861）；DDPG-A 的 p_c 仍来自 actor，未做局域搜索。
 - **图内注**：`os5 = out_scale=5 重训；DDPG(os5) → +闭式a → DDPG-A：4.168 → 4.749 → 5.495×10⁸（+31.8%）` / `DDPG-A(os5) = RSMA+ 的 90.5%，NOMA 的 113.3%；全部 6 条 c_min_ok = 1.000`。标题第二行注明 `误差棒：解析线 ±1 seed std，DDPG/混合 ±1 ckpt std（n=4）；斜纹柱 = 旧 os2 对照`。
 
+### 图 5-7 `fig_fair.png` — 波束 W 优化 / SCA 公平对照与低 SNR 探针（双面板）
+
+- **数据**：面板 (a) `zhao_beam_fair/{summary.csv, prep_info.json, scheme_compare.csv}` + `zhao_sca_K8_v2x/summary_v2x.csv`（V2X-LOS，480 步 = 4 评测 seed × 4 ep × 30，K=8，v=50 km/h）；面板 (b) `docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md` §2 低 SNR 探针表（硬编码，10/30/100/300×，K=8，2 seed×2 ep=120 步/点，repair 开）。布局：横向双面板（左宽右窄，`width_ratios=[1.23, 1.0]`），图幅 7.2×4.95 in → 2155×1480 px @300 dpi；图内标题一行 + 面板标题 + 底部两行脚注。
+- **面板 (a)：四方案 × 四口径 Σc（Mbps）**（SCA 误差棒 = ±1 **480 步样本 std，ddof=1**；“—”= 未单列）：
+
+| 方案 | 标量 MRT（主表口径） | 真-h MRT-realized | W-opt（4×300，torch） | SCA（Alg.2，cvxpy，单起点 30 轮） |
+|---|---:|---:|---:|---:|
+| PSCom-RSMA+ | 606.98 | 493.07 | 1724.58 | 1750.21 ± 170.46 |
+| PSCom-RSMA(0.2) | 248.30 | 228.35 | 1735.94 | — |
+| PSCom-SDMA | 208.39 | 223.46 | 1430.24 | 1526.53 ± 115.01 |
+| PSCom-NOMA | 484.77 | 410.33 | 469.74 | 421.04 ± 30.30（†best-MRT） |
+
+- **面板 (a) 要点**：主表标量口径 RSMA+ > NOMA > RSMA(0.2) > SDMA（606.98 > 484.77 > 248.30 > 208.39；RSMA+ 对 SDMA +191.3%、对 NOMA +25.21%）；真-h MRT-realized 下 RSMA+ 493.07 > NOMA 410.33 > RSMA(0.2) 228.35 ≈ SDMA 223.46；W-opt 下 **RSMA(0.2) 1735.94 与 RSMA+ 1724.58 几乎并列（+0.66%，同 ρ=0.25 的同一子问题，差为 Adam 局部最优噪声）**，SDMA 1430.24 次之，NOMA 469.74 最低；W-opt 口径 RSMA+/SDMA = **1.2058×（+20.58%）**、RSMA+/NOMA = **3.6713×（+267.13%）**（`scheme_compare.csv`，脚本与均值比互相核对）。SCA 下 RSMA+ 1750.21 > SDMA 1526.53（1.1465×，+14.65%）>> NOMA 421.04（†best-MRT 退化）。SCA 均值与 W-opt 接近：RSMA+ +1.49%、SDMA +6.73%，但 RSMA-SCA 仅 13.8% 收敛（415/480 达 30 轮上限）、SDMA 91.7%，是**单起点 30 轮首测/下界，不是全局最优**；NOMA-SCA 的 421.04 低于其 W-opt 469.74（−10.37%），不得当 SCA 结果引用。
+- **面板 (b)：低 SNR 探针 Σc（Mbps）**（硬编码自文档表；文档以 ×10⁸ bps 给 3 位小数，脚本按 ×100 换算并核对）：
+
+| 噪声倍数 | RSMA+ | NOMA | RSMA(0.2) | SDMA | NonSem |
+|---:|---:|---:|---:|---:|---:|
+| 10× | 461.0 | 335.9 | 247.0 | 207.7 | 70.45 |
+| 30× | 397.2 | 272.9 | 244.3 | 206.2 | 69.56 |
+| 100× | 325.6 | 204.6 | 235.6 | 201.3 | 66.68 |
+| 300× | 257.9 | 144.5 | 215.7 | 189.4 | 60.22 |
+
+- **面板 (b) 要点**：5 线均随噪声倍数增大单调下降；**RSMA+ 4/4 点最高**，对 SDMA 倍数 2.22× → 1.93× → 1.62× → 1.36×（随噪声收窄，方向与 Zhao Fig.9 一致）；300× 时 RSMA+ 257.9 仍比 SDMA 189.4 高 36.2%、比 NOMA 144.5 高 78.5%（NOMA 的 1.78×）。NOMA 在 100× 时 204.6 仅略高于 SDMA 201.3、已低于 RSMA(0.2) 235.6；到 300× 跌至 **144.5 < SDMA 189.4 < RSMA(0.2) 215.7**，在五线中排第 4（仅高于 NonSem 60.22）。
+- **图内标注**：(a) 图例横排 4 项（标量 MRT / 真-h MRT / W-opt / SCA），柱顶旋转数值（两位小数）+ SCA 误差棒；NOMA-SCA 斜纹柱 + `421.04†` + `†best-MRT`；RSMA(0.2) SCA 槽位 “—”。(b) 图例在右上，标题 “RSMA+ 全程最高”，5 条线；300× 端点数值 257.9/215.7/189.4/144.5/60.22；右下橙色注记框 + 箭头指向 NOMA 300× 点：“NOMA 100× 起低于 RSMA(0.2)，300× 为 144.5 < SDMA 189.4，跌至第 4”。底部脚注第一行为任务指定口径说明（标量 MRT=主表口径；真-h；W-opt=4×300；SCA=式(43)/Alg.2 单起点 30 轮；† 退化说明），第二行补充 RSMA(0.2) 同 ρ 未单列与 SCA 误差棒口径（480 步 = 4 seed×4 ep×30 样本 std，ddof=1）。
+- **自检**：`zhao_plot_fair.py` 逐项断言（4 方案 × 4 口径两位小数锚点、`n=480`、K=8、v=50、ρ 统计、`scheme_compare` 比值、NOMA-SCA `n_iter=0/converged=0`、低 SNR 表与文档 3 位小数逐点一致、定性排序）；`Glyph ... missing` 升级为异常；全量运行无缺字。
+
 ### 备用 `fig_main_bar.png` — 主结果 10 条线横向条形
 
 - **数据**：5 条解析线 = `zhao_los2_A/sweep_p0_summary.csv` 默认点（p0=0.005 W）；DDPG-A(os5)、DDPG+闭式a(os5)、DDPG(os5) = `zhao_hybrid_ddpg_los_os5/bench.csv`；Random、Even = `zhao_bench_los2_repair/bench.csv`（与扫描默认点逐位一致）；Zhao-Ref 仅竖虚线。**不再读旧 `los10_summary/main_table.csv`**（文件不参与本版）。
@@ -151,12 +184,13 @@
 - **学习曲线**：os5 与 os2 各 4 seed × 800 episode，step 30…24000 每 30 步；两套全部 6400 个 `c_min_ok` = 1.000；滚动尾值 os5 4.1619±0.3918、os2 2.4274±0.1333（×10⁸）。
 - **p_c 诊断**：24 点网格逐行断言（`len=24`、`mean_feasible_pc=24`、`fallback_steps=0`、`Σ counts=480`、全部计数落在 0.99–0.999、无 1.000 拍）；各图 `derived.pc_choice_per_point` 保留逐点分布。
 - **锚点防旧 tag**：解析默认点、混合/ DDPG、Random/Even/Zhao-Ref、旧 os2 均设数值锚点（总表值），避免误读旧 `zhao_los_A/B`、`los10_summary`。
+- **`fig_fair` 自检**（`zhao_plot_fair.py`，独立于 `fig_data_summary.json`）：4 方案 × 4 口径逐项断言到两位小数（606.98/493.07/1724.58/1750.21 等）；`prep_info` 协议 K=8 / v=50 / 480=4×4×30；`rho_rsmaplus == rho_rsma02 == {"0.25": 3840}`；`scheme_compare.csv` 的 W-opt 比值 1.20579 / 3.67131 与均值比一致；NOMA-SCA `sca_mean_n_iter=0`、`sca_converged_rate=0`；SCA std 取 `sca_std_mbps` 原值（170.4637/115.0139/30.2982，ddof=1）并断言到 170.46/115.01/30.30；低 SNR 5 线 × 4 点与文档 e8 表逐点差 ≤5×10⁻⁴，且 300× 排序断言；运行 exit 0。
 
 ### 5.2 导出/字体核对（用 `pypdf` + Pillow 实测）
 
-- 7 个 PNG 全部 300 dpi、宽 2155 px（尺寸见 §2）。
-- 7 个 PDF 全部单页、页宽 517.4 pt；各 PDF 均嵌入 4 个字族子集：Arial、Arial-BoldMT、Microsoft YaHei、Microsoft YaHei Bold（`Embedded` 4/4）。
-- 全量运行在 `warnings.filterwarnings("error", message=".*Glyph.*")` 下 exit 0（无缺字）；`fig_data_summary.json` 成功重写（84 KB，6 张图 + checks）。
+- 8 张 PNG 全部 300 dpi、宽 2155 px（尺寸见 §2；`fig_fair` = 2155×1480）。
+- 8 个 PDF 全部单页、页宽 517.4 pt（`fig_fair` 页高 355.4 pt）；各 PDF 均嵌入 4 个字族子集：Arial、Arial-BoldMT、Microsoft YaHei、Microsoft YaHei Bold（`Embedded` 4/4；`fig_fair` 复核同为 4/4，`pypdf` 报 Type0 子集）。
+- 全量运行在 `warnings.filterwarnings("error", message=".*Glyph.*")` 下 exit 0（无缺字）；`fig_data_summary.json` 成功重写（84 KB，6 张图 + checks）；`zhao_plot_fair.py` 独立运行 exit 0（缺字同样升级为异常）。
 
 ### 5.3 逐张 `read_image` 目检记录（最终版）
 
@@ -167,7 +201,8 @@
 5. **fig_learning**：首版因标题第二行/图例过宽导致 PNG 宽 2284→2180 px，已精简第二行（`25 ep`、`os5 = out_scale=5 重训`）与图例文字，最终回到 2155 px；首版评估文字压在 os5 阴影带上，已移至 NOMA 基线以上、RSMA+ 以下的右上空白；★ 的 ckpt std 误差棒（3.74–4.60）可见；NOMA 标签放右侧避免与 1.5–3.5k 处越过 4.85 的 os5 曲线压字；旧 os2 灰虚线与图例完整。
 6. **fig_hybrid**：首版 bar 的 errorbar 误把 (x,y) 参数对调（出现漂在右侧的离散误差棒），已修正为 `errorbar(x[i], vals[i], yerr=errs[i])`；修正后 6 条柱的 ckpt/seed 误差棒与数值标签均正确；浅绿斜纹旧 os2 柱与 5 条新柱可区分；右上注记框与 6.070 标签不重叠；标题第二行 2155 px 内。
 7. **fig_main_bar**：首版标题第二行过长导致宽 2245 px，已精简为“横条 = 均值；误差棒：解析线 seed std，DDPG/混合 ckpt std；Random/Even 不绘”，恢复 2155 px；10 行标签（3 个 DDPG 系加粗着色）、数值、ckpt/seed 误差棒、Zhao-Ref 虚线、右下注记均不溢出；高度 1510 px（10 行，较旧 8 行 1309 px 高）合理。
-8. 最终版逐张目检无缺字、无轴截断、无压字/出框；所有数值与 `fig_data_summary.json` 及总表一致。
+8. **fig_fair**：双面板 2155×1480 px（300 dpi）。首版面板 (b) xlim=480 时 300× 端点标签（尤其 215.7）贴近右缘；已将 xlim 放宽到 520（端点数值仍紧随点右，留出右边距），PNG 宽仍 2155。目检：主标题一行 / 面板标题 / 两行脚注均完整不出界；面板 (a) 16 个旋转数值标签、3 个 SCA 误差棒（±170.46 / ±115.01 / ±30.30）、NOMA 斜纹柱 + `421.04†` + `†best-MRT`、RSMA(0.2) SCA 槽位 “—” 均清晰不压字；面板 (b) 5 线 / 300× 端点标签 / 右上图例（标题 “RSMA+ 全程最高”）/ 右下橙色注记框与箭头均不互相遮挡，注记框下缘不碰 NonSem、上缘不碰 NOMA 300× 点；两面板标题与 xlabel 不重叠。全量运行无 Glyph 警告。
+9. 最终版逐张目检无缺字、无轴截断、无压字/出框；所有数值与 `fig_data_summary.json` 及总表一致。
 
 ## 6. 正文引用时的口径红线（给第 3–6 章 / 摘要 / 答辩）
 
@@ -180,6 +215,10 @@
 - **混合**：DDPG-A(os5) **5.4948±0.1916×10⁸**（ckpt std）= RSMA+ 90.5%、NOMA 113.3%；DDPG+闭式a(os5) 4.7494±0.3037、DDPG(os5) 4.1680±0.4295；DDPG-A(os2) 3.9898±0.0715 只作旧编码对照。**不要再写**修复前的 DDPG-A 3.4982e8 / 94.3% / +39.4% 或 +闭式a 2.6098 / 3.8e8 等数字。
 - **p_c 故事**：24 点网格后 RSMA+ 最优 p_c 贴近 1 但**未取 1**（0.99–0.999；默认点 0.998×74 / 0.999×406）；Pmax≥2 W 才全取 0.999；B 或噪声增大时 p_c 下移。可写“p_c→1 的极限收益由 24 点网格捕捉”，不要写“选 pc=1.00 与 NOMA 端点”。
 - **Zhao-Ref**：修后 6.2155×10⁷，低于 Non-semantic 7.0872×10⁷，仅主图虚线参照；不进入 10 条柱。
+- **`fig_fair`（图 5-7a，W-opt 公平口径）**：标量 MRT 主表口径用 **606.98/248.30/208.39/484.77**（`prep_info.published_env_mean_bps`，= `zhao_los2_A` env 执行值），不要与直接标量式 607.59/248.55/208.60/487.75 混用；W-opt 为 **1724.58/1735.94/1430.24/469.74**（RSMA(0.2) 略高于 RSMA+ +0.66%，同 ρ=0.25 的同一子问题）；W-opt 口径 RSMA+ 对 SDMA **1.2058×（+20.58%）**、对 NOMA **3.6713×（+267.13%）**；不要再把主表标量口径的 +191.3%/+25.21% 写成“算法本质优势”或“与 Zhao 排序一致”。
+- **`fig_fair`（图 5-7a，SCA）是固定 ρ 的单起点 30 轮 (43) 首测，不是收敛值/全局最优，也不是 Alg.3 联合 ρ**：RSMA-SCA **1750.21±170.46**（仅 13.8% 收敛，415/480 达 30 轮上限）、SDMA-SCA **1526.53±115.01**（91.7% 收敛）、NOMA **421.04±30.30** 是 **†best-MRT 退化**（480 步首解全失败，`n_iter=0/converged=0`），不得写成“NOMA-SCA 结果”；RSMA(0.2) 与 RSMA+ 同 ρ=0.25，SCA 未单列（—）。SCA 与 W-opt 的预算/初值不同（SCA 单起点 30 轮；W-opt 4×300 多起点），不可用 SCA 均值替换 W-opt 值。
+- **SCA 误差棒（图 5-7a）为 480 步样本 std（ddof=1，n=480）**：RSMA **170.46**、SDMA **115.01**、NOMA **30.30** Mbps，取 `summary_v2x.csv` 的 `sca_std_mbps`；文档第十四批 §5 / 第十五批 §1 的 170.29/114.89/30.27 是 ddof=0 总体 std，不可与图上/正文的 ddof=1 混写；该 std 的样本单元是 480 个 step 值，不是 4 个 seed 均值（后者 9.90/9.55/6.69）。
+- **低 SNR 探针（图 5-7b）**：独立实验（噪声 10/30/100/300×，K=8，2 seed×2 ep=120 步/点，repair 开），不是 0.5–4× 主噪声扫描；文档未给 std，图无误差棒，不要套主表 4-seed 误差棒。可写“RSMA+ 4/4 点最高（300× 仍 257.9 Mbps）”“NOMA 300× 144.5 < SDMA 189.4，跌至第 4（仅高于 NonSem）”“100× 起 NOMA 已低于 RSMA(0.2)”；不要写“NOMA 全程第二”。RSMA+/SDMA 倍数 2.22×→1.93×→1.62×→1.36× 随噪声收窄。
 
 ## 7. 复现
 
@@ -189,10 +228,12 @@
 $env:PYTHONIOENCODING='utf-8'
 E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_los.py
 E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_hybrid.py
+E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_fair.py
 # 只重画部分图（不覆盖 fig_data_summary.json）：
 # ... scripts\zhao_plot_los.py --only fig_p0,fig_noise
 ```
 
 - `zhao_plot_los.py` 全量运行依次核对 4 套扫描、24 点 p_c、DDPG 4 ckpt（os5 + 旧 os2 对照）、混合 os5/os2、Random/Even/Zhao-Ref，重写 6 张图（PNG+PDF）+ `fig_data_summary.json`；
 - `zhao_plot_hybrid.py` 只读 os5/os2 混合与默认点解析值，重写 `fig_hybrid.png/.pdf`（6 条柱）；
+- `zhao_plot_fair.py` 只读 `zhao_beam_fair/`、`zhao_sca_K8_v2x/` 与第十五批文档低 SNR 表（硬编码），逐项断言后重写 `fig_fair.png/.pdf`（双面板，2155×1480）；不写 `fig_data_summary.json`；
 - 不改 `results/`、不改其它脚本、不 commit。
