@@ -8,6 +8,8 @@
 
 > **复现状态（2026-12-19 更新）：① 原设置标量 MRT 排序复现**——在 Zhao 原文 §IV 设置（K=4、M=8、30 dBm、10 MHz、128.1+37.6log10 d_km、4 dB 阴影、d~U[50,500] m；p0/A/B/C/ρmin/cmin 仍本文设定）下，修复后标量 MRT 五线为 PSCom-RSMA+ **50.7509** > RSMA(0.2) 35.3582 > NOMA **30.8200** > SDMA **29.4474** > Non-semantic-RSMA 9.8480（×10^7 bps）；NOMA 仅高 SDMA 4.66%（4/4 seed 同向，p=0.090），RSMA+ 高 NOMA 64.67%——排序与原文一致，但幅度不是“slight lag”。**② 幅度/公平口径不一致**——W-opt 公平对照下 RSMA+ 1286.62≈SDMA 1279.70（+0.54%，254/480 步更高，预算核对属预算内、应报“打平”）>> NOMA 295.94 Mbps；真-h MRT-realized 下 NOMA 224.26 低于 SDMA 320.61（−30.1%），RSMA+ 364.37 最高；W-opt 下 RSMA+ 公共功率占比均值仅 0.71%。**③ V1–V8**——V1/V2/V3/V7 PASS，V5/V6 PARTIAL，V8（Fig.10）PARTIAL（简化扫描）。**④ 仍不能说“完全复现”**——完整 Algorithm 3 已实现（V3 PASS），但 Algorithm 1 未带来增益（`rho_changed=0/16`、0/480），且 ρ0 敏感（ep0：950.98/311.64 Mbps at ρ0=0.40/1.00）。本文主场景仍为自设 V2X highway-LOS（K=8、M=4）；原文 [23] 参数未得，p0/A/B/C/ρmin/cmin 为本文设定。详见 `docs/复现验收-V1-V8.md`、`docs/结果-Zhao-第十六批-原文设置修复后重跑.md`、`docs/结果-Zhao-第十七批-Algorithm1-3实现与对照.md` 与 `docs/原文口径对照表.md`。
 
+> **关键反思（2026-12-19 下午，把三套口径的最优解放一起看）**：标量 MRT 口径下 RSMA+ 的最优 $p_c/P_{\rm tx}$ 为 0.85–0.999（Zhao 原设置均值 0.94；V2X-LOS 0.998–0.999）——公共流占 85–99.9% 功率，本质是“NOMA + 少量私有流”的退化边界解；公平 W 优化/SCA 口径下 RSMA 的 $p_c$ 占比仅 0.7–1.7%，几乎全私有流，RSMA 与 SDMA 打平（差 <1%）。**因此本文没有测到 RSMA 相对 SDMA/NOMA 的实质优势**：“RSMA 最高”只能读作“RSMA 至少不差”；标量 MRT 的 +191.3%/+25.2% 是 $p_c\to1$ 退化解、SDMA 被 MRT 等功率削弱与公共流标量假设三者叠加的产物。理论上，完美 CSI + 求和速率最大化下 SDMA 已达最优，RSMA 的优势需不完美 CSI 或公平性约束才出现（本文未做）。
+
 ## 主结果（K=8，v=50 km/h，p0=0.005 W，Pmax=1 W，B=10 MHz；解析线 4 seed × 4 episode = 480 步/线；DDPG 系 4 ckpt × 480 = 1920 步/线）
 
 | # | 策略 | Σc_k (bps) | ± | reward | 说明 |
