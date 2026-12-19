@@ -64,6 +64,10 @@ def main() -> int:
     ap.add_argument("--episodes", type=int, default=4)
     ap.add_argument("--ckpt-glob", default="zhao_ddpg_los_s*")
     ap.add_argument("--tag", default="zhao_hybrid_ddpg_los")
+    ap.add_argument("--p0", type=float, default=None,
+                    help="计算功率系数覆盖（重校准 0.04）")
+    ap.add_argument("--cmin", type=float, default=None,
+                    help="最小语义速率覆盖（重校准 1e7）")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -88,6 +92,10 @@ def main() -> int:
             for seed in seeds:
                 env = ZhaoSemanticEnv(cfg, seed=seed)
                 env.p.repair_cmin = True
+                if getattr(args, "p0", None) is not None:
+                    env.p.p0 = float(args.p0)
+                if getattr(args, "cmin", None) is not None:
+                    env.p.c_min = float(args.cmin)
                 for _ in range(args.episodes):
                     obs = env.reset(K=K, speed_kmh=args.speed)
                     while True:
