@@ -42,3 +42,4 @@ code/figs/*.png
 *.swp
 .DS_Store
 Thumbs.db
+external/
