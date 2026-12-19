@@ -1,10 +1,66 @@
-# V2X highway-LOS 主场景插图（`figs/los/`）—— 基础修复后重画（第十三批）+ 图 5-7（第十五批）
+# V2X highway-LOS 主场景插图（`figs/los/`）—— 重校准后重画（第二十一批）+ 历史批次存档
 
-> 生成日期：2026-12-19（基础复核修复后的重画版，覆盖 2026-12-18 旧版）；同日上午增补 `fig_fair`（图 5-7，第十五批 W-opt 公平对照 + 低 SNR 探针）；再增补 `fig_fig10`（**Zhao 原设置 K=4/M=8 的 Fig.10 补做，第十八批，独立数据 `results/zhao_fig10/`，不参与 V2X-LOS 图 5-x 编号**）。
-> 绘图脚本：`scripts/zhao_plot_los.py`（`fig_p0`～`fig_learning`、`fig_main_bar`、`fig_data_summary.json`）、
-> `scripts/zhao_plot_hybrid.py`（`fig_hybrid`）与 `scripts/zhao_plot_fair.py`（`fig_fair`）。
-> 数据只读 `results/` 下修复后重跑的真实 CSV（`fig_fair` 另读 `zhao_beam_fair/`、`zhao_sca_K8_v2x/` 与第十五批文档低 SNR 表）；旧 tag 仅 `zhao_ddpg_los_s*`、`zhao_hybrid_ddpg_los2` 作为 os2 旧对照曲线/柱出现；未 commit。
-> 图号：`fig_p0` = 图 5-1、`fig_pmax` = 图 5-2、`fig_bandwidth` = 图 5-3、`fig_noise` = 图 5-4、`fig_learning` = 图 5-5、`fig_hybrid` = 图 5-6、`fig_fair` = 图 5-7；`fig_main_bar` 为备用主结果图（正文不编号，论文写作按“备用”处理）。
+> 生成日期：2026-12-19（第二十一批：**第二十批重校准定标点 p0=0.04 W、c_min=1×10⁷ bps 的数据重画全部论文插图**）。
+> 绘图脚本：`scripts/zhao_plot_los.py`（图 5-1～5-5 + `fig_data_summary.json`）、`scripts/zhao_plot_hybrid.py`（图 5-6）、
+> `scripts/zhao_plot_accuracy.py`（图 5-8，新增）；图 5-7 `fig_fair` 与附图 `fig_fig10` 保持第十五/十八批原样（数据未变，未重跑）。
+> 未 commit；`fig_main_bar.png/.pdf` 为定标前批次遗留（备用图，正文不编号，其数据源 `zhao_los2_A` 已被重校准批次取代，引用时注意口径）。
+
+## 0. 本批（重校准重画）文件清单与数据来源
+
+| 文件（PNG + PDF） | 论文图号 | 内容 | 直接数据来源（`results/` 下） |
+|---|---|---|---|
+| `fig_p0.png/.pdf` | 图 5-1 | p0 扫描（5 点 0.01–0.05 W，线性 x，默认 0.04 W 竖虚线；五线均降；0.05 W 时 Alg.1 回落 336.4±51.7） | `zhao_v2x_recal/sweep_p0.csv` |
+| `fig_pmax.png/.pdf` | 图 5-2 | Pmax 扫描（0.25–4 W，log2 x；**0.25 W 五线全部不可行**＝浅灰竖带；SDMA 0.5 W 不可行＝×；0.5 W 时 RSMA+ 265.3 反超 NOMA-B 240.2，1 W 起 NOMA-B 最高；2/4 W 两 RSMA 线重合 602.6/650.8） | `zhao_v2x_recal/sweep_pmax.csv` |
+| `fig_bandwidth.png/.pdf` | 图 5-3 | 带宽 B 扫描（5–40 MHz，log2 x；NonSem 5 MHz 不可行＝×；逐倍频 ×1.84–×1.96 近线性） | `zhao_v2x_recal/sweep_bandwidth.csv` |
+| `fig_noise.png/.pdf` | 图 5-4 | 噪声功率倍数扫描（0.5–4×，log2 x；五线单调下降；RSMA 两线各点差 ≤0.9%） | `zhao_v2x_recal/sweep_noise.csv` |
+| `fig_learning.png/.pdf` | 图 5-5 | DDPG 重校准重训学习曲线（os5、`--p0 0.04 --cmin 1e7`；4 seed 细线 25-ep 滚动 + 4-seed 均值±std 阴影带；★ = 24k 训后评测 **425.2±9.4 Mbps（ckpt std）= RSMA(Alg.1) 482.5 的 88.1%**；主表参照 3 条水平线；训练期偶发 QoS 违约 0.77/1.31/0.01/0.01%） | `zhao_ddpg_recal_s{0..3}/train_curve.csv`；★ = `zhao_hybrid_recal/bench.csv` DDPG 行；参照线 = `zhao_v2x_recal/main_summary.csv` |
+| `fig_hybrid.png/.pdf` | 图 5-6 | 混合策略 3 条柱（DDPG 425.2 → +闭式a 435.0 → DDPG-A 474.8 Mbps，+2.3%/+11.7%；误差棒 ±1 seed std，ckpt std 9.4/18.3/1.8 见注记）+ 主表参照 5 条虚/点线（NOMA-B 532.3 / RSMA+ 485.4 / Alg.1 482.5 / SDMA 202.0 / NonSem 148.4，右侧标注） | `zhao_hybrid_recal/bench.csv`；参照 = `zhao_v2x_recal/main_summary.csv` |
+| `fig_fair.png/.pdf` | 图 5-7 | **保持第十五批原样**（W-opt/SCA 公平对照 + 低 SNR 探针，定标前批次；数据未变） | `zhao_beam_fair/`、`zhao_sca_K8_v2x/`（未动） |
+| `fig_accuracy.png/.pdf` | **图 5-8（新增）** | 双面板：(a) DeepSC 实测 A(ρ)（3 档，词级 BLEU-1，SNR 0–20 dB 平均，误差棒 = 跨 SNR 范围）+ 幂律拟合 A(ρ)=0.5074·ρ^0.0605（R²=0.931）；右轴 = 信道符号维度 max(2,⌈16ρ⌉)（16/8/4）；(b) 逐用户 ρ 剖面：基线 A≡1 全贴 ρ_min=0.25 vs 实测 A 加权内点混合（3 个最弱 γ0 用户放松至 0.4）；Σc 404.4 → 198.1 Mbps（49.0%；假想 Zhang 型 317.1，78.4%） | `sem_deepsc/accuracy_curve.json`；`sem_rsma_fusion/fusion_results.json` |
+| `fig_data_summary.json` | — | 5 张 `zhao_plot_los.py` 图的关键数字、派生量与核对结果 | 同上 |
+| `fig_fig10.png/.pdf` | 附图 | 第十八批原样（Zhao 原设置 K=4/M=8 Fig.10 补做，非 5-x 编号） | `zhao_fig10/`（未动） |
+
+**导出规格（实测）**：8 张 PNG 全部 **2155 px 宽、300 dpi**（`fig_p0/pmax/bandwidth/noise` = 2155×1087，`fig_learning` = 2155×1118，`fig_hybrid` = 2155×1165，`fig_fair` = 2155×1480，`fig_accuracy` = 2155×1345）；PDF 单页、页宽 517.4 pt ≈ 7.19 in（fair 355.4 pt、accuracy 323.0 pt、learning 268.4 pt、hybrid 279.8 pt、四张扫描 261.0 pt），嵌入字体子集（`pdf.fonttype=42`）。
+
+## 0.1 统一口径与画法（本批）
+
+- **场景/定标**：V2X highway-LOS，K=8、v=50 km/h、B=10 MHz、Pmax=1 W；**重校准定标 p0=0.04 W、c_min=1×10⁷ bps**（第二十批；4.1 节）。单位统一 **Mbps**（旧图为 ×10⁸ bps）。
+- **解析 5 线**（新命名）：`PSCom-RSMA (Alg.1)`（主线，钢蓝实心三角 #3F7FAE）、`PSCom-RSMA+ (ref)`（坐标搜索上界参照，莓红**空心圆环** #B5475B——两线在 0.01–0.04 W 与 2/4 W 几乎重合时呈"圆环套三角"可分辨）、`PSCom-NOMA-B`（琥珀方 #D89B3C）、`PSCom-SDMA`（青绿菱 #16857C）、`Non-semantic-RSMA`（灰蓝虚线下三角 #7F919B）。DDPG 系深青蓝 #1F6F8B；DDPG+闭式a 中蓝 #5B8FBE；DDPG-A 绿 #2E8B57。
+- **扫描协议**：4 评测 seed（2000–2003）× 1 episode × 30 步 = **120 步/点/方案**（少于主表 480 步，默认点数值与主表相差 ~3% 属协议差异，图内副标题已注明）；`mean_mbps` = 可行步均值；误差棒 = ±1 seed std（ddof=1，n=4）。**不可行点**：全不可行（Pmax 0.25 W 五线）画浅灰竖带＋旋转标注；个别线个别点（SDMA@0.5 W、NonSem@5 MHz）画同色 ×（注记框说明），线从首个可行点画起。
+- **学习曲线（图 5-5）**：逐 seed 25-episode 尾部滚动（s0–s3 浅→深 4 档蓝细线）+ 4-seed 均值粗线 ±1 std 阴影带；★ = 24k 训后评测（bench.csv DDPG 行：4 ckpt × 480 步聚合，**±1 ckpt std 9.4**；seed std 5.8 另注）；水平线 = 主表参照（NOMA-B/RSMA+/Alg.1）。**`eval_quick.csv`（470.8/485.7/458.9/472.9）为旧定标口径、不用于本图**（5.6 节口径警示）。训练期 QoS 违约（0.77/1.31/0.01/0.01% 违约步）以左下脚注如实标注。
+- **混合（图 5-6）**：3 条柱（升序）+ 主表 5 条参照虚/点线（右侧标注数值；RSMA+ 485.4 与 Alg.1 482.5 仅差 2.8 Mbps，标签上下错开）。误差棒 = ±1 seed std（与表 5-2 ± 列一致）；ckpt std（9.4/18.3/1.8）与 mean p_c≈0.993 在注记框。
+- **精度感知（图 5-8）**：(a) 左轴词级 BLEU-1、右轴信道符号维度（k_v=16：ρ=1/0.5/0.25 → 16/8/4 维）；误差棒 = 5 个 SNR（0–20 dB）的最小–最大；(b) 基线全 0.25（贴边）vs 实测 A 加权 [0.25,0.4,0.25,0.4,0.25,0.25,0.25,0.4]（代表状态 0；融合协议 20 点 p_c 网格 × 坐标搜索，24 状态）。
+- **风格**：与旧图一致（Arial + Microsoft YaHei + DejaVu 回退、白底浅灰 y 向网格、去上/右边框、300 dpi、7.2 in 宽 → PNG 2155 px、PDF fonttype 42）。为保证各图宽度一致，脚本先以 `fig.dpi=300` 完成布局再导出（`save()` 内 `fig.canvas.draw()`）。
+- **自检（本批，替代 read_image 目检）**：本批生成会话的模型不支持图像输入（`read_image` 不可用），改用程序化等价检查（`fig_check.py`，渲染器 extents）：(i) 缺字——“Glyph … missing” 升级为异常，全量运行 exit 0；(ii) 出界——所有文本 artist 完整落在 figure bbox 内（容差 1.5 px）；(iii) 压字——任意两文本交集 >6% 小者面积即报；(iv) 遮挡——注记框（带 bbox 的文本）与框 x 范围内的数据线/误差棒/阴影带逐段求交。最终 7 张重绘图全部 0 出界 / 0 压字 / 0 遮挡（含对 0.25 W 灰带、× 标记、默认竖虚线、右轴刻度的核对）。**人工目检仍建议在支持图像的会话中补做一次**。
+
+## 0.2 每图要点（数值均来自 CSV；单位 Mbps）
+
+- **图 5-1 p0**：五线均降（NOMA-B −25.5%、RSMA+ −26.4%、Alg.1 −42.5%、SDMA −34.5%、NonSem −4.2%）；NOMA-B 5/5 点最高；Alg.1 与 RSMA+ 在 0.01–0.04 W 相差 ≤0.8%，0.05 W 时 Alg.1 回落至 336.4±51.7（RSMA+ 431.1）。
+- **图 5-2 Pmax**：0.25 W 五线全不可行（120/120 步）；SDMA 0.5 W 不可行；0.5→4 W：NOMA-B +214%、RSMA+ +145%、Alg.1 +297%；0.5 W RSMA+ 265.3 > NOMA-B 240.2，1 W 起 NOMA-B 最高；2/4 W 时 Alg.1 = RSMA+（602.6/650.8）。
+- **图 5-3 B**：五线近线性（逐倍 ×1.84–×1.96）；NOMA-B 283.2→2065.7（×7.29）；Alg.1 ×6.81 / RSMA+ ×6.77 / SDMA ×7.20；NonSem 5 MHz 不可行。
+- **图 5-4 噪声**：五线单调降（NOMA-B −21.1%、RSMA+ −23.4%、Alg.1 −23.8%、SDMA −10.1%、NonSem −19.2%）；NOMA-B 4/4 点最高；RSMA 两线差 ≤0.9%。
+- **图 5-5 学习**：4 seed 末 100 ep 均值 434.9/421.1/411.4/430.8（4-seed 均值 424.5）；★ 24k 评测 425.2±9.4（ckpt std；4 ckpt 430.0/430.8/411.2/428.9）= Alg.1 482.5 的 88.1%、NOMA-B 532.3 的 79.9%；训练期 QoS 违约步 0.77/1.31/0.01/0.01%，评测 c_min_ok=1.000。
+- **图 5-6 混合**：DDPG 425.2±5.8 → +闭式a 435.0±10.4（+2.3%）→ DDPG-A 474.8±7.2（+11.7%）= Alg.1 的 98.4%、NOMA-B 的 89.2%；ckpt std 9.4/18.3/1.8（DDPG-A 最小：解析层抹平 ckpt 间 ρ/a 差异）。
+- **图 5-8 精度**：A(1.0)=0.504、A(0.5)=0.493、A(0.25)=0.463（4 倍压缩仅 −8.2%；0 dB 时 −15.4%、20 dB 时 −6.3%）；拟合 R²=0.931、RMSE=0.0045；基线（A≡1）404.4 → 实测加权 198.1 Mbps（49.0%）、假想 Zhang 型 317.1（78.4%）；贴下界 66.7%→56.8%（均值 ρ 0.309→0.326）。
+
+## 0.3 复现（在 code/ 目录，`E:\Graduation_project\mid-term\envs\rsma_sem\python.exe`）
+
+```powershell
+$env:PYTHONIOENCODING='utf-8'
+E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_los.py        # 图 5-1..5-5 + fig_data_summary.json
+E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_hybrid.py       # 图 5-6
+E:\Graduation_project\mid-term\envs\rsma_sem\python.exe scripts\zhao_plot_accuracy.py    # 图 5-8
+# 部分重画：... scripts\zhao_plot_los.py --only fig_p0,fig_noise
+# 图 5-7 fig_fair / 附图 fig_fig10：脚本未改，文件保持原样（zhao_plot_fair.py / zhao_plot_fig10.py 仍可复现）
+```
+
+三个脚本均逐项断言数据锚点（扫描默认点四处一致、主表 482.5/485.4/532.3/202.0/148.4/74.4、混合 425.2/435.0/474.8 及两种 std、学习曲线末 100 ep 均值与违约步占比、A(ρ) 三点与拟合参数、fusion 基线/加权/假想三值），防误读旧 tag；只写 `figs/los/`，不改 `results/`，不 commit。
+
+---
+
+# 以下为定标前批次（第十三～十八批）的历史记录（口径：p0=0.005 W、c_min=2×10⁵ bps；旧五线命名 RSMA+/NOMA/RSMA(0.2)/SDMA/NonSem；单位 ×10⁸ bps；**与上表 5-1～5-8 重校准口径不可横向比较**）
+
+> 原 README（第十三批基础复核修复后重画 + 第十五批 fig_fair + 第十八批 fig_fig10）——保留作历史存档与图 5-7/fig_fig10 的口径说明。
 
 ## 1. 本轮重画对应的三处修复
 

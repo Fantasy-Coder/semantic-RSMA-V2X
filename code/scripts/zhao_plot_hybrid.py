@@ -1,20 +1,28 @@
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""zhao_plot_hybrid.py —— 图 5-6：DDPG 与解析层混合策略（V2X highway-LOS，基础修复后 os5）。
+"""zhao_plot_hybrid.py —— 图 5-6：DDPG 与解析层混合策略（V2X-LOS，重校准定标点）。
 
-数据（全部为第十三批修复后重跑）：
-    * results/zhao_los2_A/sweep_p0_summary.csv 默认点（p0=0.005 W）→ PSCom-RSMA+、PSCom-NOMA；
-    * results/zhao_hybrid_ddpg_los_os5/bench.csv → DDPG、DDPG+闭式a、DDPG+解析rho,a（os5 重训）；
-    * results/zhao_hybrid_ddpg_los2/bench.csv    → DDPG-A(os2)（旧动作范围，仅末柱对照）。
+数据（第二十批重校准，p0=0.04 W、c_min=1e7 bps）：
+    * results/zhao_hybrid_recal/bench.csv —— DDPG / DDPG+闭式a / DDPG-A
+      （重训 zhao_ddpg_recal_s0..3 的 4 ckpt × 4 评测 seed × 4 ep = 1920 步/线；
+       ±seed = 4 seed 均值间 ddof=1 std（先对 ckpt 平均），ckpt std 见脚注）；
+    * results/zhao_v2x_recal/main_summary.csv —— 主表参照线（表 5-1，同定标点、
+      480 步直接评估）：NOMA-B / RSMA+ (ref) / RSMA (Alg.1) / SDMA / NonSem。
 
-画法：6 条柱按 Σc 降序；误差棒 = ±1 ckpt std（4 个 ckpt 各 480 步 eval 均值的 ddof=1 std，
-对 DDPG / 混合三线；旧 os2 同样用 ckpt std）；RSMA+/NOMA 误差棒 = 4 seed std。
-os5 的 seed std 仅在 README/总表脚注出现，不用作误差棒。全部 c_min_ok=1.000。
-风格与 zhao_plot_los.py 保持一致（Arial + Microsoft YaHei、白底浅灰网格、300 dpi、PDF 嵌入字体）。
+画法：3 条柱（DDPG → DDPG+闭式a → DDPG-A，按 Σc 升序）+ 5 条主表参照虚线
+（右侧标注数值）；柱内白字数值；误差棒 = ±1 seed std（与表 5-2 的 ± 列一致）。
+风格与 zhao_plot_los.py 一致（Arial + Microsoft YaHei、白底浅灰网格、300 dpi、
+PDF 嵌入字体）；缺字零容忍。
+
+复现（在 code/ 目录）：
+    $env:PYTHONIOENCODING='utf-8'
+    E:\\Graduation_project\\mid-term\\envs\\rsma_sem\\python.exe scripts\\zhao_plot_hybrid.py
 """
 from __future__ import annotations
 
 import csv
 import os
+import warnings
 
 import numpy as np
 import matplotlib
@@ -30,11 +38,13 @@ OUT = os.path.join(CODE, "figs", "los")
 os.makedirs(OUT, exist_ok=True)
 
 C_RSMA = "#B5475B"
+C_RSMA02 = "#3F7FAE"
 C_NOMA = "#D89B3C"
+C_SDMA = "#16857C"
+C_NONSEM = "#7F919B"
 C_DDPG = "#1F6F8B"
 C_DDPGA = "#2E8B57"
 C_DDPGA_CLOSED = "#5B8FBE"
-C_DDPGA_OLD_FACE = "#C9E2D3"
 C_INK = "#25313A"
 C_MUTED = "#6B7785"
 C_GRID = "#DDE3E8"
@@ -91,10 +101,6 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def pct_val(a, b):
-    return (b / a - 1.0) * 100.0
-
-
 def tidy(ax, grid_axis="y"):
     ax.set_axisbelow(True)
     if grid_axis:
@@ -107,131 +113,128 @@ def tidy(ax, grid_axis="y"):
     ax.tick_params(length=2.8, width=0.7, pad=2.5, labelsize=8.3)
 
 
-def _sweep_rows(folder, name):
-    return read_csv(os.path.join(RES, folder, f"sweep_{name}_summary.csv"))
-
-
-def _default_analytic():
-    """从 zhao_los2_A p0 默认点取 RSMA+/NOMA；与 bandwidth=10 / noise=1 交叉核对。"""
-    rows = _sweep_rows("zhao_los2_A", "p0")
-    d = {(round(float(r["param_value"]), 6), r["policy"]): r for r in rows}
-    out = {}
-    for pol in ("PSCom-RSMA+", "PSCom-NOMA"):
-        out[pol] = {"mean": float(d[(0.005, pol)]["sum_c_mean"]),
-                    "std": float(d[(0.005, pol)]["sum_c_seed_std"])}
-    # 默认点在 B=10 / noise=1 两套扫描中应逐位相同
-    for folder, name in (("zhao_los2_B", "bandwidth"), ("zhao_los2_B", "noise")):
-        rr = _sweep_rows(folder, name)
-        x = 10.0 if name == "bandwidth" else 1.0
-        dd = {(round(float(r["param_value"]), 6), r["policy"]): r for r in rr}
-        for pol in out:
-            assert abs(float(dd[(x, pol)]["sum_c_mean"]) - out[pol]["mean"]) < 1e-6, (name, pol)
-            assert abs(float(dd[(x, pol)]["sum_c_seed_std"]) - out[pol]["std"]) < 1e-6, (name, pol)
-    assert abs(out["PSCom-RSMA+"]["mean"] - 6.0697939949e8) < 1e4
-    assert abs(out["PSCom-NOMA"]["mean"] - 4.8477028076e8) < 1e4
-    return out
-
-
-def _hybrid(tag):
-    rows = read_csv(os.path.join(RES, tag, "bench.csv"))
-    out = {}
-    for r in rows:
-        assert abs(float(r["c_min_ok"]) - 1.0) < 1e-12
-        assert int(float(r["n_steps"])) == 1920
-        out[r["policy"]] = {
-            "mean": float(r["sum_c_mean"]),
-            "seed_std": float(r["sum_c_seed_std"]),
-            "ckpt_std": float(r["sum_c_ckpt_std"]),
-            "cmin": float(r["c_min_ok"]),
-            "pc_mean": float(r["p_c_frac_mean"]),
-        }
-    assert set(out) == {"DDPG", "DDPG+闭式a", "DDPG+解析rho,a"}
-    return out
+def pct_val(a, b):
+    return (b / a - 1.0) * 100.0
 
 
 def main():
-    analytic = _default_analytic()
-    h5 = _hybrid("zhao_hybrid_ddpg_los_os5")
-    h2 = _hybrid("zhao_hybrid_ddpg_los2")
+    warnings.filterwarnings("error", message=".*Glyph.*")
 
-    # 关键锚点（第十三批总表）
-    assert abs(h5["DDPG"]["mean"] - 4.1679585680e8) < 1e4
-    assert abs(h5["DDPG+闭式a"]["mean"] - 4.7494123756e8) < 1e4
-    assert abs(h5["DDPG+解析rho,a"]["mean"] - 5.4948245967e8) < 1e4
-    assert abs(h5["DDPG"]["ckpt_std"] - 4.2954007760e7) < 1e3
-    assert abs(h5["DDPG+闭式a"]["ckpt_std"] - 3.0368743898e7) < 1e3
-    assert abs(h5["DDPG+解析rho,a"]["ckpt_std"] - 1.9163851106e7) < 1e3
-    assert abs(h2["DDPG"]["mean"] - 2.5098041361e8) < 1e4
-    assert abs(h2["DDPG+闭式a"]["mean"] - 2.6812225321e8) < 1e4
-    assert abs(h2["DDPG+解析rho,a"]["mean"] - 3.9898264740e8) < 1e4
-    assert abs(h2["DDPG+解析rho,a"]["ckpt_std"] - 7.1456914133e6) < 1e3
+    # ---- 混合三线（重校准重训，1920 步/线）----
+    rows = read_csv(os.path.join(RES, "zhao_hybrid_recal", "bench.csv"))
+    hy = {}
+    for r in rows:
+        assert abs(float(r["c_min_ok"]) - 1.0) < 1e-12, r["policy"]
+        assert int(float(r["n_steps"])) == 1920, r["policy"]
+        hy[r["policy"]] = {
+            "mean": float(r["sum_c_mean"]) / 1e6,
+            "seed_std": float(r["sum_c_seed_std"]) / 1e6,
+            "ckpt_std": float(r["sum_c_ckpt_std"]) / 1e6,
+            "reward": float(r["reward"]),
+            "pc": float(r["p_c_frac_mean"]),
+        }
+    assert set(hy) == {"DDPG", "DDPG+闭式a", "DDPG+解析rho,a"}, sorted(hy)
+    anchors = {"DDPG": (425.2, 5.8, 9.4), "DDPG+闭式a": (435.0, 10.4, 18.3),
+               "DDPG+解析rho,a": (474.8, 7.2, 1.8)}
+    for k, (m, ss, cs) in anchors.items():
+        assert abs(hy[k]["mean"] - m) < 0.15, (k, hy[k]["mean"])
+        assert abs(hy[k]["seed_std"] - ss) < 0.15, (k, hy[k]["seed_std"])
+        assert abs(hy[k]["ckpt_std"] - cs) < 0.15, (k, hy[k]["ckpt_std"])
 
-    rsma = analytic["PSCom-RSMA+"]
-    noma = analytic["PSCom-NOMA"]
-    d5 = h5["DDPG"]
-    a5 = h5["DDPG+闭式a"]
-    h_a5 = h5["DDPG+解析rho,a"]
-    h_a2 = h2["DDPG+解析rho,a"]
-
-    bars = [
-        # label, mean, err, err_kind, color, old
-        ("PSCom-RSMA+", rsma["mean"], rsma["std"], "seed_std", C_RSMA, False),
-        ("DDPG-A(os5)", h_a5["mean"], h_a5["ckpt_std"], "ckpt_std", C_DDPGA, False),
-        ("PSCom-NOMA", noma["mean"], noma["std"], "seed_std", C_NOMA, False),
-        ("DDPG+闭式a(os5)", a5["mean"], a5["ckpt_std"], "ckpt_std", C_DDPGA_CLOSED, False),
-        ("DDPG(os5)", d5["mean"], d5["ckpt_std"], "ckpt_std", C_DDPG, False),
-        ("DDPG-A(os2，旧)", h_a2["mean"], h_a2["ckpt_std"], "ckpt_std", C_DDPGA_OLD_FACE, True),
+    # ---- 主表参照（480 步直接评估，同定标点）----
+    mrows = read_csv(os.path.join(RES, "zhao_v2x_recal", "main_summary.csv"))
+    main = {r["scheme"]: float(r["mean_mbps"]) for r in mrows}
+    refs = [  # (显示名, 值, 颜色, 线型)
+        ("PSCom-NOMA-B", main["PSCom-NOMA-B"], C_NOMA, (0, (4.2, 2.0))),
+        ("PSCom-RSMA+ (ref)", main["PSCom-RSMA+ (ref)"], C_RSMA, (0, (4.2, 2.0))),
+        ("PSCom-RSMA (Alg.1)", main["PSCom-RSMA (Alg.1)"], C_RSMA02, (0, (1.6, 1.9))),
+        ("PSCom-SDMA", main["PSCom-SDMA"], C_SDMA, (0, (4.2, 2.0))),
+        ("Non-semantic-RSMA", main["Non-semantic-RSMA"], C_NONSEM, (0, (4.2, 2.0))),
     ]
-    assert all(bars[i][1] > bars[i + 1][1] for i in range(len(bars) - 1)), [b[1] for b in bars]
+    anchors_main = {"PSCom-NOMA-B": 532.3, "PSCom-RSMA+ (ref)": 485.4,
+                    "PSCom-RSMA (Alg.1)": 482.5, "PSCom-SDMA": 202.0,
+                    "Non-semantic-RSMA": 148.4}
+    for name, v, _, _ in refs:
+        assert abs(v - anchors_main[name]) < 0.15, (name, v)
 
-    labels = [b[0] for b in bars]
-    vals = np.array([b[1] for b in bars], float) / 1e8
-    errs = np.array([b[2] for b in bars], float) / 1e8
-    colors = [b[4] for b in bars]
-    old = [b[5] for b in bars]
-    x = np.arange(len(bars))
-    edgecolors = ["#2E8B57" if o else "white" for o in old]
-    hatches = ["////" if o else None for o in old]
+    d = hy["DDPG"]
+    a = hy["DDPG+闭式a"]
+    h = hy["DDPG+解析rho,a"]
+    rsma_a1 = main["PSCom-RSMA (Alg.1)"]
+    noma = main["PSCom-NOMA-B"]
+    assert d["mean"] < a["mean"] < h["mean"] < rsma_a1 < noma
 
-    fig, ax = plt.subplots(figsize=(7.2, 3.85), layout="constrained")
-    ax.bar(x, vals, width=0.62, color=colors, edgecolor=edgecolors, linewidth=0.75,
-           hatch=hatches, zorder=2, alpha=0.97)
-    for i in range(len(vals)):
+    bars = [  # (标签, 值, seed std, 颜色)
+        ("DDPG\n（重校准重训，os5）", d["mean"], d["seed_std"], C_DDPG),
+        ("DDPG+闭式a\n（a 换闭式最优）", a["mean"], a["seed_std"], C_DDPGA_CLOSED),
+        ("DDPG-A\n（DDPG+解析 ρ,a）", h["mean"], h["seed_std"], C_DDPGA),
+    ]
+    x = np.arange(3)
+    vals = np.array([b[1] for b in bars])
+    errs = np.array([b[2] for b in bars])
+    cols = [b[3] for b in bars]
+
+    fig, ax = plt.subplots(figsize=(7.2, 3.9), dpi=300, layout="constrained")
+    ax.bar(x, vals, width=0.62, color=cols, edgecolor="white", linewidth=0.8,
+           zorder=2, alpha=0.97)
+    for i in range(3):
         ax.errorbar(x[i], vals[i], yerr=errs[i], fmt="none", ecolor=C_INK,
                     elinewidth=1.0, capsize=2.6, capthick=1.0, zorder=5)
-        ax.text(x[i], vals[i] + errs[i] + 0.085, f"{vals[i]:.3f}", ha="center", va="bottom",
-                fontsize=8.3, color=C_INK, fontweight="bold" if not old[i] else "normal",
-                zorder=6)
+        ax.text(x[i], vals[i] - 14.0, f"{vals[i]:.1f}", ha="center", va="top",
+                fontsize=8.6, color="white", fontweight="bold", zorder=6)
+    # 主表参照线（右侧标注；RSMA+ 与 Alg.1 仅差 2.8 Mbps，标签上下错开）
+    for name, v, c, ls in refs:
+        ax.axhline(v, color=c, ls=ls, lw=1.05, zorder=1.5, alpha=0.9)
+    lx = 2.44
+    ax.text(lx, refs[0][1] + 4.0, f"{refs[0][0]}  {refs[0][1]:.1f}", ha="left",
+            va="bottom", fontsize=6.9, color=refs[0][2], fontweight="bold", zorder=10)
+    ax.text(lx, refs[1][1] + 4.0, f"{refs[1][0]}  {refs[1][1]:.1f}", ha="left",
+            va="bottom", fontsize=6.9, color=refs[1][2], fontweight="bold", zorder=10)
+    ax.text(lx, refs[2][1] - 4.0, f"{refs[2][0]}  {refs[2][1]:.1f}", ha="left",
+            va="top", fontsize=6.9, color=refs[2][2], fontweight="bold", zorder=10)
+    ax.text(lx, refs[3][1] + 4.0, f"{refs[3][0]}  {refs[3][1]:.1f}", ha="left",
+            va="bottom", fontsize=6.9, color=refs[3][2], zorder=10)
+    ax.text(lx, refs[4][1] + 4.0, f"{refs[4][0]}  {refs[4][1]:.1f}", ha="left",
+            va="bottom", fontsize=6.9, color=refs[4][2], zorder=10)
+
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=7.55)
-    ax.set_ylabel("语义速率和 Σc（×10⁸ bps）")
-    ax.set_ylim(0.0, 7.25)
-    ax.yaxis.set_major_locator(MultipleLocator(1.0))
-    ax.set_xlim(-0.62, 5.62)
+    ax.set_xticklabels([b[0] for b in bars], fontsize=7.7, linespacing=1.3)
+    ax.set_ylabel("语义速率和 Σc（Mbps）")
+    ax.set_ylim(0.0, 730.0)
+    ax.yaxis.set_major_locator(MultipleLocator(100.0))
+    ax.set_xlim(-0.62, 3.62)
     tidy(ax, "y")
 
-    # 右上空白区注记（全部由数据现算）
-    ax.text(0.985, 0.965,
-            f"os5 = out_scale=5 重训；DDPG(os5) → +闭式a → DDPG-A："
-            f"{d5['mean'] / 1e8:.3f} → {a5['mean'] / 1e8:.3f} → {h_a5['mean'] / 1e8:.3f}×10⁸"
-            f"（+{pct_val(d5['mean'], h_a5['mean']):.1f}%）\n"
-            f"DDPG-A(os5) = RSMA+ 的 {h_a5['mean'] / rsma['mean'] * 100:.1f}%，"
-            f"NOMA 的 {h_a5['mean'] / noma['mean'] * 100:.1f}%；全部 6 条 c_min_ok = 1.000",
-            transform=ax.transAxes, ha="right", va="top", fontsize=7.0, color=C_INK,
-            linespacing=1.45, zorder=30,
-            bbox=dict(boxstyle="round,pad=0.42,rounding_size=0.5", facecolor="#F6F9FB",
-                      edgecolor="#D7E1E8", linewidth=0.7))
+    # 右上注记（数据现算；置于 NOMA-B 参照线及其右侧标签之上）
+    ax.text(0.985, 0.972,
+            f"DDPG → +闭式a → DDPG-A：{d['mean']:.1f} → {a['mean']:.1f} → "
+            f"{h['mean']:.1f} Mbps（+{pct_val(d['mean'], a['mean']):.1f}% / "
+            f"+{pct_val(d['mean'], h['mean']):.1f}%）\n"
+            f"DDPG-A = RSMA(Alg.1) {rsma_a1:.1f} 的 {h['mean'] / rsma_a1 * 100:.1f}%、"
+            f"NOMA-B {noma:.1f} 的 {h['mean'] / noma * 100:.1f}%；c_min_ok = 1.000\n"
+            f"误差棒 = ±1 seed std；ckpt std = {d['ckpt_std']:.1f} / "
+            f"{a['ckpt_std']:.1f} / {h['ckpt_std']:.1f} Mbps；mean p_c ≈ {d['pc']:.3f}",
+            transform=ax.transAxes, ha="right", va="top", fontsize=7.0,
+            color=C_INK, linespacing=1.45, zorder=30,
+            bbox=dict(boxstyle="round,pad=0.42,rounding_size=0.5",
+                      facecolor="#F6F9FB", edgecolor="#D7E1E8", linewidth=0.7))
 
     fig.suptitle(
-        "V2X highway-LOS · DDPG 与解析层的混合策略（K=8，v=50 km/h，B=10 MHz，p0=0.005 W，Pmax=1 W）\n"
-        "4 ckpt × 4 seed × 4 ep = 1920 步/线；误差棒：解析线 ±1 seed std，DDPG/混合 ±1 ckpt std（n=4）；斜纹柱 = 旧 os2 对照",
+        "V2X highway-LOS · DDPG 与解析层混合策略（K=8，v=50 km/h；重校准定标 "
+        "p0=0.04 W、c_min=1×10⁷ bps）\n"
+        "3 条柱 = 4 ckpt × 4 seed × 4 ep = 1920 步/线；误差棒 = ±1 seed std；"
+        "虚/点线 = 主表参照（480 步直接评估）",
         fontsize=9.15, fontweight="bold", x=0.5, linespacing=1.38,
     )
+    fig.canvas.draw()      # 先以 fig.dpi=300 完成布局，再统一导出（宽度一致）
     for ext in ("png", "pdf"):
         fig.savefig(os.path.join(OUT, f"fig_hybrid.{ext}"), format=ext,
                     dpi=300 if ext == "png" else None)
     plt.close(fig)
     print("[fig] fig_hybrid.png / .pdf", flush=True)
+    print(f"  DDPG {d['mean']:.1f}±{d['seed_std']:.1f}(seed)/{d['ckpt_std']:.1f}(ckpt)  "
+          f"+闭式a {a['mean']:.1f}±{a['seed_std']:.1f}/{a['ckpt_std']:.1f}  "
+          f"DDPG-A {h['mean']:.1f}±{h['seed_std']:.1f}/{h['ckpt_std']:.1f} Mbps", flush=True)
 
 
 if __name__ == "__main__":
