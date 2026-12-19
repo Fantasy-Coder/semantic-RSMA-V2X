@@ -129,7 +129,7 @@ DDPG-A(os5) 与 RSMA+ 的剩余差距 5.75e7 bps（9.5%）来自 actor 的 p_c�
 
 - `docs/论文-第1章-Zhao口径.md`（绪论，已按修复后数字、公平对照、原设置复现与 Algorithm 1–3 更新）
 - `docs/论文-第2章-Zhao口径.md`（系统模型，参数表 V2X highway LOS；模型未变）
-- `docs/论文-第3-6章-V2X-LOS.md`（方法/仿真设置/结果/结论，约 1.73 万汉字 / 约 7.87 万字符，7 图 9 表；含 §5.9 原设置复现与 Algorithm 1–3）
+- `docs/论文-第3-6章-V2X-LOS.md`（方法/仿真设置/结果/结论，约 1.73 万汉字 / 约 7.87 万字符，8 图 9 表；含 §5.9 原设置复现与 Algorithm 1–3）
 - 合并稿：`paper/论文初稿-V2X-LOS.md`、`paper/论文初稿-V2X-LOS.docx`（需按本页数字重新合并）
 - 结果：`docs/结果-Zhao-第十二批-编码修复后扫描A.md`、`...扫描B.md`、`docs/结果-Zhao-第十三批-基础复核总表.md`、`docs/结果-Zhao-第十四批-SCA实现与对照.md`、`docs/结果-Zhao-第十五批-波束W优化公平对照与低SNR探针.md`、`docs/结果-Zhao-第十六批-原文设置修复后重跑.md`、`docs/结果-Zhao-第十七批-Algorithm1-3实现与对照.md`、`docs/结果-Zhao-第十八批-Fig10计算功率占比扫描.md`、`docs/复现验收-V1-V8.md`、`docs/反思-我把复现做坏了.md`、`docs/原文口径对照表.md`、`docs/学习/09-Zhao原文结论vs我们结果-差异清单.md`
 - 场景与诊断：`docs/学习/07-V2X信道RSMA退化诊断.md`、`docs/学习/06-V2X语义RSMA论文-设置与结论.md`、`docs/学习/00-学习总结与整改计划.md`
