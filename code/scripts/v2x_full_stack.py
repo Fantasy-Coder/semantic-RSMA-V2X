@@ -81,7 +81,7 @@ def solve_full_stack(params, gamma_arr, snr_db_arr, A_min):
 
     best = None
 
-    # 尝试逐用户 ρ 和均匀 ρ 两种模式
+    # 尝试逐用户 ρ 和均匀 ρ 两种模式，搜索最优 p_c
     for mode, rho_arr in [("per_user", rho_ideal),
                           ("uniform_weak", np.full(K, rho_ideal[WEAK_SEM[0]]))]:
         # uniform_weak 模式：所有语义用户用最弱用户的最优 ρ
@@ -93,7 +93,9 @@ def solve_full_stack(params, gamma_arr, snr_db_arr, A_min):
                     rho_arr[k] = rho_ideal[WEAK_SEM[0]]
 
         for pc in PC_GRID:
-            p_comp = params.p0 * np.sum(params.load(rho_arr[np.arange(K)[np.isin(np.arange(K), WEAK_SEM + STRONG_SEM)]]))
+            # 只对语义用户计算 f(ρ)
+            sem_rho = rho_arr[np.arange(K)[np.isin(np.arange(K), WEAK_SEM + STRONG_SEM)]]
+            p_comp = params.p0 * np.sum(params.load(sem_rho))
             if p_comp >= params.P_max: continue
             p_tx = params.P_max - p_comp
             if p_tx <= 0.01: continue
