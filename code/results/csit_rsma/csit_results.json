@@ -1,0 +1,42 @@
+[
+  {
+    "alpha": 0.0,
+    "p_c": 0.4890655619814616,
+    "rsma_mbps": 610.0915385458806,
+    "sdma_mbps": 372.60414622590343,
+    "noma_mbps": 367.9878745518237,
+    "rsma_over_sdma": 1.6373718454973731,
+    "rsma_over_noma": 1.6579120692194476,
+    "n_states": 12
+  },
+  {
+    "alpha": 0.2,
+    "p_c": 0.47509896978779476,
+    "rsma_mbps": 110.02722684486392,
+    "sdma_mbps": 0,
+    "noma_mbps": 155.72718635849097,
+    "rsma_over_sdma": 0,
+    "rsma_over_noma": 0.7065383342352074,
+    "n_states": 1
+  },
+  {
+    "alpha": 0.5,
+    "p_c": 0.45537708945290983,
+    "rsma_mbps": 225.2473218360641,
+    "sdma_mbps": 143.90886006303572,
+    "noma_mbps": 181.81572125920331,
+    "rsma_over_sdma": 1.5652081583955295,
+    "rsma_over_noma": 1.2388770359134293,
+    "n_states": 1
+  },
+  {
+    "alpha": 0.8,
+    "p_c": 0.4670166861359186,
+    "rsma_mbps": 0,
+    "sdma_mbps": 0,
+    "noma_mbps": 185.41984947788805,
+    "rsma_over_sdma": 0,
+    "rsma_over_noma": 0.0,
+    "n_states": 0
+  }
+]
