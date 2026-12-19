@@ -1,0 +1,23 @@
+{
+  "energy_efficient": {
+    "mean_P_tx": 1.0,
+    "mean_p_comp": 0.8960000000000002,
+    "mean_sum_c_mbps": 373.8432941247845,
+    "mean_EE_mbps_per_W": 373.8432941247845,
+    "mean_rho": 0.29999999999999993,
+    "mean_pc": 0.9800000000000001
+  },
+  "rate_optimal": {
+    "mean_P_tx": 1.0,
+    "mean_p_comp": 0.8960000000000002,
+    "mean_sum_c_mbps": 373.8432941247845,
+    "mean_EE_mbps_per_W": 373.8432941247845,
+    "mean_rho": 0.29999999999999993,
+    "mean_pc": 0.9800000000000001
+  },
+  "comparison": {
+    "ee_gain": 1.0,
+    "rate_loss_pct": 0.0,
+    "power_saving_pct": 0.0
+  }
+}
