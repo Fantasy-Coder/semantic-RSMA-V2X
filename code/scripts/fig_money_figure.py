@@ -53,24 +53,21 @@ ax.set_ylim(0, 0.9)
 ax.grid(axis="y", alpha=0.2)
 
 # ================================================================
-# (b) 结果：增益
+# (b) 结果：增益（真实 DeepSC 数据 + 合成对照）
 # ================================================================
 ax = axes[0, 1]
-# 从实验数据
-spans = [5, 10, 15, 20, 25, 30]
-gains = [1.00, 1.25, 1.43, 1.44, 1.70, 1.82]
-ax.plot(spans, gains, "o-", color="#2196F3", linewidth=2.5, markersize=10, zorder=5)
-ax.fill_between(spans, 1.0, gains, alpha=0.15, color="#2196F3")
+labels_g = ["Synthetic\n(β=0.30)", "Real DeepSC\n(β=0.306)"]
+gains_bar = [1.51, 2.25]
+colors_g = ["#BDBDBD", "#4CAF50"]
+bars = ax.bar(labels_g, gains_bar, color=colors_g, edgecolor="black", linewidth=0.5, width=0.5)
+for b, v in zip(bars, gains_bar):
+    ax.text(b.get_x() + b.get_width()/2, b.get_height() + 0.05,
+            f"{v:.2f}x", ha="center", va="bottom", fontsize=12, fontweight="bold")
 ax.axhline(y=1.0, color="gray", linestyle=":", alpha=0.5)
-ax.text(6, 1.03, "no gain", fontsize=8, color="gray")
-ax.annotate("1.51× mean\n(10 seeds)", (20, 1.44), textcoords="offset points",
-            xytext=(-50, 20), fontsize=9, fontweight="bold", color="#1565C0",
-            arrowprops=dict(arrowstyle="->", color="#1565C0", lw=1.5))
-ax.set_xlabel("SNR Span (dB)")
 ax.set_ylabel("Per-User / Uniform Gain")
-ax.set_title("(b) Result: Gain Increases with SNR Diversity", fontweight="bold", fontsize=10)
-ax.set_ylim(0.9, 2.0)
-ax.grid(alpha=0.2)
+ax.set_title("(b) Real Data Validated: 2.25x Gain", fontweight="bold", fontsize=10)
+ax.set_ylim(0, 2.8)
+ax.grid(axis="y", alpha=0.2)
 
 # ================================================================
 # (c) 理论：闭式解验证
