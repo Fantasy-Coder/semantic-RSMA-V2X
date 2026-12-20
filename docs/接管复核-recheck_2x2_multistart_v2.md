@@ -1,4 +1,4 @@
-# 接管复核：对称 RZF/随机多初值（recheck_2x2_multistart_v2）
+# 接管复核：对称 RZF/随机多初值 + 轻载 8 天线修正
 
 > 2026-12-20 13:47，DeepSeek 接手 `docs/gemini交接文档13.md` 后。  
 > 脚本：`code/scripts/recheck_2x2_multistart_v2.py`  
@@ -68,15 +68,36 @@ R/S .9989/.9994 等）不可作为 M=8 结果引用，直到按臂重跑。该�
 - 能说：在 (K=8,M=4)、ρ=.25 的过载点、η=.30/.60 两档，在“每 seed 6 个独立起点”
   这一更充分的共同预算下，RSMA 仍高于 SDMA（24/24，CI>1）；RSMA 的极小值是
   1434.8/1370.8，不再有 416 尾部。
-- 不能说：K>M 的因果已被证明（还缺完整的 (4,4)/(8,8) 等 K×M 对照）；也不能用
-  本结果替代轻载臂——轻载仍有 4 天线 SNR 错配待重跑；也不能把 R/NS=6.39 当结论。
-- 下一步：先按 M=8 重跑轻载 (4,8)（修 `n_ant` 错配，并用独立 Problem + 同等预算
-  的多起点），再做旧 v3 的 SDMA 多初值核查，最后才扩 η 相图。
+- 不能说：K>M 的因果已被证明（还缺完整的 (4,4)/(8,8) 等 K×M 对照）；也不能把
+  R/NS=6.39 当结论。
 
-## 五、复现
+## 五、轻载 (4,8) 的 n_ant 修正后结果
+
+脚本 `code/scripts/recheck_2x2_multistart_light_v2.py` 把 cfg 副本的
+`scenario.n_antennas` 设成 M=8，协议与过载 v2 相同（rho=.25，24 seeds，max_iter=600，
+每方法 6 个独立 Problem 起点）。结果在 `code/results/recheck_2x2_multistart_light_v2/`。
+
+| η_max | RSMA 均值 | SDMA 均值 | R/S 均值 [95% CI] | R>S | 配对差 (Mbps) | p_c | NonSem |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| .30 | 2024.18 | 2024.24 | .999973 [.999956,.999986] | 0/24 | −0.055 | .024% | 518.7 |
+| .60 | 1895.10 | 1895.14 | .999977 [.999963,.999988] | 0/24 | −0.044 | .020% | 509.5 |
+
+- 修正前的老轻载表（1862.1/1734.3 等）作废：修正后绝对吞吐从 1862→2024、1734→1895 Mbps。
+- 可行率全 1.0、每 seed 最佳 RSMA/SDMA 起点全收敛；NonSem 平均 518.7/509.5、全起点
+  收敛率 96.5%/97.2%，优于过载档（过载 NonSem 的尾部仍未解决）。
+- **应写“打平”，不能写“SDMA 赢”**：差 0.055/0.044 Mbps（<0.003%），CI 略低于 1
+  仅因配对 bootstrap 精度高。RSMA 的 24/24 最佳起点都是 MRT，p_c≈0.02%，几乎退化为
+  SDMA；1-layer RSMA 理论上包含 SDMA（p_c=0），当前 SCA 未完全落到端点。如需要严格
+  达到理论下界 ≥ SDMA，只需把 SDMA 的解作为 RSMA 的 p_c=0 候选（或补 p_c=0 起点）。
+- **这补上了原 2×2 对照的缺口**：η=.30 轻载 R/S .999973 vs 过载 1.1892；η=.60 轻载
+  .999977 vs 过载 1.1913，方向与旧表一致，但绝对数和 CI 已更新。
+- 下一步依次为：旧 v3 的 SDMA 多初值复核 → 处理过载 NonSem 尾部 → f_PG+eta 相图。
+
+## 六、复现
 
 ```powershell
 cd E:\Graduation_project\mid-term\code
 $env:PYTHONIOENCODING='utf-8'; $env:PYTHONDONTWRITEBYTECODE='1'
 & '..\envs\rsma_sem\python.exe' scripts\recheck_2x2_multistart_v2.py
+& '..\envs\rsma_sem\python.exe' scripts\recheck_2x2_multistart_light_v2.py
 ```
