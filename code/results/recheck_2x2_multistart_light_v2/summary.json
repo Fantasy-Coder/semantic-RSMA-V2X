@@ -16,9 +16,9 @@
       "solver_tol": 1e-06
     },
     "h_seed_base": 20261220,
-    "note": "fresh cvxpy Problem per start; RSMA/NonSem MRT3+RZF3; SDMA MRT+RZF+4 random"
+    "note": "fresh cvxpy Problem per start; RSMA/NonSem MRT3+RZF3; SDMA MRT+RZF+4 random; NonSem additionally seeded by SDMA solution with zero common stream; cfg n_ant=M=8"
   },
-  "elapsed_s": 69.07687067985535,
+  "elapsed_s": 80.78646659851074,
   "cells": [
     {
       "K": 4,
@@ -85,11 +85,11 @@
       },
       "nonsem_best_mbps": {
         "n": 24,
-        "mean": 518.6749038009315,
-        "std": 41.64037354502991,
-        "median": 517.7090251196537,
-        "min": 440.1886852772593,
-        "max": 587.2410985159203
+        "mean": 518.6832014900434,
+        "std": 41.6431541050365,
+        "median": 517.7280338478226,
+        "min": 440.18904548001535,
+        "max": 587.2476213454621
       },
       "nonsem_mrt_best_mbps": {
         "n": 24,
@@ -106,6 +106,22 @@
         "median": 513.0821175794333,
         "min": 438.59822769452904,
         "max": 580.8408968751302
+      },
+      "nonsem_sdma_mbps": {
+        "n": 24,
+        "mean": 518.6832014900434,
+        "std": 41.6431541050365,
+        "median": 517.7280338478226,
+        "min": 440.18904548001535,
+        "max": 587.2476213454621
+      },
+      "sdma_rho1_mbps": {
+        "n": 24,
+        "mean": 518.6832014900434,
+        "std": 41.6431541050365,
+        "median": 517.7280338478226,
+        "min": 440.18904548001535,
+        "max": 587.2476213454621
       },
       "noma_mrt_mbps": {
         "n": 24,
@@ -141,21 +157,27 @@
       ],
       "ratio_rsma_nonsem": {
         "n": 24,
-        "mean": 3.9019957586869105,
-        "std": 0.007959742595750044,
-        "median": 3.9022521853295027,
-        "min": 3.8854212859613844,
-        "max": 3.9139773892467797
+        "mean": 3.9019346378610087,
+        "std": 0.00794214939463939,
+        "median": 3.9021083009483055,
+        "min": 3.885418106555922,
+        "max": 3.91393391489897
       },
       "ratio_rsma_nonsem_ci95": [
-        3.898812632597004,
-        3.9051170777310045
+        3.898763304166991,
+        3.9050672046269193
       ],
-      "ratio_rsma_nonsem_ratio_of_means": 3.902606279695787,
+      "ratio_rsma_nonsem_ratio_of_means": 3.9025438473410428,
       "rsma_gt_sdma_count": 0,
       "rsma_rzf_win_count": 0,
       "sdma_rzf_win_count": 12,
       "nonsem_rzf_win_count": 0,
+      "nonsem_sdma_win_count": 24,
+      "nonsem_best_kind_counts": {
+        "mrt": 0,
+        "rzf": 0,
+        "sdma": 24
+      },
       "rsma_best_kind_counts": {
         "mrt": 24,
         "rzf": 0
@@ -170,14 +192,15 @@
       "nonsem_feas_rate": 1.0,
       "rsma_best_conv_rate": 1.0,
       "sdma_best_conv_rate": 1.0,
+      "nonsem_best_conv_rate": 1.0,
       "rsma_conv_rate_all_starts": 0.9583333333333334,
       "sdma_conv_rate_all_starts": 1.0,
-      "nonsem_conv_rate_all_starts": 0.9652777777777778,
+      "nonsem_conv_rate_all_starts": 0.9702380952380953,
       "rsma_pcf_mean": 0.0002443502705172179,
       "rsma_pcf_median": 9.866485854494266e-05,
       "rsma_multi_min": 1710.31848761562,
       "sdma_multi_min": 1710.3208155280242,
-      "nonsem_multi_min": 440.1886852772593
+      "nonsem_multi_min": 440.18904548001535
     },
     {
       "K": 4,
@@ -244,11 +267,11 @@
       },
       "nonsem_best_mbps": {
         "n": 24,
-        "mean": 509.450052271154,
-        "std": 41.63754656480546,
-        "median": 508.483785636304,
-        "min": 430.97465814625565,
-        "max": 578.0111600744684
+        "mean": 509.4587250718139,
+        "std": 41.64027259625318,
+        "median": 508.5025794958507,
+        "min": 430.97494944890144,
+        "max": 578.019967276036
       },
       "nonsem_mrt_best_mbps": {
         "n": 24,
@@ -265,6 +288,22 @@
         "median": 504.17343338671844,
         "min": 429.4132064172713,
         "max": 571.673104029158
+      },
+      "nonsem_sdma_mbps": {
+        "n": 24,
+        "mean": 509.4587250718139,
+        "std": 41.64027259625318,
+        "median": 508.5025794958507,
+        "min": 430.97494944890144,
+        "max": 578.019967276036
+      },
+      "sdma_rho1_mbps": {
+        "n": 24,
+        "mean": 509.4587250718139,
+        "std": 41.64027259625318,
+        "median": 508.5025794958507,
+        "min": 430.97494944890144,
+        "max": 578.019967276036
       },
       "noma_mrt_mbps": {
         "n": 24,
@@ -300,21 +339,27 @@
       ],
       "ratio_rsma_nonsem": {
         "n": 24,
-        "mean": 3.7180784072603643,
-        "std": 0.023255496751452047,
-        "median": 3.7192308929680973,
-        "min": 3.6694643623659524,
-        "max": 3.753017851021831
+        "mean": 3.7180162996896318,
+        "std": 0.02323743292933859,
+        "median": 3.719092866296707,
+        "min": 3.6694618821181355,
+        "max": 3.7529606668645834
       },
       "ratio_rsma_nonsem_ci95": [
-        3.7087892522556727,
-        3.7271748426829125
+        3.7087440823749613,
+        3.7271160062114133
       ],
-      "ratio_rsma_nonsem_ratio_of_means": 3.7198939754604043,
+      "ratio_rsma_nonsem_ratio_of_means": 3.7198306496258717,
       "rsma_gt_sdma_count": 0,
       "rsma_rzf_win_count": 0,
       "sdma_rzf_win_count": 12,
       "nonsem_rzf_win_count": 0,
+      "nonsem_sdma_win_count": 24,
+      "nonsem_best_kind_counts": {
+        "mrt": 0,
+        "rzf": 0,
+        "sdma": 24
+      },
       "rsma_best_kind_counts": {
         "mrt": 24,
         "rzf": 0
@@ -329,14 +374,15 @@
       "nonsem_feas_rate": 1.0,
       "rsma_best_conv_rate": 1.0,
       "sdma_best_conv_rate": 1.0,
+      "nonsem_best_conv_rate": 1.0,
       "rsma_conv_rate_all_starts": 0.9930555555555557,
       "sdma_conv_rate_all_starts": 1.0,
-      "nonsem_conv_rate_all_starts": 0.9722222222222223,
+      "nonsem_conv_rate_all_starts": 0.9761904761904763,
       "rsma_pcf_mean": 0.00019618577396616552,
       "rsma_pcf_median": 7.184848946106712e-05,
       "rsma_multi_min": 1581.4461491505342,
       "sdma_multi_min": 1581.449631240727,
-      "nonsem_multi_min": 430.97465814625565
+      "nonsem_multi_min": 430.97494944890144
     }
   ]
 }

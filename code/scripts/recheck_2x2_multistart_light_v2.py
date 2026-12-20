@@ -184,11 +184,28 @@ def _run_seed(args):
         prob = zs.SDMASCAProblem(K, M, p.B_hz, 1.0)
         o = zs.sdma_sca_solve(h, rho, params=p, problem=prob, W0=W0, **SCA_KW)
         sd_recs.append({"kind": kind, "value": float(o["sum_c_mbps"]),
-                        "feas": bool(o["feasible"]), "conv": bool(o["converged"])})
+                        "feas": bool(o["feasible"]), "conv": bool(o["converged"]),
+                        "W": np.asarray(o["W"]).copy()})
     sb = best_of(sd_recs)
     s_mrt = sd_recs[0]
     s_rzf = sd_recs[1]
     s_rand = best_of(sd_recs[2:])
+
+    # NonSem 的遗漏起点：rho=1 的 SDMA 解（同一 rho 下）开公共流为零，仍是 RSMA 可行解。
+    # 不能拿 rho=.25 的 SDMA 解（sb["W"]）来当 NS 起点：Ptx/波束都不同；过载 3006 已实测无效。
+    # 1-layer RSMA 理论上包含 SDMA（p_c=0）；不给这个起点，NS 会停在 84 Mbps 的局部点。
+    o_sdma_rho1 = zs.sdma_sca_solve(h, np.ones(K), params=p,
+                                    problem=zs.SDMASCAProblem(K, M, p.B_hz, 1.0), **SCA_KW)
+    W0_ns_sdma = np.vstack([np.zeros((1, M), dtype=complex), np.asarray(o_sdma_rho1["W"]).copy()])
+    o_ns_sdma = zs.sca_solve(h, np.ones(K), params=p,
+                             problem=zs.RSMASCAProblem(K, M, p.B_hz, 1.0),
+                             W0=W0_ns_sdma, **SCA_KW)
+    ns_sdma_rec = {"kind": "sdma", "rc": 0.0, "value": float(o_ns_sdma["sum_c_mbps"]),
+                   "feas": bool(o_ns_sdma["feasible"]), "conv": bool(o_ns_sdma["converged"]),
+                   "pcf": float(o_ns_sdma["p_c"] / max(o_ns_sdma["tx_power"], 1e-30)),
+                   "n_iter": int(o_ns_sdma["n_iter"])}
+    ns_recs.append(ns_sdma_rec)
+    nsb = best_of(ns_recs)
 
     r = rb["value"]; sd = sb["value"]; nsv = nsb["value"]
     row = {
@@ -200,7 +217,10 @@ def _run_seed(args):
         "sdma_rand_best_mbps": s_rand["value"], "sdma_best_kind": sb["kind"],
         "sdma_feas": sb["feas"], "sdma_conv": sb["conv"],
         "nonsem_best_mbps": nsv, "nonsem_mrt_best_mbps": ns_mrt["value"], "nonsem_rzf_best_mbps": ns_rzf["value"],
+        "nonsem_sdma_mbps": ns_sdma_rec["value"],
+        "sdma_rho1_mbps": float(o_sdma_rho1["sum_c_mbps"]),
         "nonsem_best_kind": nsb["kind"], "nonsem_pcf": nsb["pcf"], "nonsem_feas": nsb["feas"],
+        "nonsem_conv": nsb["conv"],
         "noma_mrt_mbps": noma,
         "ratio_rsma_sdma": r / max(sd, 1e-12), "diff_rsma_sdma": r - sd,
         "ratio_rsma_nonsem": r / max(nsv, 1e-12),
@@ -229,6 +249,8 @@ def _summarize(g):
         "nonsem_best_mbps": _stats(a("nonsem_best_mbps")),
         "nonsem_mrt_best_mbps": _stats(a("nonsem_mrt_best_mbps")),
         "nonsem_rzf_best_mbps": _stats(a("nonsem_rzf_best_mbps")),
+        "nonsem_sdma_mbps": _stats(a("nonsem_sdma_mbps")),
+        "sdma_rho1_mbps": _stats(a("sdma_rho1_mbps")),
         "noma_mrt_mbps": _stats(a("noma_mrt_mbps")),
         "ratio_rsma_sdma": _stats(a("ratio_rsma_sdma")),
         "ratio_ci95": _boot_ci(a("ratio_rsma_sdma")),
@@ -241,6 +263,8 @@ def _summarize(g):
         "rsma_rzf_win_count": int(np.sum(a("rsma_rzf_win"))),
         "sdma_rzf_win_count": int(np.sum(a("sdma_rzf_win"))),
         "nonsem_rzf_win_count": int(np.sum(a("nonsem_rzf_win"))),
+        "nonsem_sdma_win_count": int(np.sum(a("nonsem_sdma_mbps") > a("nonsem_best_mbps") - 1e-9)),
+        "nonsem_best_kind_counts": {k: int(np.sum([x["nonsem_best_kind"] == k for x in g])) for k in ("mrt", "rzf", "sdma")},
         "rsma_best_kind_counts": {k: int(np.sum([x["rsma_best_kind"] == k for x in g])) for k in ("mrt", "rzf")},
         "sdma_best_kind_counts": {k: int(np.sum([x["sdma_best_kind"] == k for x in g])) for k in ("mrt", "rzf", "rand")},
         "rsma_feas_rate": float(np.mean(a("rsma_feas"))),
@@ -248,6 +272,7 @@ def _summarize(g):
         "nonsem_feas_rate": float(np.mean(a("nonsem_feas"))),
         "rsma_best_conv_rate": float(np.mean(a("rsma_conv"))),
         "sdma_best_conv_rate": float(np.mean(a("sdma_conv"))),
+        "nonsem_best_conv_rate": float(np.mean(a("nonsem_conv"))),
         "rsma_conv_rate_all_starts": float(np.mean(a("rsma_conv_rate"))),
         "sdma_conv_rate_all_starts": float(np.mean(a("sdma_conv_rate"))),
         "nonsem_conv_rate_all_starts": float(np.mean(a("nonsem_conv_rate"))),
@@ -285,7 +310,7 @@ def main():
     with open(os.path.join(out_dir, "summary.json"), "w", encoding="utf-8") as f:
         json.dump({"config": {"rho_u": RHO_U, "pc_inits": PC_INITS, "rzf_reg": RZF_REG,
                               "sca_kw": SCA_KW, "h_seed_base": H_SEED_BASE,
-                              "note": "fresh cvxpy Problem per start; RSMA/NonSem MRT3+RZF3; SDMA MRT+RZF+4 random"},
+                              "note": "fresh cvxpy Problem per start; RSMA/NonSem MRT3+RZF3; SDMA MRT+RZF+4 random; NonSem additionally seeded by SDMA solution with zero common stream; cfg n_ant=M=8"},
                    "elapsed_s": time.time() - t0, "cells": cells}, f, ensure_ascii=False, indent=2)
     print("[recheck_2x2_multistart_light_v2] DONE", round(time.time() - t0, 1), flush=True)
     for c in cells:
