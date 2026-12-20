@@ -53,7 +53,7 @@ RHO_GRID = (1.0, 0.85, 0.70, 0.55, 0.40, 0.30, 0.25)
 # ======================================================================
 def load_measured_curve():
     """加载 DeepSC 实测的 A(ρ) 曲线。"""
-    path = os.path.join(CODE, "results", "sem_deepsc", "accuracy_curve.json")
+    path = os.path.join(CODE, "results", "sem_deepsc_big", "accuracy_curve.json")
     if os.path.exists(path):
         with open(path) as f:
             data = json.load(f)
