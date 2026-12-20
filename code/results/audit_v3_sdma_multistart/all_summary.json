@@ -1,0 +1,35 @@
+{
+  "scope": "all",
+  "n_states": 2880,
+  "n_seeds": 24,
+  "old_rsma_mean": 1131.0624364582661,
+  "old_sdma_mean": 816.7437949272817,
+  "new_sdma_mean": 829.1639930208618,
+  "delta_sdma_mean_mbps": 12.420198093579899,
+  "delta_sdma_mean_pct": 1.5206969640566337,
+  "improved_count": 1055,
+  "old_ratio_of_means": 1.3848436235245223,
+  "new_ratio_of_means": 1.3640997992900163,
+  "old_mean_of_state_ratios": 1.3981249470519215,
+  "new_mean_of_state_ratios": 1.3734587497913207,
+  "old_mean_seed_ratio": 1.3847253612579031,
+  "new_mean_seed_ratio": 1.36399058488786,
+  "old_seed_ratio_ci95": [
+    1.375418887473831,
+    1.3935552524401722
+  ],
+  "new_seed_ratio_ci95": [
+    1.3559570726977435,
+    1.3714378103869185
+  ],
+  "best_kind_counts": {
+    "single_mrt": 931,
+    "rzf": 571,
+    "rand0": 351,
+    "rand1": 327,
+    "rand2": 368,
+    "rand3": 332
+  },
+  "elapsed_s": 331.97733187675476,
+  "note": "old rho_final kept fixed; new SDMA is a lower-bound improvement; full all=2880 states"
+}

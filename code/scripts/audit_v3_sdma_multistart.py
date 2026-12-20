@@ -30,7 +30,7 @@ if CODE not in sys.path:
 
 from src.zhao import ZhaoParams  # noqa: E402
 from src import zhao_sca as zs  # noqa: E402
-from scripts.recheck_2x2_multistart_v2 import _rzf_priv, _random_W  # noqa: E402
+from scripts.recheck_2x2_multistart_v2 import _rzf_priv, _random_W, _boot_ci  # noqa: E402
 
 RES = os.path.join(CODE, "results")
 OUT = os.path.join(RES, "audit_v3_sdma_multistart")
@@ -48,15 +48,45 @@ def load_rows():
     return rows
 
 
+def _eval_one(task):
+    """Evaluate the six SDMA starts for one old-v3 state (top-level for multiprocessing)."""
+    tag, seed, st, h, old_r, old_s, rho = task
+    p = ZhaoParams(p0=0.04, c_min=1e7, M=4)
+    Ptx = p.P_max - p.p0 * float(np.sum(p.load(rho)))
+    o0 = zs.sdma_sca_solve(h, rho, params=p,
+                           problem=zs.SDMASCAProblem(8, 4, p.B_hz, 1.0), **SCA_KW)
+    cands = {"single_mrt": float(o0["sum_c_mbps"]) if o0["feasible"] else -1.0}
+    o1 = zs.sdma_sca_solve(h, rho, params=p,
+                           problem=zs.SDMASCAProblem(8, 4, p.B_hz, 1.0),
+                           W0=_rzf_priv(h, Ptx), **SCA_KW)
+    cands["rzf"] = float(o1["sum_c_mbps"]) if o1["feasible"] else -1.0
+    for j in range(4):
+        oj = zs.sdma_sca_solve(h, rho, params=p,
+                               problem=zs.SDMASCAProblem(8, 4, p.B_hz, 1.0),
+                               W0=_random_W(h, Ptx, RAND_BASE + int(seed) * 100 + j), **SCA_KW)
+        cands[f"rand{j}"] = float(oj["sum_c_mbps"]) if oj["feasible"] else -1.0
+    bk = max(cands, key=cands.get)
+    new_s = cands[bk]
+    return {
+        "tag": tag, "seed": int(seed), "step_global": int(st),
+        "old_rsma_mbps": float(old_r), "old_sdma_mbps": float(old_s),
+        "new_sdma_mbps": float(new_s), "best_kind": bk,
+        "single_mrt_mbps": cands["single_mrt"], "rzf_mbps": cands["rzf"],
+        **{f"rand{j}_mbps": cands[f"rand{j}"] for j in range(4)},
+        "delta_mbps": float(new_s) - float(old_s),
+        "delta_pct": 100.0 * (float(new_s) / float(old_s) - 1.0),
+        "old_ratio": float(old_r) / float(old_s), "new_ratio": float(old_r) / float(new_s),
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scope", choices=("quick24", "all"), default="quick24")
+    ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     rows = load_rows()
-    p = ZhaoParams(p0=0.04, c_min=1e7, M=4)
-    records = []
-    t0 = time.time()
+    tasks = []
     for tag, zname in (("zhao_recal_refine_v3", "zhao_beam_fair/cache.npz"),
                        ("zhao_expand_refine_v3", "zhao_expand_seeds/cache_expand_2004_2023.npz")):
         z = np.load(os.path.join(RES, zname))
@@ -66,48 +96,40 @@ def main():
                 inds = inds[:1]  # 每 seed 第一个状态：固定规则，不看结果选
             for i in inds:
                 i = int(i); st = int(z["step"][i])
-                h = z["h"][i]; old_sd = rows[(tag, st, "sdma")]
-                old_rs = rows[(tag, st, "rsma")]
+                old_sd = rows[(tag, st, "sdma")]; old_rs = rows[(tag, st, "rsma")]
                 rho = np.fromstring(old_sd["rho_final"], sep=";")
-                Ptx = p.P_max - p.p0 * float(np.sum(p.load(rho)))
-
-                o0 = zs.sdma_sca_solve(h, rho, params=p,
-                                       problem=zs.SDMASCAProblem(8, 4, p.B_hz, 1.0), **SCA_KW)
-                cands = {"single_mrt": float(o0["sum_c_mbps"]) if o0["feasible"] else -1.0}
-                o1 = zs.sdma_sca_solve(h, rho, params=p,
-                                       problem=zs.SDMASCAProblem(8, 4, p.B_hz, 1.0),
-                                       W0=_rzf_priv(h, Ptx), **SCA_KW)
-                cands["rzf"] = float(o1["sum_c_mbps"]) if o1["feasible"] else -1.0
-                for j in range(4):
-                    oj = zs.sdma_sca_solve(h, rho, params=p,
-                                           problem=zs.SDMASCAProblem(8, 4, p.B_hz, 1.0),
-                                           W0=_random_W(h, Ptx, RAND_BASE + int(seed) * 100 + j), **SCA_KW)
-                    cands[f"rand{j}"] = float(oj["sum_c_mbps"]) if oj["feasible"] else -1.0
-                bk = max(cands, key=cands.get)
-                old_s = float(old_sd["best_mbps"]); new_s = cands[bk]
-                old_r = float(old_rs["best_mbps"])
-                records.append({
-                    "tag": tag, "seed": int(seed), "step_global": st,
-                    "old_rsma_mbps": old_r, "old_sdma_mbps": old_s,
-                    "new_sdma_mbps": new_s, "best_kind": bk,
-                    "single_mrt_mbps": cands["single_mrt"], "rzf_mbps": cands["rzf"],
-                    **{f"rand{j}_mbps": cands[f"rand{j}"] for j in range(4)},
-                    "delta_mbps": new_s - old_s,
-                    "delta_pct": 100.0 * (new_s / old_s - 1.0),
-                    "old_ratio": old_r / old_s, "new_ratio": old_r / new_s,
-                })
-    # output
-    if args.scope == "quick24":
-        stem = "quick24"
+                tasks.append((tag, int(seed), st, np.asarray(z["h"][i]).copy(),
+                              float(old_rs["best_mbps"]), float(old_sd["best_mbps"]), rho))
+    t0 = time.time()
+    if args.workers > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=args.workers) as ex:
+            records = list(ex.map(_eval_one, tasks, chunksize=24))
     else:
-        stem = "all"
+        records = [_eval_one(t) for t in tasks]
+    records.sort(key=lambda x: (x["seed"], x["step_global"]))
+    stem = "quick24" if args.scope == "quick24" else "all"
     with open(os.path.join(OUT, f"{stem}_rows.csv"), "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(records[0].keys())); w.writeheader(); w.writerows(records)
     old_s = np.array([x["old_sdma_mbps"] for x in records])
     new_s = np.array([x["new_sdma_mbps"] for x in records])
     old_r = np.array([x["old_rsma_mbps"] for x in records])
+    seeds = sorted(set(x["seed"] for x in records))
+    per_seed = []
+    for sd in seeds:
+        g = [x for x in records if x["seed"] == sd]
+        mr = float(np.mean([x["old_rsma_mbps"] for x in g]))
+        ms_old = float(np.mean([x["old_sdma_mbps"] for x in g]))
+        ms_new = float(np.mean([x["new_sdma_mbps"] for x in g]))
+        per_seed.append({"seed": sd, "rsma_mean": mr, "old_sdma_mean": ms_old,
+                         "new_sdma_mean": ms_new, "old_seed_ratio": mr / ms_old,
+                         "new_seed_ratio": mr / ms_new})
+    with open(os.path.join(OUT, f"{stem}_seed_means.csv"), "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(per_seed[0].keys())); w.writeheader(); w.writerows(per_seed)
+    old_seed_ratios = np.array([x["old_seed_ratio"] for x in per_seed])
+    new_seed_ratios = np.array([x["new_seed_ratio"] for x in per_seed])
     summary = {
-        "scope": args.scope, "n_states": len(records), "n_seeds": len(set(x["seed"] for x in records)),
+        "scope": args.scope, "n_states": len(records), "n_seeds": len(seeds),
         "old_rsma_mean": float(old_r.mean()), "old_sdma_mean": float(old_s.mean()),
         "new_sdma_mean": float(new_s.mean()),
         "delta_sdma_mean_mbps": float((new_s - old_s).mean()),
@@ -117,10 +139,15 @@ def main():
         "new_ratio_of_means": float(old_r.mean() / new_s.mean()),
         "old_mean_of_state_ratios": float(np.mean(old_r / old_s)),
         "new_mean_of_state_ratios": float(np.mean(old_r / new_s)),
+        "old_mean_seed_ratio": float(old_seed_ratios.mean()),
+        "new_mean_seed_ratio": float(new_seed_ratios.mean()),
+        "old_seed_ratio_ci95": _boot_ci(old_seed_ratios),
+        "new_seed_ratio_ci95": _boot_ci(new_seed_ratios),
         "best_kind_counts": {k: int(sum(1 for x in records if x["best_kind"] == k))
                              for k in ("single_mrt", "rzf", "rand0", "rand1", "rand2", "rand3")},
         "elapsed_s": float(time.time() - t0),
-        "note": "Only one per-seed state for quick24; old rho_final kept fixed; new SDMA is a lower-bound improvement, not a full v3 rerun.",
+        "note": "old rho_final kept fixed; new SDMA is a lower-bound improvement; full all=2880 states" if args.scope == "all" else
+                "Only one per-seed state for quick24; old rho_final kept fixed; new SDMA is a lower-bound improvement, not a full v3 rerun.",
     }
     with open(os.path.join(OUT, f"{stem}_summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)

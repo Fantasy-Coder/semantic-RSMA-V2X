@@ -166,3 +166,18 @@ $env:PYTHONIOENCODING='utf-8'; $env:PYTHONDONTWRITEBYTECODE='1'
 - 含义：旧 v3 的 1.3848 至少部分来自 SDMA 起点不足。此处固定旧 rho_final 是保守下界，
   **不是完整 2880-state 重制**；不得把 1.35336 当正式新主表，旧 1.3848 也不得直接引用。
 - 单状态用新 Problem 的“单 MRT”与旧值差约−0.04%（可忽略）；改善来自 RZF/随机多起点。
+
+### 全量 2880-state 复核（14:21）
+
+随后用同一脚本 `--scope all --workers 12` 跑完全部 2880 状态（24 seed×120；参数、
+旧 SDMA rho_final 都不动），输出在 `all_summary.json`、`all_rows.csv`、`all_seed_means.csv`：
+
+- old SDMA 816.744 → **829.164 Mbps**（+12.42 Mbps，+1.52%）；旧 RSMA 1131.062 不变。
+- `ratio_of_means` 1.38484 → **1.36410**；`mean_seed_ratio` **1.38473 → 1.36399**，
+  95% bootstrap CI（新）[1.35596,1.37144]；24/24 seed 的 R/S 仍 >1，最小 seed 比1.32385。
+- 1055/2880 个状态提高；最佳起点来源：MRT 931、RZF 571、rand0 351、rand1 327、
+  rand2 368、rand3 332。
+- 结论：旧 v3 的 1.3848 因 SDMA 起点不足高估约1.5%，应改写成“旧 rho_final 下 1.3640”。
+  这是**固定旧 rho_final** 的保守重评（没有重新跑旧 Alg1↔SCA 外循环，也没有改变旧手设
+  f/参数）；不要再直接把 1.3848 当正式数字，也不要把 1.3640 说成全循环全局最优。
+- 之前 24 状态快筛（+2.46%、1.3866→1.3534）只作一致性检查；最终以全量结果为准。

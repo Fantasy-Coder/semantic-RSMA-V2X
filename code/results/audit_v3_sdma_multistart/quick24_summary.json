@@ -12,6 +12,16 @@
   "new_ratio_of_means": 1.3533563113104738,
   "old_mean_of_state_ratios": 1.392998834337714,
   "new_mean_of_state_ratios": 1.3551860253248071,
+  "old_mean_seed_ratio": 1.392998834337714,
+  "new_mean_seed_ratio": 1.3551860253248071,
+  "old_seed_ratio_ci95": [
+    1.346238088159722,
+    1.4414116940347674
+  ],
+  "new_seed_ratio_ci95": [
+    1.3162301659554692,
+    1.3973495547737758
+  ],
   "best_kind_counts": {
     "single_mrt": 8,
     "rzf": 3,
@@ -20,6 +30,6 @@
     "rand2": 4,
     "rand3": 3
   },
-  "elapsed_s": 20.702218294143677,
+  "elapsed_s": 26.835232973098755,
   "note": "Only one per-seed state for quick24; old rho_final kept fixed; new SDMA is a lower-bound improvement, not a full v3 rerun."
 }
