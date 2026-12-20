@@ -65,7 +65,8 @@ def _run_lineage_b(h, rho0, W0, scheme, p, K, M, kappa, s_bar):
         if feas and (best is None or val > best["value"]):
             best = {"value": val, "rho": rho.copy(), "conv": bool(o.get("converged")),
                     "n_iter": int(o.get("n_iter", 0)), "round": r,
-                    "pcf": float(o.get("p_c", 0.0)) / max(float(o.get("tx_power", 1e-30)), 1e-30)}
+                    "pcf": float(o.get("p_c", 0.0)) / max(float(o.get("tx_power", 1e-30)), 1e-30),
+                    "W": np.asarray(o["W"]).copy()}
         if r == E_ROUNDS:
             break
         a_in = np.asarray(o["a"], dtype=float) if scheme == "rsma" else np.zeros(K)
@@ -89,7 +90,8 @@ def _run_lineage_b(h, rho0, W0, scheme, p, K, M, kappa, s_bar):
 
 
 def _run_seed(task):
-    K, M, eta, seed, kappa, s_bar = task
+    K, M, eta, seed, kappa, s_bar = task[:6]
+    mode = task[6] if len(task) > 6 else "joint"
     cfg = copy.deepcopy(load_config(CONFIG))
     cfg["scenario"]["n_antennas"] = int(M)
     f_min = float(ZhaoParams(C=PG_C, A=PG_A, rho_min=0.25, c_min=C_MIN, M=M).load(np.array([0.25]))[0])
@@ -104,6 +106,8 @@ def _run_seed(task):
     rho0_list = [0.25, 0.55]
     out = {}
     for scheme in ("sdma", "rsma"):
+        # 两段式（方案 D）：多用户层按 v1 目标解 W（κ=0 求解），语义层结构事后施加（B 评估）
+        solve_kappa = 0.0 if (mode == "twostage" and scheme == "rsma") else kappa
         cands = []
         for r0 in rho0_list:
             rho0 = np.full(K, float(r0))
@@ -119,7 +123,17 @@ def _run_seed(task):
                 for j in range(2, 6):
                     starts.append((f"rand{j}", _random_W(h, Ptx0, RAND_BASE + seed * 1000 + j)))
             for kind, W0 in starts:
-                b, stop = _run_lineage_b(h, rho0, W0, scheme, p, K, M, kappa, s_bar)
+                b, stop = _run_lineage_b(h, rho0, W0, scheme, p, K, M, solve_kappa, s_bar)
+                if b is not None and mode == "twostage" and scheme == "rsma" and kappa > 0:
+                    # 两段式：v1-W 事后按 B 口径重评估（共享预留/QoS 减免/计算共享全部施加）
+                    evb = zsb.evaluate_rsma_b(h, b["W"], b["rho"], p, kappa, s_bar, 0.25)
+                    if not evb["feasible"]:
+                        b = None          # 两段式失败：v1 波束扛不住 B 的预留/需求
+                    else:
+                        b = {"value": float(evb["sum_c_mbps"]), "rho": np.asarray(b["rho"]).copy(),
+                             "conv": b["conv"], "n_iter": b["n_iter"], "round": b["round"],
+                             "pcf": float(evb["p_c"]) / max(float(evb["tx_power"]), 1e-30),
+                             "W": b["W"]}
                 if b is not None:
                     b["kind"] = kind; b["rho0"] = float(r0); b["stop"] = stop
                 cands.append(b)
@@ -131,7 +145,7 @@ def _run_seed(task):
         ok = [c for c in cands if c is not None]
         out[scheme] = max(ok, key=lambda c: c["value"]) if ok else None
     return {"K": K, "M": M, "eta": eta, "seed": seed, "kappa": kappa, "s_bar": s_bar,
-            "rsma": out["rsma"], "sdma": out["sdma"]}
+            "mode": mode, "rsma": out["rsma"], "sdma": out["sdma"]}
 
 
 def main():
@@ -141,8 +155,12 @@ def main():
     ap.add_argument("--arms", default="8_4,4_8")
     ap.add_argument("--eta", type=float, default=0.6)
     ap.add_argument("--verify-k0", action="store_true")
+    ap.add_argument("--mode", default="joint", choices=["joint", "twostage"])
+    ap.add_argument("--out-tag", default="")
     args = ap.parse_args()
-    os.makedirs(OUT, exist_ok=True)
+    out_dir = os.path.join(CODE, "results", "exp_kappa" + args.out_tag)
+    os.makedirs(out_dir, exist_ok=True)
+    OUT = out_dir
     seeds = [int(x) for x in args.seeds.split(",")]
     arms = [tuple(int(v) for v in a.split("_")) for a in args.arms.split(",")]
     grid = [(float(kv.split(":")[0]), float(kv.split(":")[1])) for kv in args.grid.split(",")]
@@ -153,8 +171,8 @@ def main():
             v1rows[(int(r["K"]), int(r["M"]), round(float(r["eta_max"]), 2), int(r["seed"]))] = r
     tasks = []
     if args.verify_k0:
-        tasks += [(K, M, args.eta, s, 0.0, 0.0) for (K, M) in arms for s in seeds]
-    tasks += [(K, M, args.eta, s, kap, sb) for (K, M) in arms for (kap, sb) in grid for s in seeds]
+        tasks += [(K, M, args.eta, s, 0.0, 0.0, "joint") for (K, M) in arms for s in seeds]
+    tasks += [(K, M, args.eta, s, kap, sb, args.mode) for (K, M) in arms for (kap, sb) in grid for s in seeds]
     t0 = time.time()
     print(f"[kappa] {len(tasks)} tasks", flush=True)
     results = []
@@ -163,7 +181,7 @@ def main():
         results.append(res)
         key = (res["K"], res["M"], round(res["eta"], 2), res["seed"])
         v1 = v1rows.get(key, {})
-        line = f"[{i}/{len(tasks)}] ({res['K']},{res['M']}) κ={res['kappa']:.2f} s̄={res['s_bar']/1e6:.0f}M s={res['seed']}"
+        line = f"[{i}/{len(tasks)}] ({res['K']},{res['M']}) κ={res['kappa']:.2f} s̄={res['s_bar']/1e6:.0f}M s={res['seed']} [{res['mode'][:4]}]"
         for sch in ("rsma", "sdma"):
             b = res[sch]
             if b is None:
@@ -179,13 +197,15 @@ def main():
     with open(os.path.join(OUT, "summary.json"), "w", encoding="utf-8") as f:
         json.dump({"config": {"eta": args.eta, "grid": grid, "seeds": seeds,
                               "arms": [list(a) for a in arms], "verify_k0": bool(args.verify_k0),
+                              "mode": args.mode,
                               "note": "B-fixed: R_c0=kappa*s_bar*rho_c fixed; u_sh=kappa*s_bar; "
-                                      "pcomp=p0[k*f(rho_c)+(1-k)*sum f(rho_k)]; kappa=0 == v1 bit-exact"},
+                                      "pcomp=p0[k*f(rho_c)+(1-k)*sum f(rho_k)]; kappa=0 == v1 bit-exact; "
+                                      "twostage = v1-solved W then B-evaluated (joint-vs-two-stage ablation)"},
                    "elapsed_s": time.time() - t0,
                    "results": [dict(r, rsma=(None if r["rsma"] is None else {k: v for k, v in r["rsma"].items()
-                                                                            if k != "rho"}),
+                                                                            if k not in ("rho", "W")}),
                                    sdma=(None if r["sdma"] is None else {k: v for k, v in r["sdma"].items()
-                                                                          if k != "rho"}),
+                                                                          if k not in ("rho", "W")}),
                                    rsma_rho=(None if r["rsma"] is None else np.asarray(r["rsma"]["rho"]).tolist()))
                               for r in results]}, f, ensure_ascii=False, indent=2)
     print(f"[kappa] DONE {time.time()-t0:.0f}s -> {OUT}", flush=True)
