@@ -1,0 +1,12 @@
+[refine part 2] 161/240 (7s)
+E:\Graduation_project\mid-term\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarning: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more information.
+  warnings.warn(
+[refine part 2] 170/240 (100s)
+[refine part 2] 180/240 (160s)
+[refine part 2] 190/240 (295s)
+[refine part 2] 200/240 (391s)
+[refine part 2] 210/240 (484s)
+[refine part 2] 220/240 (554s)
+[refine part 2] 230/240 (603s)
+[refine part 2] 240/240 (656s)
+[refine part 2] done (656s)

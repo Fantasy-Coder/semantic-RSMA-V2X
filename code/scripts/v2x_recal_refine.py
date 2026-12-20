@@ -41,6 +41,7 @@ def cand_rho(cand, scalar_rho, k=8):
 
 
 def main():
+    global MAX_ROUNDS
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--end", type=int, default=480)
@@ -49,7 +50,9 @@ def main():
     ap.add_argument("--cache", default=None)
     ap.add_argument("--rho-profiles", default=None)
     ap.add_argument("--bench", default=None)
+    ap.add_argument("--max-rounds", type=int, default=MAX_ROUNDS)
     args = ap.parse_args()
+    MAX_ROUNDS = int(args.max_rounds)
 
     out_dir = os.path.join(CODE, "results", args.tag)
     os.makedirs(out_dir, exist_ok=True)

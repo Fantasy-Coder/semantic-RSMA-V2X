@@ -1,0 +1,12 @@
+[refine part 5] 401/480 (7s)
+E:\Graduation_project\mid-term\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarning: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more information.
+  warnings.warn(
+[refine part 5] 410/480 (79s)
+[refine part 5] 420/480 (155s)
+[refine part 5] 430/480 (222s)
+[refine part 5] 440/480 (305s)
+[refine part 5] 450/480 (376s)
+[refine part 5] 460/480 (451s)
+[refine part 5] 470/480 (494s)
+[refine part 5] 480/480 (570s)
+[refine part 5] done (570s)

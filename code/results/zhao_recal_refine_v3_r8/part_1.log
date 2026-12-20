@@ -1,0 +1,12 @@
+E:\Graduation_project\mid-term\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarning: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more information.
+  warnings.warn(
+[refine part 1] 81/160 (10s)
+[refine part 1] 90/160 (86s)
+[refine part 1] 100/160 (172s)
+[refine part 1] 110/160 (247s)
+[refine part 1] 120/160 (321s)
+[refine part 1] 130/160 (394s)
+[refine part 1] 140/160 (461s)
+[refine part 1] 150/160 (542s)
+[refine part 1] 160/160 (617s)
+[refine part 1] done (617s)

@@ -1,0 +1,12 @@
+[refine part 0] 1/80 (2s)
+E:\Graduation_project\mid-term\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarning: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more information.
+  warnings.warn(
+[refine part 0] 10/80 (95s)
+[refine part 0] 20/80 (182s)
+[refine part 0] 30/80 (271s)
+[refine part 0] 40/80 (351s)
+[refine part 0] 50/80 (451s)
+[refine part 0] 60/80 (543s)
+[refine part 0] 70/80 (601s)
+[refine part 0] 80/80 (656s)
+[refine part 0] done (656s)
