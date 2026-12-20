@@ -1,0 +1,72 @@
+﻿[kappa] 48 tasks
+[1/48] (8,4) κ=0.50 s̄=50M s=4000 [join] rsma=2092.9(v1 nan,Δ+nan) ρ0.250 pcf0.360 sdma=631.6(v1 nan,Δ+nan) ρ0.250 pcf0.000
+python.exe : E:\Graduation_project\mid-term-v2\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarn
+ing: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more
+ information.
+所在位置 行:9 字符: 1
++ & $py scripts\exp_kappa.py --grid "0.5:50e6" --seeds $holdout --out-t ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (E:\Graduation_p...re information.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  warnings.warn(
+[2/48] (8,4) κ=0.50 s̄=50M s=4001 [join] rsma=2137.2(v1 nan,Δ+nan) ρ0.250 pcf0.414 sdma=728.5(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[3/48] (8,4) κ=0.50 s̄=50M s=4002 [join] rsma=1803.0(v1 nan,Δ+nan) ρ0.250 pcf0.213 sdma=695.9(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[4/48] (8,4) κ=0.50 s̄=50M s=4003 [join] rsma=1782.7(v1 nan,Δ+nan) ρ0.250 pcf0.241 sdma=709.5(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 87s
+[5/48] (8,4) κ=0.50 s̄=50M s=4004 [join] rsma=1970.1(v1 nan,Δ+nan) ρ0.250 pcf0.213 sdma=526.0(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[6/48] (8,4) κ=0.50 s̄=50M s=4005 [join] rsma=1748.1(v1 nan,Δ+nan) ρ0.250 pcf0.280 sdma=725.1(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[7/48] (8,4) κ=0.50 s̄=50M s=4006 [join] rsma=1991.4(v1 nan,Δ+nan) ρ0.250 pcf0.277 sdma=680.3(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[8/48] (8,4) κ=0.50 s̄=50M s=4007 [join] rsma=1916.2(v1 nan,Δ+nan) ρ0.250 pcf0.171 sdma=620.0(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 140s
+[9/48] (8,4) κ=0.50 s̄=50M s=4008 [join] rsma=2069.3(v1 nan,Δ+nan) ρ0.250 pcf0.271 sdma=590.3(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[10/48] (8,4) κ=0.50 s̄=50M s=4009 [join] rsma=1665.0(v1 nan,Δ+nan) ρ0.250 pcf0.369 sdma=701.0(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[11/48] (8,4) κ=0.50 s̄=50M s=4010 [join] rsma=1804.7(v1 nan,Δ+nan) ρ0.250 pcf0.225 sdma=596.6(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[12/48] (8,4) κ=0.50 s̄=50M s=4011 [join] rsma=1645.5(v1 nan,Δ+nan) ρ0.250 pcf0.146 sdma=无可行解
+  ... elapsed 217s
+[13/48] (8,4) κ=0.50 s̄=50M s=4012 [join] rsma=1841.0(v1 nan,Δ+nan) ρ0.250 pcf0.297 sdma=621.0(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[14/48] (8,4) κ=0.50 s̄=50M s=4013 [join] rsma=1953.3(v1 nan,Δ+nan) ρ0.250 pcf0.183 sdma=679.3(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[15/48] (8,4) κ=0.50 s̄=50M s=4014 [join] rsma=1835.0(v1 nan,Δ+nan) ρ0.250 pcf0.166 sdma=683.2(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[16/48] (8,4) κ=0.50 s̄=50M s=4015 [join] rsma=2024.7(v1 nan,Δ+nan) ρ0.250 pcf0.358 sdma=646.7(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 259s
+[17/48] (8,4) κ=0.50 s̄=50M s=4016 [join] rsma=2010.2(v1 nan,Δ+nan) ρ0.250 pcf0.202 sdma=722.9(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[18/48] (8,4) κ=0.50 s̄=50M s=4017 [join] rsma=1916.8(v1 nan,Δ+nan) ρ0.250 pcf0.201 sdma=665.3(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[19/48] (8,4) κ=0.50 s̄=50M s=4018 [join] rsma=1848.6(v1 nan,Δ+nan) ρ0.250 pcf0.208 sdma=527.4(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[20/48] (8,4) κ=0.50 s̄=50M s=4019 [join] rsma=1797.1(v1 nan,Δ+nan) ρ0.250 pcf0.199 sdma=626.2(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 310s
+[21/48] (8,4) κ=0.50 s̄=50M s=4020 [join] rsma=1918.6(v1 nan,Δ+nan) ρ0.250 pcf0.415 sdma=639.1(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[22/48] (8,4) κ=0.50 s̄=50M s=4021 [join] rsma=1859.2(v1 nan,Δ+nan) ρ0.250 pcf0.239 sdma=613.7(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[23/48] (8,4) κ=0.50 s̄=50M s=4022 [join] rsma=1863.6(v1 nan,Δ+nan) ρ0.250 pcf0.284 sdma=584.1(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[24/48] (8,4) κ=0.50 s̄=50M s=4023 [join] rsma=2200.3(v1 nan,Δ+nan) ρ0.250 pcf0.197 sdma=713.7(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 357s
+[25/48] (4,8) κ=0.50 s̄=50M s=4000 [join] rsma=2007.4(v1 nan,Δ+nan) ρ0.250 pcf0.194 sdma=1857.4(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[26/48] (4,8) κ=0.50 s̄=50M s=4001 [join] rsma=2089.5(v1 nan,Δ+nan) ρ0.250 pcf0.229 sdma=1947.6(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[27/48] (4,8) κ=0.50 s̄=50M s=4002 [join] rsma=1883.7(v1 nan,Δ+nan) ρ0.250 pcf0.166 sdma=1713.0(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[28/48] (4,8) κ=0.50 s̄=50M s=4003 [join] rsma=2154.8(v1 nan,Δ+nan) ρ0.250 pcf0.293 sdma=2030.3(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 405s
+[29/48] (4,8) κ=0.50 s̄=50M s=4004 [join] rsma=1947.3(v1 nan,Δ+nan) ρ0.250 pcf0.159 sdma=1778.2(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[30/48] (4,8) κ=0.50 s̄=50M s=4005 [join] rsma=2010.6(v1 nan,Δ+nan) ρ0.250 pcf0.216 sdma=1865.6(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[31/48] (4,8) κ=0.50 s̄=50M s=4006 [join] rsma=1966.7(v1 nan,Δ+nan) ρ0.250 pcf0.195 sdma=1817.9(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[32/48] (4,8) κ=0.50 s̄=50M s=4007 [join] rsma=1955.2(v1 nan,Δ+nan) ρ0.250 pcf0.157 sdma=1797.3(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 448s
+[33/48] (4,8) κ=0.50 s̄=50M s=4008 [join] rsma=1778.1(v1 nan,Δ+nan) ρ0.250 pcf0.162 sdma=1612.2(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[34/48] (4,8) κ=0.50 s̄=50M s=4009 [join] rsma=2040.9(v1 nan,Δ+nan) ρ0.250 pcf0.247 sdma=1909.9(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[35/48] (4,8) κ=0.50 s̄=50M s=4010 [join] rsma=2051.8(v1 nan,Δ+nan) ρ0.250 pcf0.245 sdma=1918.5(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[36/48] (4,8) κ=0.50 s̄=50M s=4011 [join] rsma=2187.6(v1 nan,Δ+nan) ρ0.250 pcf0.343 sdma=2078.4(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 498s
+[37/48] (4,8) κ=0.50 s̄=50M s=4012 [join] rsma=2030.2(v1 nan,Δ+nan) ρ0.250 pcf0.189 sdma=1876.2(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[38/48] (4,8) κ=0.50 s̄=50M s=4013 [join] rsma=2057.7(v1 nan,Δ+nan) ρ0.250 pcf0.202 sdma=1909.8(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[39/48] (4,8) κ=0.50 s̄=50M s=4014 [join] rsma=1930.8(v1 nan,Δ+nan) ρ0.250 pcf0.165 sdma=1778.0(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[40/48] (4,8) κ=0.50 s̄=50M s=4015 [join] rsma=1874.0(v1 nan,Δ+nan) ρ0.250 pcf0.239 sdma=1734.4(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 546s
+[41/48] (4,8) κ=0.50 s̄=50M s=4016 [join] rsma=2087.8(v1 nan,Δ+nan) ρ0.250 pcf0.226 sdma=1945.6(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[42/48] (4,8) κ=0.50 s̄=50M s=4017 [join] rsma=1903.4(v1 nan,Δ+nan) ρ0.250 pcf0.155 sdma=1744.6(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[43/48] (4,8) κ=0.50 s̄=50M s=4018 [join] rsma=1938.7(v1 nan,Δ+nan) ρ0.250 pcf0.104 sdma=1760.2(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[44/48] (4,8) κ=0.50 s̄=50M s=4019 [join] rsma=1800.0(v1 nan,Δ+nan) ρ0.250 pcf0.163 sdma=1643.1(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 582s
+[45/48] (4,8) κ=0.50 s̄=50M s=4020 [join] rsma=1991.8(v1 nan,Δ+nan) ρ0.250 pcf0.173 sdma=1840.2(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[46/48] (4,8) κ=0.50 s̄=50M s=4021 [join] rsma=1740.1(v1 nan,Δ+nan) ρ0.250 pcf0.128 sdma=1570.0(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[47/48] (4,8) κ=0.50 s̄=50M s=4022 [join] rsma=1915.3(v1 nan,Δ+nan) ρ0.250 pcf0.152 sdma=1759.7(v1 nan,Δ+nan) ρ0.250 pcf0.000
+[48/48] (4,8) κ=0.50 s̄=50M s=4023 [join] rsma=2058.7(v1 nan,Δ+nan) ρ0.250 pcf0.248 sdma=1921.1(v1 nan,Δ+nan) ρ0.250 pcf0.000
+  ... elapsed 617s
+[kappa] DONE 617s -> E:\Graduation_project\mid-term-v2\code\results\exp_kappa_holdout
