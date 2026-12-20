@@ -64,8 +64,10 @@ def optimal_a_b(rho, r_p, r0c, u_sh, rc0, kappa, c_min):
 
 
 def evaluate_rsma_b(h, W, rho, params: ZhaoParams | None = None, kappa: float = 0.0,
-                    s_bar: float = 0.0, rho_c: float = 0.25, sigma2: float = 1.0) -> dict:
-    """B 模型的精确评估（镜像 evaluate_rsma + 固定共享项）。κ=0 → evaluate_rsma。"""
+                    s_bar: float = 0.0, rho_c: float = 0.25, sigma2: float = 1.0,
+                    pcomp_override: float | None = None) -> dict:
+    """B 模型的精确评估（镜像 evaluate_rsma + 固定共享项）。
+    pcomp_override：非 None 时用该值作为 P_comp（用于增益分解实验：锁回 v1 口径）。"""
     p = params or ZhaoParams()
     kappa = float(kappa)
     u_sh = u_sh_b(kappa, s_bar)
@@ -91,7 +93,7 @@ def evaluate_rsma_b(h, W, rho, params: ZhaoParams | None = None, kappa: float = 
     c = u_sh + (a + r_p) / rho
     p_vec = np.sum(np.abs(W) ** 2, axis=1)
     tx_power = float(np.sum(p_vec))
-    P_comp = pcomp_b(p, rho, kappa, rho_c)
+    P_comp = pcomp_override if pcomp_override is not None else pcomp_b(p, rho, kappa, rho_c)
     power_used = tx_power + P_comp
     power_ok = bool(power_used <= p.P_max + 1e-9)
     c_min_ok = bool(np.all(c >= p.c_min - 1e-3))
