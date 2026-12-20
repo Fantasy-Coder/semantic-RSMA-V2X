@@ -1,0 +1,787 @@
+{
+  "config": {
+    "eta": 0.6,
+    "grid": [
+      [
+        0.0,
+        50000000.0
+      ],
+      [
+        0.25,
+        50000000.0
+      ],
+      [
+        0.5,
+        50000000.0
+      ]
+    ],
+    "seeds": [
+      3000,
+      3001,
+      3002,
+      3003
+    ],
+    "arms": [
+      [
+        8,
+        4
+      ],
+      [
+        4,
+        8
+      ]
+    ],
+    "verify_k0": false,
+    "mode": "joint",
+    "note": "B-fixed: R_c0=kappa*s_bar*rho_c fixed; u_sh=kappa*s_bar; pcomp=p0[k*f(rho_c)+(1-k)*sum f(rho_k)]; kappa=0 == v1 bit-exact; twostage = v1-solved W then B-evaluated (joint-vs-two-stage ablation)"
+  },
+  "elapsed_s": 448.7351529598236,
+  "results": [
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3000,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1375.9563461034563,
+        "conv": true,
+        "n_iter": 9,
+        "round": 2,
+        "pcf": 0.5259267758592928,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "sdma": {
+        "value": 952.886830615611,
+        "conv": true,
+        "n_iter": 20,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "rand5",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.25,
+        0.900535198126595,
+        0.55,
+        0.55,
+        0.25,
+        0.55,
+        0.25,
+        0.55
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3001,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1108.4399812895251,
+        "conv": true,
+        "n_iter": 10,
+        "round": 4,
+        "pcf": 0.45707691911873777,
+        "kind": "mrt",
+        "rho0": 0.25,
+        "stop": "max_rounds"
+      },
+      "sdma": {
+        "value": 1079.0817010443056,
+        "conv": true,
+        "n_iter": 6,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "rand5",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.4,
+        0.3789860762827135,
+        0.25,
+        0.8511859982770431,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.25,
+        0.4
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3002,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1307.9784969484406,
+        "conv": true,
+        "n_iter": 7,
+        "round": 4,
+        "pcf": 0.4191971717434298,
+        "kind": "rzf",
+        "rho0": 0.25,
+        "stop": "max_rounds"
+      },
+      "sdma": {
+        "value": 911.1499275193448,
+        "conv": true,
+        "n_iter": 17,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "rand3",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.5968530538666952,
+        0.25,
+        0.5962404050520278,
+        0.477459566633991,
+        0.25,
+        0.5968530538666915,
+        0.5968530538666915,
+        0.25
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3003,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1157.3633844200406,
+        "conv": true,
+        "n_iter": 13,
+        "round": 4,
+        "pcf": 0.4217566184696831,
+        "kind": "mrt",
+        "rho0": 0.25,
+        "stop": "max_rounds"
+      },
+      "sdma": {
+        "value": 863.8647105678489,
+        "conv": true,
+        "n_iter": 20,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.5968530538666941,
+        0.6132275524577465,
+        0.25,
+        0.37227330810483794,
+        0.5968530538666941,
+        0.5968530538666941,
+        0.5968530538666941,
+        0.25
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3000,
+      "kappa": 0.25,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1929.5487231637842,
+        "conv": true,
+        "n_iter": 17,
+        "round": 1,
+        "pcf": 0.18885398457565825,
+        "kind": "rzf",
+        "rho0": 0.25,
+        "stop": "alg1_infeasible"
+      },
+      "sdma": {
+        "value": 534.1354169913237,
+        "conv": true,
+        "n_iter": 5,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.25,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.25,
+        0.5968530538666952,
+        0.25,
+        0.25,
+        0.5968530538666952
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3001,
+      "kappa": 0.25,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 783.8958497453062,
+        "conv": true,
+        "n_iter": 77,
+        "round": 4,
+        "pcf": 0.1709907460685629,
+        "kind": "rzf",
+        "rho0": 0.25,
+        "stop": "alg1_lift"
+      },
+      "sdma": {
+        "value": 524.997963546526,
+        "conv": true,
+        "n_iter": 5,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.5968530538666952,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.5968530538666952
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3002,
+      "kappa": 0.25,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 844.7654636938353,
+        "conv": true,
+        "n_iter": 13,
+        "round": 1,
+        "pcf": 0.11163672783239545,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "alg1_infeasible"
+      },
+      "sdma": {
+        "value": 468.033311280547,
+        "conv": true,
+        "n_iter": 5,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.5968530538666952,
+        0.5968530538666952,
+        0.55,
+        0.55,
+        0.55,
+        0.5968530538666952,
+        0.55,
+        0.5968530538666952
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3003,
+      "kappa": 0.25,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": null,
+      "sdma": {
+        "value": 467.72380925117267,
+        "conv": true,
+        "n_iter": 5,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": null
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3000,
+      "kappa": 0.5,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1768.3514687393379,
+        "conv": true,
+        "n_iter": 32,
+        "round": 1,
+        "pcf": 0.35678423267877046,
+        "kind": "rzf",
+        "rho0": 0.25,
+        "stop": "alg1_infeasible"
+      },
+      "sdma": null,
+      "rsma_rho": [
+        0.5968530538666952,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.25,
+        0.5968530538666952,
+        0.25,
+        0.25,
+        0.5968530538666952
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3001,
+      "kappa": 0.5,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 906.3359722044482,
+        "conv": true,
+        "n_iter": 33,
+        "round": 1,
+        "pcf": 0.47191055798212944,
+        "kind": "rzf",
+        "rho0": 0.55,
+        "stop": "alg1_infeasible"
+      },
+      "sdma": null,
+      "rsma_rho": [
+        0.5968530538666952,
+        0.55,
+        0.55,
+        0.5968530538666952,
+        0.5968530538666952,
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3002,
+      "kappa": 0.5,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1845.3464596860117,
+        "conv": true,
+        "n_iter": 4,
+        "round": 2,
+        "pcf": 0.2193450527321665,
+        "kind": "mrt",
+        "rho0": 0.25,
+        "stop": "alg1_infeasible"
+      },
+      "sdma": null,
+      "rsma_rho": [
+        0.5968530538666952,
+        0.5968530538666952,
+        0.25,
+        0.25,
+        0.25,
+        0.5721585988298722,
+        0.25,
+        0.5968530538666952
+      ]
+    },
+    {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "seed": 3003,
+      "kappa": 0.5,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": null,
+      "sdma": null,
+      "rsma_rho": null
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3000,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1900.8707085624385,
+        "conv": true,
+        "n_iter": 10,
+        "round": 0,
+        "pcf": 0.0,
+        "kind": "sdma-seed",
+        "rho0": -1.0,
+        "stop": "rho_fixed"
+      },
+      "sdma": {
+        "value": 1900.8707085624385,
+        "conv": true,
+        "n_iter": 10,
+        "round": 0,
+        "pcf": 0.0,
+        "kind": "rand5",
+        "rho0": 0.25,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3001,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1689.6290014584833,
+        "conv": true,
+        "n_iter": 9,
+        "round": 0,
+        "pcf": 0.0,
+        "kind": "sdma-seed",
+        "rho0": -1.0,
+        "stop": "rho_fixed"
+      },
+      "sdma": {
+        "value": 1689.6290014584833,
+        "conv": true,
+        "n_iter": 9,
+        "round": 0,
+        "pcf": 0.0,
+        "kind": "rzf",
+        "rho0": 0.25,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3002,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 2088.742582944515,
+        "conv": true,
+        "n_iter": 11,
+        "round": 0,
+        "pcf": 0.0,
+        "kind": "sdma-seed",
+        "rho0": -1.0,
+        "stop": "rho_fixed"
+      },
+      "sdma": {
+        "value": 2088.742582944515,
+        "conv": true,
+        "n_iter": 11,
+        "round": 0,
+        "pcf": 0.0,
+        "kind": "rand3",
+        "rho0": 0.25,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3003,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1865.2668821197506,
+        "conv": true,
+        "n_iter": 10,
+        "round": 0,
+        "pcf": 0.0,
+        "kind": "sdma-seed",
+        "rho0": -1.0,
+        "stop": "rho_fixed"
+      },
+      "sdma": {
+        "value": 1865.2668821197506,
+        "conv": true,
+        "n_iter": 10,
+        "round": 0,
+        "pcf": 0.0,
+        "kind": "rand4",
+        "rho0": 0.25,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3000,
+      "kappa": 0.25,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": null,
+      "sdma": {
+        "value": 1900.870812899106,
+        "conv": true,
+        "n_iter": 4,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": null
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3001,
+      "kappa": 0.25,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": null,
+      "sdma": {
+        "value": 1689.6290880300212,
+        "conv": true,
+        "n_iter": 4,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "rand5",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": null
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3002,
+      "kappa": 0.25,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1000.3025699942211,
+        "conv": true,
+        "n_iter": 79,
+        "round": 0,
+        "pcf": 0.3289426647616812,
+        "kind": "rzf",
+        "rho0": 0.55,
+        "stop": "max_rounds"
+      },
+      "sdma": {
+        "value": 2088.7427002851414,
+        "conv": true,
+        "n_iter": 4,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "rand4",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.55,
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3003,
+      "kappa": 0.25,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 282.4456870685873,
+        "conv": true,
+        "n_iter": 10,
+        "round": 0,
+        "pcf": 0.9816828496701265,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "max_rounds"
+      },
+      "sdma": {
+        "value": 1865.266995225506,
+        "conv": true,
+        "n_iter": 4,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "rand4",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.55,
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3000,
+      "kappa": 0.5,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": null,
+      "sdma": {
+        "value": 1900.8708065179226,
+        "conv": true,
+        "n_iter": 4,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": null
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3001,
+      "kappa": 0.5,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": null,
+      "sdma": {
+        "value": 1689.629051779593,
+        "conv": true,
+        "n_iter": 4,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "mrt",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": null
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3002,
+      "kappa": 0.5,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": {
+        "value": 1057.3090699930901,
+        "conv": true,
+        "n_iter": 108,
+        "round": 0,
+        "pcf": 0.3712081410281232,
+        "kind": "rzf",
+        "rho0": 0.55,
+        "stop": "max_rounds"
+      },
+      "sdma": {
+        "value": 2088.7426855810836,
+        "conv": true,
+        "n_iter": 4,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "rzf",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": [
+        0.55,
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    {
+      "K": 4,
+      "M": 8,
+      "eta": 0.6,
+      "seed": 3003,
+      "kappa": 0.5,
+      "s_bar": 50000000.0,
+      "mode": "joint",
+      "rsma": null,
+      "sdma": {
+        "value": 1865.2670056914544,
+        "conv": true,
+        "n_iter": 4,
+        "round": 1,
+        "pcf": 0.0,
+        "kind": "rzf",
+        "rho0": 0.55,
+        "stop": "rho_fixed"
+      },
+      "rsma_rho": null
+    }
+  ]
+}
