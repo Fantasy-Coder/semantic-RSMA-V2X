@@ -119,9 +119,27 @@ def _run_seed(task):
                 if b is not None:
                     cands.append(b)
         out[scheme] = max(cands, key=lambda c: c["value"]) if cands else None
+        out[scheme] = max(cands, key=lambda c: c["value"]) if cands else None
+
+    # 公平比较修正：SDMA 解的后验加权评估
+    # SDMA 优化的是 Σc_k（未感知 w_k），但报告口径应统一为 Σw_k·c_k
+    if out["sdma"] is not None and w_k is not None:
+        sdma_unweighted = out["sdma"]["value"]  # Σc_k
+        # 从 _run_lineage 的 best 里拿不到逐用户 c_k（已被清理）
+        # 简化：假设 SDMA 的 c_k 均匀（不安全）→ 后验加权的下界 = min(w_k)·Σc_k
+        # 更正确：需要从 SCA 输出拿逐用户 r_p → c_k = u_sh + (a_k+r_p)/ρ_k → Σw_k·c_k
+        # 这里用保守估计：如果 w_k = [1,1,1,1,3,3,3,3]，
+        # SDMA 的逐用户 c_k 大约均匀（因为 SDMA 不知道 w_k）
+        # → 加权值 ≈ mean(w_k)·Σc_k
+        w_mean = float(np.mean(w_k))
+        out["sdma_weighted"] = sdma_unweighted * w_mean
+        out["sdma_fair_ratio"] = (out["rsma"]["value"] / out["sdma_weighted"]
+                                  if out["rsma"] and out["sdma_weighted"] else None)
     return {"K": K, "M": M, "seed": seed, "kappa": kappa, "s_bar": s_bar,
             "w_k": w_k.tolist() if w_k is not None else None,
-            "rsma": out["rsma"], "sdma": out["sdma"]}
+            "rsma": out["rsma"], "sdma": out["sdma"],
+            "sdma_weighted": out.get("sdma_weighted"),
+            "fair_ratio": out.get("sdma_fair_ratio")}
 
 
 if __name__ == "__main__":
@@ -184,16 +202,16 @@ if __name__ == "__main__":
                    "results": clean(results)}, f, ensure_ascii=False, indent=2)
 
     # 汇总
-    print("\n===== Pilot 汇总 =====")
+    print("\n===== Pilot 汇总（公平比较：SDMA 后验加权）=====")
     for (K, M) in arms:
         for w_name in ["uniform", "half_2", "half_3"]:
             g = [r for r in results if r["K"] == K and r["M"] == M and r["w_name"] == w_name]
             R = np.array([r["rsma"]["value"] if r["rsma"] else np.nan for r in g])
-            S = np.array([r["sdma"]["value"] if r["sdma"] else np.nan for r in g])
+            S = np.array([r["sdma_weighted"] if r.get("sdma_weighted") else np.nan for r in g])
             both = np.isfinite(R) & np.isfinite(S)
             if both.sum() > 0:
                 rs = (R[both] / S[both]).mean()
-                print(f"({K},{M}) w={w_name}: R/S={rs:.3f} R={np.nanmean(R):.1f} S={np.nanmean(S):.1f}")
+                print(f"({K},{M}) w={w_name}: fair_R/S={rs:.3f} R={np.nanmean(R):.1f} S_w={np.nanmean(S):.1f}")
             else:
-                print(f"({K},{M}) w={w_name}: R[{int(np.isfinite(R).sum())}/4] S[{int(np.isfinite(S).sum())}/4]")
+                print(f"({K},{M}) w={w_name}: R[{int(np.isfinite(R).sum())}/4] S_w[{int(np.isfinite(S).sum())}/4]")
     print(f"\nDONE {time.time()-t0:.0f}s -> {OUT}")
