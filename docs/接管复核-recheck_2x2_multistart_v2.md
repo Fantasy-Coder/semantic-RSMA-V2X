@@ -118,11 +118,36 @@ R/S .9989/.9994 等）不可作为 M=8 结果引用，直到按臂重跑。该�
 不是改参数追数。仍存瑕疵：最佳 NonSem 还有 3/24、4/24 `conv=False`（值在300–350区间），
 全部起点的收敛率约63%；后续可查，但不再有极小分母造成的 R/NS 虚高。
 
-## 七、复现
+## 七、独立 seeds 的确认性复核（14:09）
+
+在完全未参与此前诊断/调参的 `seed_base=4000`（4000–4023）上，用同一脚本、同一初值协议、
+同一 max_iter=600 重跑两臂；训练/诊断用 seeds 3000–3023 的结果没有任何改动。
+
+| 臂 / η_max | RSMA 均值 | SDMA 均值 | R/S 均值 [95% CI] | R>S | 差 (Mbps) | p_c |
+|---|---:|---:|---:|---:|---:|---:|
+| 过载 .30 | 1720.7 | 1445.2 | **1.1937** [1.1456,1.2328] | 23/24 | +275.6 | 25.0% |
+| 过载 .60 | 1638.7 | 1348.5 | **1.2171** [1.1868,1.2455] | 24/24 | +290.2 | 25.3% |
+| 轻载 .30 | 1954.50 | 1954.45 | **1.000025** [0.999964,1.000128] | 1/24 | +0.044 | — |
+| 轻载 .60 | 1825.39 | 1825.38 | **1.000007** [0.999963,1.000073] | 1/24 | +0.008 | — |
+
+- 过载唯一负例是 η=.30 的 seed=4007（RSMA 1281.7 vs SDMA 1437.4）；不再声称所有 seed 都赢。
+- 全部可行率1.0；RSMA/SDMA 最佳起点全部收敛。
+- 过载 NonSem（新 seeds）：mean 329.9/330.9、min 267.8/263.9；R/NS 5.267
+  [4.964,5.559] / 4.994 [4.765,5.250]；best NS 收敛 87.5%/95.8%。
+- 结论：**核心方向在独立 seeds 上复现**（过载优势、轻载打平）；幅度与旧 seeds 同量级
+  （1.19/1.22），η=.30 并非每 seed 稳赢。该确认仍只针对 rho=.25、(4,8) vs (8,4) 两臂，
+  不等于 K>M 因果或全 η 相图。
+- 结果目录：`code/results/recheck_2x2_multistart_v2_holdout/`、
+  `code/results/recheck_2x2_multistart_light_v2_holdout/`。
+
+## 八、复现
 
 ```powershell
 cd E:\Graduation_project\mid-term\code
 $env:PYTHONIOENCODING='utf-8'; $env:PYTHONDONTWRITEBYTECODE='1'
 & '..\envs\rsma_sem\python.exe' scripts\recheck_2x2_multistart_v2.py
 & '..\envs\rsma_sem\python.exe' scripts\recheck_2x2_multistart_light_v2.py
+# 独立 seeds 4000–4023 的确认性复核：
+& '..\envs\rsma_sem\python.exe' scripts\recheck_2x2_multistart_v2.py --seed-base 4000 --out-dir results\recheck_2x2_multistart_v2_holdout
+& '..\envs\rsma_sem\python.exe' scripts\recheck_2x2_multistart_light_v2.py --seed-base 4000 --out-dir results\recheck_2x2_multistart_light_v2_holdout
 ```

@@ -17,6 +17,7 @@ scenario.n_antennas=4 的 V2XChannel 取 gamma0（snr_linear 已含 n_ant 的
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import copy
 import json
@@ -286,13 +287,18 @@ def _summarize(g):
 
 
 def main():
-    out_dir = os.path.join(CODE, "results", "recheck_2x2_multistart_light_v2")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed-base", type=int, default=3000)
+    ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--workers", type=int, default=6)
+    args = ap.parse_args()
+    out_dir = args.out_dir or os.path.join(CODE, "results", "recheck_2x2_multistart_light_v2")
     os.makedirs(out_dir, exist_ok=True)
-    tasks = [(eta, 3000 + s) for eta in ETA_LIST for s in range(NS)]
+    tasks = [(eta, args.seed_base + s) for eta in ETA_LIST for s in range(NS)]
     t0 = time.time()
     print("[recheck_2x2_multistart_light_v2] start", len(tasks), "tasks", flush=True)
     rows = []
-    with ProcessPoolExecutor(max_workers=6) as ex:
+    with ProcessPoolExecutor(max_workers=args.workers) as ex:
         futs = [ex.submit(_run_seed, t) for t in tasks]
         for i, f in enumerate(as_completed(futs), 1):
             rows.append(f.result())
@@ -309,7 +315,7 @@ def main():
         cells.append(c)
     with open(os.path.join(out_dir, "summary.json"), "w", encoding="utf-8") as f:
         json.dump({"config": {"rho_u": RHO_U, "pc_inits": PC_INITS, "rzf_reg": RZF_REG,
-                              "sca_kw": SCA_KW, "h_seed_base": H_SEED_BASE,
+                              "sca_kw": SCA_KW, "h_seed_base": H_SEED_BASE, "seed_base": args.seed_base,
                               "note": "fresh cvxpy Problem per start; RSMA/NonSem MRT3+RZF3; SDMA MRT+RZF+4 random; NonSem additionally seeded by SDMA solution with zero common stream; cfg n_ant=M=8"},
                    "elapsed_s": time.time() - t0, "cells": cells}, f, ensure_ascii=False, indent=2)
     print("[recheck_2x2_multistart_light_v2] DONE", round(time.time() - t0, 1), flush=True)
