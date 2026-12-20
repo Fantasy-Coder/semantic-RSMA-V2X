@@ -1,3 +1,0 @@
-E:\Graduation_project\mid-term\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarning: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more information.
-  warnings.warn(
-[sens p0_0.01_cmin_1e+07 part 1] saved (57s)

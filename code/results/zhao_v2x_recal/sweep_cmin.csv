@@ -1,5 +1,0 @@
-﻿value,PSCom-RSMA (Alg.1)|mean_mbps,PSCom-RSMA+ (ref)|mean_mbps,PSCom-NOMA-B|mean_mbps,PSCom-SDMA|mean_mbps,Non-semantic-RSMA|mean_mbps,PSCom-RSMA (Alg.1)|seed_std,PSCom-RSMA+ (ref)|seed_std,PSCom-NOMA-B|seed_std,PSCom-SDMA|seed_std,Non-semantic-RSMA|seed_std,PSCom-RSMA (Alg.1)|infeas,PSCom-RSMA+ (ref)|infeas,PSCom-NOMA-B|infeas,PSCom-SDMA|infeas,Non-semantic-RSMA|infeas
-5000000.0,483.3,485.8,575.1,201.0,144.9,12.9,13.1,40.4,1.8,3.0,0,0,0,0,0
-10000000.0,467.9,471.4,547.9,201.0,144.9,11.3,12.6,40.2,1.8,3.0,0,0,0,0,0
-15000000.0,460.0,461.1,531.7,201.0,144.9,12.9,12.4,40.0,1.8,3.0,0,0,0,0,0
-20000000.0,436.1,445.9,525.2,201.0,nan,16.6,12.7,40.0,1.8,nan,0,0,0,0,120
