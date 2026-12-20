@@ -27,7 +27,22 @@ _SCRIPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from zhao_bench import EvenPolicy, _encode_solver_action  # noqa: E402
+try:  # zhao_bench.py 已在 2026-12-20 清理中移除；仅 env-rollout 的编码路径需要它
+    from zhao_bench import EvenPolicy, _encode_solver_action  # noqa: E402
+except ImportError:  # pragma: no cover - 保留 PC_FRAC_GRID_RSMAPLUS 等常量可用
+    class EvenPolicy:  # type: ignore[misc]
+        def __init__(self, *args, **kwargs):
+            raise ImportError(
+                "zhao_bench.py was removed in the 2026-12-20 cleanup; restore it via "
+                "`git checkout pre-cleanup-v4 -- code/scripts/zhao_bench.py` if you need "
+                "the env-rollout encoding path."
+            )
+
+    def _encode_solver_action(*args, **kwargs):  # type: ignore[misc]
+        raise ImportError(
+            "zhao_bench.py was removed in the 2026-12-20 cleanup; restore it via "
+            "`git checkout pre-cleanup-v4 -- code/scripts/zhao_bench.py`."
+        )
 
 # 2026-12-18 起：p_c_frac 放宽到 [0,1]、网格含 0（SDMA）与 1（NOMA）两个端点（端点用 env 映射 pin 精确表示）。
 PC_FRAC_GRID_RSMAPLUS = (0.0, 0.05, 0.10, 0.20, 0.30, 0.40, 0.45, 0.50,

@@ -66,7 +66,15 @@ _SCRIPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from zhao_bench import _encode_solver_action  # noqa: E402
+try:  # zhao_bench.py 已在 2026-12-20 清理中移除；仅 env-rollout 的编码路径需要它
+    from zhao_bench import _encode_solver_action  # noqa: E402
+except ImportError:  # pragma: no cover - 保留 solve_* 求解器可用，编码路径按需恢复
+    def _encode_solver_action(*args, **kwargs):  # type: ignore[misc]
+        raise ImportError(
+            "zhao_bench.py was removed in the 2026-12-20 cleanup; restore it via "
+            "`git checkout pre-cleanup-v5 -- code/scripts/zhao_bench.py` if you need "
+            "the env-rollout encoding path."
+        )
 
 # 与 ZhaoParams.solve_coord 相同的网格 / 趟数
 RHO_GRID = (1.0, 0.85, 0.70, 0.55, 0.40, 0.30, 0.25)

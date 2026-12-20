@@ -48,7 +48,7 @@ CONFIG = "configs/v2x_los.yaml"
 C_MIN = 5.0e6
 H_SEED_BASE = 20261220
 RAND_BASE = 20261222
-ARMS = ((4, 8), (8, 4))
+ARMS = ((4, 8), (8, 4), (4, 4), (8, 8))
 NS = 24
 SEED_BASE = 3000
 
@@ -69,22 +69,7 @@ def _run_seed(task):
 
     noma = float(zbl.solve_noma(p, g0)["sum_c"]) / 1e6
 
-    # ---------------- RSMA：rho0 × 6 W 起点，Alg1<->SCA ----------------
-    r_cands, r_meta = [], []
-    for r0 in rho0_list:
-        rho0 = np.full(K, float(r0))
-        for rc in PC_INITS:
-            W0 = zb.mrt_realized(g0, h, rho0, rho_c=float(rc), params=p)["W"]
-            b, stop, n = _run_lineage(h, rho0, W0, "rsma", p, K, M)
-            r_cands.append(b); r_meta.append(("mrt", float(rc), stop, n, float(r0)))
-        for rc in PC_INITS:
-            W0 = _rzf_rsma_W0_k(g0, h, rho0, float(rc), p)["W"]
-            b, stop, n = _run_lineage(h, rho0, W0, "rsma", p, K, M)
-            r_cands.append(b); r_meta.append(("rzf", float(rc), stop, n, float(r0)))
-    rb = _best_of(r_cands)
-    ri = r_cands.index(rb) if rb is not None else -1
-
-    # ---------------- SDMA：rho0 × 6 W 起点，Alg1(a=0)<->SCA ----------------
+    # ---------------- SDMA：rho0 × 6 W 起点，Alg1(a=0)<->SCA（先跑，供 RSMA 结构起点） ----------------
     s_cands, s_meta = [], []
     for r0 in rho0_list:
         rho0 = np.full(K, float(r0))
@@ -101,30 +86,56 @@ def _run_seed(task):
     sb = _best_of(s_cands)
     si = s_cands.index(sb) if sb is not None else -1
 
-    # ---------------- NonSem：rho≡1，7 起点，不交替 ----------------
+    # ---------------- RSMA：rho0 × 6 W 起点 + SDMA 解结构起点（保证逐 seed R>=S） ----------------
+    r_cands, r_meta = [], []
+    for r0 in rho0_list:
+        rho0 = np.full(K, float(r0))
+        for rc in PC_INITS:
+            W0 = zb.mrt_realized(g0, h, rho0, rho_c=float(rc), params=p)["W"]
+            b, stop, n = _run_lineage(h, rho0, W0, "rsma", p, K, M)
+            r_cands.append(b); r_meta.append(("mrt", float(rc), stop, n, float(r0)))
+        for rc in PC_INITS:
+            W0 = _rzf_rsma_W0_k(g0, h, rho0, float(rc), p)["W"]
+            b, stop, n = _run_lineage(h, rho0, W0, "rsma", p, K, M)
+            r_cands.append(b); r_meta.append(("rzf", float(rc), stop, n, float(r0)))
+    # B2 修复：1-layer RSMA 的可行集包含 SDMA（w_0=0）。把 SDMA 最优解本身计入 RSMA
+    # 候选（同一 W、同一 rho、a=0 ⇒ 值逐位相等），保证逐 seed R >= S 严格成立。
+    if sb is not None:
+        r_cands.append({"value": sb["value"], "rho": np.asarray(sb["rho"]).copy(),
+                        "conv": bool(sb["conv"]), "n_iter": int(sb["n_iter"]),
+                        "round": 0, "pcf": 0.0})
+        r_meta.append(("sdma", 0.0, s_meta[si][2] if si >= 0 else "",
+                       s_meta[si][3] if si >= 0 else 0, float(s_meta[si][4]) if si >= 0 else float("nan")))
+    rb = _best_of(r_cands)
+    ri = r_cands.index(rb) if rb is not None else -1
+
+    # ---------------- NonSem：rho≡1、p_comp=0（B1 修复：论文定义"全部功率给传输"，
+    # Fig.6 判据"NonSem 不随 p0 变"；旧实现 zhao_baselines.py 同口径），7 起点，不交替 ----------------
     rho_ns = np.ones(K)
+    p_ns = ZhaoParams(p0=0.0, C=PG_C, A=PG_A, rho_min=0.25, c_min=C_MIN, M=M)
     ns_cands, ns_meta = [], []
     for rc in PC_INITS:
-        W0 = zb.mrt_realized(g0, h, rho_ns, rho_c=float(rc), params=p)["W"]
+        # B1b：NonSem 的起点也用 p_ns（否则起点幅度随 η 变，NS 会通过局部最优泄漏 η 依赖）
+        W0 = zb.mrt_realized(g0, h, rho_ns, rho_c=float(rc), params=p_ns)["W"]
         prob = zs.RSMASCAProblem(K, M, p.B_hz, 1.0)
-        o = zs.sca_solve(h, rho_ns, params=p, problem=prob, W0=W0,
+        o = zs.sca_solve(h, rho_ns, params=p_ns, problem=prob, W0=W0,
                          max_iter=600, tol=1e-4, patience=2, margin_bps=1000.0,
                          cmin_margin_bps=200.0, solver_tol=1e-6)
         ns_cands.append(o); ns_meta.append(("mrt", float(rc)))
     for rc in PC_INITS:
-        W0 = _rzf_rsma_W0_k(g0, h, rho_ns, float(rc), p)["W"]
+        W0 = _rzf_rsma_W0_k(g0, h, rho_ns, float(rc), p_ns)["W"]
         prob = zs.RSMASCAProblem(K, M, p.B_hz, 1.0)
-        o = zs.sca_solve(h, rho_ns, params=p, problem=prob, W0=W0,
+        o = zs.sca_solve(h, rho_ns, params=p_ns, problem=prob, W0=W0,
                          max_iter=600, tol=1e-4, patience=2, margin_bps=1000.0,
                          cmin_margin_bps=200.0, solver_tol=1e-6)
         ns_cands.append(o); ns_meta.append(("rzf", float(rc)))
-    o_sd = zs.sdma_sca_solve(h, rho_ns, params=p,
+    o_sd = zs.sdma_sca_solve(h, rho_ns, params=p_ns,
                               problem=zs.SDMASCAProblem(K, M, p.B_hz, 1.0),
                               max_iter=600, tol=1e-4, patience=2, margin_bps=1000.0,
                               cmin_margin_bps=200.0, solver_tol=1e-6)
     W0_ns = np.vstack([np.zeros((1, M), dtype=complex), np.asarray(o_sd["W"]).copy()])
     prob = zs.RSMASCAProblem(K, M, p.B_hz, 1.0)
-    o = zs.sca_solve(h, rho_ns, params=p, problem=prob, W0=W0_ns,
+    o = zs.sca_solve(h, rho_ns, params=p_ns, problem=prob, W0=W0_ns,
                      max_iter=600, tol=1e-4, patience=2, margin_bps=1000.0,
                      cmin_margin_bps=200.0, solver_tol=1e-6)
     ns_cands.append(o); ns_meta.append(("sdma", 0.0))
@@ -191,7 +202,7 @@ def _summarize(g):
         "rsma_rho_mean": float(np.mean(a("rsma_rho_mean"))), "sdma_rho_mean": float(np.mean(a("sdma_rho_mean"))),
         "rsma_best_rho0_counts": {str(r): int(sum(1 for x in g if float(x["rsma_best_rho0"]) == float(r)))
                                     for r in sorted(set(float(x["rsma_best_rho0"]) for x in g))},
-        "rsma_best_kind_counts": {k: int(sum(1 for x in g if x["rsma_best_kind"] == k)) for k in ("mrt", "rzf")},
+        "rsma_best_kind_counts": {k: int(sum(1 for x in g if x["rsma_best_kind"] == k)) for k in ("mrt", "rzf", "sdma")},
         "sdma_best_kind_counts": {k: int(sum(1 for x in g if x["sdma_best_kind"] == k)) for k in ("mrt", "rzf", "rand2", "rand3", "rand4", "rand5")},
     }
 
@@ -231,8 +242,9 @@ def main():
     with open(os.path.join(args.out_dir, "summary.json"), "w", encoding="utf-8") as f:
         json.dump({"config": {"eta_list": eta_list, "rho0_list": rho0_list,
                               "E_rounds": 4, "h_seed_base": H_SEED_BASE, "seed_base": args.seed_base,
-                              "note": "f_PG + eta phase diagram; RSMA/SDMA Alg1<->SCA with multi rho0 starts; "
-                                      "NonSem rho==1 with 7 starts incl SDMA-seeded; fresh problem per SCA"},
+                               "note": "f_PG + eta factorial (4 arms x 4 eta); RSMA/SDMA Alg1<->SCA multi rho0 starts; "
+                                       "B1 fix: NonSem p_comp=0 (paper definition); "
+                                       "B2 fix: SDMA solution included as RSMA candidate (R>=S strict); fresh problem per SCA"},
                    "elapsed_s": time.time() - t0, "cells": cells}, f, ensure_ascii=False, indent=2)
     print(f"[phase-alg3] DONE {time.time()-t0:.1f}s", flush=True)
     for c in cells:

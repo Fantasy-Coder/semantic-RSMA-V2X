@@ -21,7 +21,15 @@ sys.path.insert(0, SCRIPTS)
 from src.zhao import ZhaoParams  # noqa: E402
 from src import zhao_beam as zb  # noqa: E402
 from src import zhao_robust as zr  # noqa: E402
-import v2x_robust_csit_seed as cs  # noqa: E402
+try:  # v2x_robust_csit_seed.py 已在 2026-12-20 清理中移除（其输入 rho_profiles 亦已删）。
+    # 本脚本为一次性审计存档：结果 json 保留在 results/audit_framework/；如需重跑，
+    # 先 `git checkout pre-cleanup-v4 -- code/scripts/v2x_robust_csit_seed.py code/results/zhao_v2x_recal`
+    import v2x_robust_csit_seed as cs  # noqa: E402
+except ImportError:
+    class _ArchivedCS:
+        def __getattr__(self, item):
+            raise ImportError("v2x_robust_csit_seed.py removed in cleanup; restore via git checkout pre-cleanup-v4")
+    cs = _ArchivedCS()  # type: ignore[assignment]
 
 
 def check_formulas() -> dict:
