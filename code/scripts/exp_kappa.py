@@ -30,6 +30,7 @@ from src import zhao_beam as zb  # noqa: E402
 from src import zhao_sca as zs  # noqa: E402
 from src import zhao_alg3 as za  # noqa: E402
 from src import zhao_sca_b as zsb  # noqa: E402
+from src import zhao_acc as zacc  # noqa: E402
 from scripts.recheck_2x2_multistart_v2 import PG_C, PG_A, PC_INITS, _rzf_priv, _random_W  # noqa: E402
 from scripts.exp_2x2_alg3_rho import _rzf_rsma_W0_k, SCA_KW, E_ROUNDS  # noqa: E402
 
@@ -42,12 +43,13 @@ SCA_KW_B = dict(max_iter=600, tol=1e-4, patience=2, margin_bps=1000.0,
                 cmin_margin_bps=200.0, solver_tol=1e-6)
 
 
-def _run_lineage_b(h, rho0, W0, scheme, p, K, M, kappa, s_bar):
-    """Alg1↔SCA-B 轨迹。Alg1 的 a 输入用 B 评估的 a（含 u_sh 减免后的闭式）。"""
+def _run_lineage_b(h, rho0, W0, scheme, p, K, M, kappa, s_bar, acc_min=None):
+    """Alg1↔SCA-B 轨迹。acc_min 非空时叠加逐用户精度门槛（方案 A×B）。"""
     rho = np.asarray(rho0, dtype=float).copy()
     W = W0
     best = None
     stop = "max_rounds"
+    lo = None
     for r in range(E_ROUNDS + 1):
         if scheme == "rsma":
             prob = zs.RSMASCAProblem(K, M, p.B_hz, 1.0)
@@ -62,7 +64,14 @@ def _run_lineage_b(h, rho0, W0, scheme, p, K, M, kappa, s_bar):
             o = zs.sdma_sca_solve(h, rho, params=p_s, problem=prob, W0=W, **SCA_KW)
         val = float(o["sum_c_mbps"])
         feas = bool(o["feasible"])
-        if feas and (best is None or val > best["value"]):
+        # 方案 A 叠加：逐用户精度下界
+        ok_floor = True
+        if acc_min is not None and feas:
+            r_p_arr = np.asarray(o["r_p"], dtype=float)
+            a_arr = np.asarray(o["a"], dtype=float) if scheme == "rsma" else np.zeros(K)
+            lo, n_viol, g_db = zacc.floors_for(h, o["W"], r_p_arr, a_arr, acc_min, rho_min=0.25)
+            ok_floor = bool(np.all(rho >= lo - 1e-9))
+        if feas and ok_floor and (best is None or val > best["value"]):
             best = {"value": val, "rho": rho.copy(), "conv": bool(o.get("converged")),
                     "n_iter": int(o.get("n_iter", 0)), "round": r,
                     "pcf": float(o.get("p_c", 0.0)) / max(float(o.get("tx_power", 1e-30)), 1e-30),
@@ -77,9 +86,19 @@ def _run_lineage_b(h, rho0, W0, scheme, p, K, M, kappa, s_bar):
         tx_adj = float(o["tx_power"]) + p.p0 * kappa * fc
         alg1 = za.alg1_rho(a_in, np.asarray(o["r_p"], dtype=float), tx_adj, params=p_alg)
         if not alg1["feasible"]:
+            if acc_min is not None and lo is not None:
+                rho_lift = np.clip(rho, lo, 1.0)
+                if not np.allclose(rho_lift, rho, atol=1e-6):
+                    rho = rho_lift
+                    if o.get("W") is not None:
+                        W = np.asarray(o["W"], dtype=complex).copy()
+                    stop = "alg1_lift"
+                    continue
             stop = "alg1_infeasible"
             break
         rho_new = np.clip(np.asarray(alg1["rho"], dtype=float), p.rho_min, 1.0)
+        if acc_min is not None and lo is not None:
+            rho_new = np.clip(rho_new, lo, 1.0)
         if np.allclose(rho_new, rho, atol=1e-6):
             stop = "rho_fixed"
             break
@@ -89,7 +108,7 @@ def _run_lineage_b(h, rho0, W0, scheme, p, K, M, kappa, s_bar):
     return best, stop
 
 
-def _run_seed(task):
+def _run_seed(task, acc_min=None):
     K, M, eta, seed, kappa, s_bar = task[:6]
     mode = task[6] if len(task) > 6 else "joint"
     cfg = copy.deepcopy(load_config(CONFIG))
@@ -123,7 +142,7 @@ def _run_seed(task):
                 for j in range(2, 6):
                     starts.append((f"rand{j}", _random_W(h, Ptx0, RAND_BASE + seed * 1000 + j)))
             for kind, W0 in starts:
-                b, stop = _run_lineage_b(h, rho0, W0, scheme, p, K, M, solve_kappa, s_bar)
+                b, stop = _run_lineage_b(h, rho0, W0, scheme, p, K, M, solve_kappa, s_bar, acc_min=acc_min)
                 if b is not None and mode == "twostage" and scheme == "rsma" and kappa > 0:
                     # 两段式：v1-W 事后按 B 口径重评估（共享预留/QoS 减免/计算共享全部施加）
                     evb = zsb.evaluate_rsma_b(h, b["W"], b["rho"], p, kappa, s_bar, 0.25)
@@ -156,6 +175,7 @@ def main():
     ap.add_argument("--eta", type=float, default=0.6)
     ap.add_argument("--verify-k0", action="store_true")
     ap.add_argument("--mode", default="joint", choices=["joint", "twostage"])
+    ap.add_argument("--acc-min", type=float, default=None, help="叠加方案A的逐用户精度门槛 A_min")
     ap.add_argument("--out-tag", default="")
     args = ap.parse_args()
     out_dir = os.path.join(CODE, "results", "exp_kappa" + args.out_tag)
@@ -177,7 +197,7 @@ def main():
     print(f"[kappa] {len(tasks)} tasks", flush=True)
     results = []
     for i, t in enumerate(tasks, 1):
-        res = _run_seed(t)
+        res = _run_seed(t, acc_min=args.acc_min)
         results.append(res)
         key = (res["K"], res["M"], round(res["eta"], 2), res["seed"])
         v1 = v1rows.get(key, {})
