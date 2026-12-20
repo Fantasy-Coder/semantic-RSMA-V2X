@@ -1,1 +1,11 @@
 ﻿[pmax-sweep] 480 tasks
+python.exe : E:\Graduation_project\mid-term-v2\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarn
+ing: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more
+ information.
+所在位置 行:5 字符: 1
++ & $py scripts\exp_pmax_sweep.py 2>&1 | Out-File results\exp_pmax_swee ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (E:\Graduation_p...re information.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  warnings.warn(
