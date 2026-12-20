@@ -151,3 +151,18 @@ $env:PYTHONIOENCODING='utf-8'; $env:PYTHONDONTWRITEBYTECODE='1'
 & '..\envs\rsma_sem\python.exe' scripts\recheck_2x2_multistart_v2.py --seed-base 4000 --out-dir results\recheck_2x2_multistart_v2_holdout
 & '..\envs\rsma_sem\python.exe' scripts\recheck_2x2_multistart_light_v2.py --seed-base 4000 --out-dir results\recheck_2x2_multistart_light_v2_holdout
 ```
+
+## 九、旧 v3 的 SDMA 多初值 24 状态快筛（14:13）
+
+脚本 `code/scripts/audit_v3_sdma_multistart.py --scope quick24`；结果
+`code/results/audit_v3_sdma_multistart/quick24_summary.json` 与 `quick24_rows.csv`。
+
+- 参数与原 v3 完全一致：手设 f、p0=.04、cmin=1e7、K=8/M=4；不改成 f_PG/eta。
+- 每 seed 取**该 seed 的第一个状态**（24 seeds；固定规则、非按结果挑），保留旧 sdma 的
+  `rho_final`，每个状态新建 6 个 SDMA-SCA 起点（MRT 1、RZF 1、随机 W 4），max_iter=200。
+- 结果：旧 SDMA 813.95 → **833.94 Mbps（+19.9985, +2.46%）**，13/24 状态提高；
+  旧样本 R/S=1.38661 → **1.35336**（逐状态平均比值1.392999→1.355186）。
+- 最佳起点：MRT 8、RZF 3、rand0 3、rand1 3、rand2 4、rand3 3。
+- 含义：旧 v3 的 1.3848 至少部分来自 SDMA 起点不足。此处固定旧 rho_final 是保守下界，
+  **不是完整 2880-state 重制**；不得把 1.35336 当正式新主表，旧 1.3848 也不得直接引用。
+- 单状态用新 Problem 的“单 MRT”与旧值差约−0.04%（可忽略）；改善来自 RZF/随机多起点。
