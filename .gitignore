@@ -45,3 +45,6 @@ Thumbs.db
 external/
 code/data/*.tgz
 code/data/europarl*
+
+# ---- 本地归档（旧草稿 / 参考截图 / 未完成实验；不提交，不进远端）----
+_local_archive/

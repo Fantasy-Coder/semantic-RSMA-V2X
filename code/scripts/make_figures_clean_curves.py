@@ -138,15 +138,18 @@ def fig1_rs_vs_kappa(k_recs, v1_rows):
 
 
 # ----------------------------------------------------------------------
-# Fig 2: 绝对总语义速率 vs κ ∈ [0, 0.5] (s̄=50M, 四条曲线全部 100% 连续)
+# Fig 2: Sum of semantic rate vs κ ∈ [0, 0.4]（s̄=50M；只画 24/24 全员可行区，
+#        对标 Zhao Fig.7/8/9 风格：单栏宽、英文、图例内置、细线小 marker）
 # ----------------------------------------------------------------------
 def fig2_abs_rates(k_recs, v1_rows):
-    kaps = [0.0, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5]
-    fig, axes = plt.subplots(1, 2, figsize=(9.8, 3.75), sharex=True)
-    handles, labels = [], []
+    import ieee_style as st
+    st.apply()
+    kaps = [0.0, 0.1, 0.2, 0.25, 0.3, 0.4]   # κ=0.5 起 SDMA 可行率 <24/24，不入图
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.55), sharex=True)
 
     for idx, (ax, (K, M, cap)) in enumerate(zip(
-        axes, [(4, 8, r"(a) 轻载 ($K=4, M=8$)"), (8, 4, r"(b) 过载 ($K=8, M=4$)")]
+        axes, [(4, 8, r"(a) Light load ($K{=}4,\ M{=}8$)"),
+               (8, 4, r"(b) Overload ($K{=}8,\ M{=}4$)")]
     )):
         v1_g = [r for r in v1_rows if int(r["K"]) == K and int(r["M"]) == M
                 and abs(float(r["eta_max"]) - 0.6) < 1e-6]
@@ -157,27 +160,27 @@ def fig2_abs_rates(k_recs, v1_rows):
                  and abs(r["kappa"] - kap) < 1e-5 and abs(r["s_bar"] - 50e6) < 1.0]
             rv = [val(r["rsma"]) for r in g if np.isfinite(val(r["rsma"]))]
             sv = [val(r["sdma"]) for r in g if np.isfinite(val(r["sdma"]))]
+            assert len(rv) == 24 and len(sv) == 24, f"({K},{M}) κ={kap}: {len(rv)}/{len(sv)} 非 24/24"
             ry.append(float(np.mean(rv)))
             sy.append(float(np.mean(sv)))
 
-        l1, = ax.plot(kaps, ry, color=C_BLUE, marker="o", ls="-",
-                      label=r"RSMA ($\bar{s}=50$ Mbps)")
-        l2, = ax.plot(kaps, sy, color=C_ORANGE, marker="s", ls="--",
-                      label=r"SDMA ($\bar{s}=50$ Mbps)")
+        ax.plot(kaps, ry, color=st.C_BLUE, marker="o", ls="-", label="RSMA",
+                markerfacecolor="white", markeredgecolor=st.C_BLUE)
+        ax.plot(kaps, sy, color=st.C_ORANGE, marker="s", ls="-", label="SDMA",
+                markerfacecolor="white", markeredgecolor=st.C_ORANGE)
+        ax.set_xticks([0.0, 0.1, 0.2, 0.3, 0.4])
+        ax.set_xlim(-0.015, 0.415)
+        ax.set_xlabel(r"Semantic correlation $\kappa$")
         if idx == 0:
-            handles = [l1, l2]
-            labels = [l1.get_label(), l2.get_label()]
+            ax.set_ylabel("Sum semantic rate (Mbps)")
+            ax.legend(loc="upper left", bbox_to_anchor=(0.02, 0.98))
+        ax.set_title(cap, loc="left", pad=4)
+        st.ax_style(ax)
 
-        ax.set_xticks([0.0, 0.1, 0.2, 0.3, 0.4, 0.5])
-        ax.set_xlim(-0.02, 0.52)
-        ax.set_xlabel(r"语义相关度 $\kappa$" + "\n" + cap)
-        ax.set_ylabel("总语义速率 (Mbps)")
-        ieee_ax(ax)
-
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.03),
-               ncol=2, frameon=False)
-    fig.subplots_adjust(wspace=0.25, top=0.88)
-    save_png(fig, "fig2_abs_rates")
+    fig.subplots_adjust(wspace=0.28, left=0.095, right=0.985, bottom=0.21, top=0.90)
+    fig.savefig(os.path.join(OUT, "fig2_abs_rates.png"), dpi=300, facecolor="white")
+    plt.close(fig)
+    print("  -> saved fig2_abs_rates.png")
 
 
 # ----------------------------------------------------------------------
@@ -244,45 +247,7 @@ def fig4_eta_baseline(v1_rows):
     save_png(fig, "fig4_eta_baseline")
 
 
-# ----------------------------------------------------------------------
-# Fig 5: Sum-rate vs P_max（全区间 100% 可行无断点，对齐 Zhao et al. Fig. 7）
-# ----------------------------------------------------------------------
-def fig5_pmax_sweep():
-    d = load_json("code/results/exp_pmax_sweep/summary.json")
-    recs = d["results"]
-    p_lin = sorted(set(r["p_max_w"] for r in recs))
-    p_dbm = [round(10 * np.log10(p * 1000)) for p in p_lin]
-
-    fig, axes = plt.subplots(1, 2, figsize=(9.8, 3.8), sharex=True)
-    handles, labels = [], []
-    series = [
-        (0.5, "rsma", C_GREEN, "o", "-", r"RSMA ($\kappa=0.5, \bar{s}=50$M)"),
-        (0.0, "rsma", C_BLUE, "^", "-", r"RSMA ($\kappa=0$, v1)"),
-        (0.0, "sdma", C_RED, "D", "--", r"SDMA ($\kappa=0$, v1)"),
-        (0.5, "sdma", C_ORANGE, "s", "--", r"SDMA ($\kappa=0.5, \bar{s}=50$M)"),
-    ]
-    for idx, (ax, (K, M, cap)) in enumerate(zip(
-        axes, [(4, 8, r"(a) 轻载 ($K=4, M=8$)"), (8, 4, r"(b) 过载 ($K=8, M=4$)")]
-    )):
-        for kap, sch, color, marker, ls, lbl in series:
-            ys = []
-            for pw in p_lin:
-                g = [r for r in recs if r["K"] == K and r["M"] == M
-                     and abs(r["kappa"] - kap) < 1e-5 and abs(r["p_max_w"] - pw) < 1e-6]
-                ys.append(float(np.mean([val(r[sch]) for r in g if np.isfinite(val(r[sch]))])))
-            ln, = ax.plot(p_dbm, ys, color=color, marker=marker, ls=ls, label=lbl)
-            if idx == 0:
-                handles.append(ln); labels.append(lbl)
-
-        ax.set_xticks(p_dbm)
-        ax.set_xlabel(r"发射功率上限 $P_{\max}$ (dBm)" + "\n" + cap)
-        ax.set_ylabel("总语义速率 (Mbps)")
-        ieee_ax(ax)
-
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.04),
-               ncol=2, frameon=False, fontsize=8.6)
-    fig.subplots_adjust(wspace=0.25, top=0.84)
-    save_png(fig, "fig5_pmax_sweep")
+# (旧 fig5_pmax_sweep 已淘汰：由 fig_pmax_dense.py 生成的 9 点双面板 fig_pmax_dense.png 替代)
 
 
 # ----------------------------------------------------------------------
@@ -326,6 +291,7 @@ if __name__ == "__main__":
     fig2_abs_rates(k_recs, v1_rows)
     fig3_pc_activation(k_recs)
     fig4_eta_baseline(v1_rows)
-    fig5_pmax_sweep()
     fig6_k_sweep()
-    print(f"\nAll 6 clean IEEE curve figures generated -> {OUT}")
+    print(f"\nAll 5 clean IEEE curve figures generated -> {OUT}（fig_pmax_dense 另由 fig_pmax_dense.py 生成）")
+
+# 注：fig2 已切到 ieee_style（Times+英文）；其余图仍为旧中文样式，逐张迁移时须在各自函数开头调用 ieee_style.apply() 并改英文标签，避免混用 rcParams 导致中文缺字。

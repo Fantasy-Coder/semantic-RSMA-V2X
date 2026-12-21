@@ -117,15 +117,21 @@ def sca_solve_b(h, rho, kappa: float, s_bar: float, rho_c: float = 0.25, *,
                 max_iter: int = 600, tol: float = 1e-4, patience: int = 2,
                 margin_bps: float = 1000.0, cmin_margin_bps: float = 200.0,
                 solver_tol: float = 1e-6, solver: str = "CLARABEL",
-                problem: RSMASCAProblem | None = None, verbose: bool = False) -> dict:
+                problem: RSMASCAProblem | None = None, verbose: bool = False,
+                sigma2: float = 1.0) -> dict:
     """B-fixed 的 Alg2：**复用 v1 的 RSMASCAProblem**，仅三处参数平移——
     (43b) margin += R_{c,0}；c_min −= u_sh；Pcomp 换 B 口径。κ=0 与 sca_solve 逐位一致。
+
+    sigma2 : 噪声方差（归一化口径，默认 1.0 = 基线热噪声）。与 v1 的 sca_solve 一致：
+             所有精确评估与 SCA 问题的噪声项都用同一 sigma2；调用方若传入复用
+             `problem`，该 problem 也须以同一 sigma2 构造。默认 1.0 时与 v2 逐位一致。
     """
     if float(kappa) == 0.0:
         return sca_solve(h, rho, params=params, W0=W0, rho_c_init=rho_c_init,
                          max_iter=max_iter, tol=tol, patience=patience,
                          margin_bps=margin_bps, cmin_margin_bps=cmin_margin_bps,
-                         solver_tol=solver_tol, solver=solver, problem=problem)
+                         solver_tol=solver_tol, solver=solver, problem=problem,
+                         sigma2=sigma2)
     t_start = time.time()
     p = _resolve_params(params, None, None, None)
     h = np.asarray(h, dtype=complex)
@@ -138,7 +144,7 @@ def sca_solve_b(h, rho, kappa: float, s_bar: float, rho_c: float = 0.25, *,
     cmin_mbps_eff = max(0.0, (float(p.c_min) - u_sh)) / 1e6   # QoS 减免（共享内容已覆盖则约束平凡）
     margin_mbps_eff = margin_bps / 1e6 + rc0 / 1e6          # 容量预留
     if problem is None:
-        problem = RSMASCAProblem(K, M, p.B_hz, 1.0)
+        problem = RSMASCAProblem(K, M, p.B_hz, sigma2)
     assert problem.K == K and problem.M == M
     if W0 is None:
         W, mr0 = _mrt_rsma_W(h, rho, p, Ptx, rho_c_init)
@@ -147,12 +153,12 @@ def sca_solve_b(h, rho, kappa: float, s_bar: float, rho_c: float = 0.25, *,
         mr0 = None
     A0 = h.conj() @ W.T
     S0 = np.abs(A0) ** 2
-    alpha = S0[:, 1:].sum(axis=1) - np.diag(S0[:, 1:]) + 1.0
-    beta = S0[:, 1:].sum(axis=1) + 1.0
+    alpha = S0[:, 1:].sum(axis=1) - np.diag(S0[:, 1:]) + float(sigma2)
+    beta = S0[:, 1:].sum(axis=1) + float(sigma2)
     gamma = _floors(np.diag(S0[:, 1:]) / alpha)
     delta = _floors(S0[:, 0] / beta)
 
-    ev0 = evaluate_rsma_b(h, W, rho, p, kappa, s_bar, rho_c)
+    ev0 = evaluate_rsma_b(h, W, rho, p, kappa, s_bar, rho_c, sigma2)
     best = dict(ev0)
     best_W = W.copy()
     converged = False
@@ -174,7 +180,7 @@ def sca_solve_b(h, rho, kappa: float, s_bar: float, rho_c: float = 0.25, *,
         if sol is None:
             break
         Wnew, _ = _project_power(sol["W"], Ptx)
-        ev = evaluate_rsma_b(h, Wnew, rho, p, kappa, s_bar, rho_c)
+        ev = evaluate_rsma_b(h, Wnew, rho, p, kappa, s_bar, rho_c, sigma2)
         n_iter = it
         if verbose:
             print(f"[sca-b] it {it:2d} exact={ev['sum_c_mbps']:8.2f} feas={ev['feasible']} "
@@ -193,13 +199,14 @@ def sca_solve_b(h, rho, kappa: float, s_bar: float, rho_c: float = 0.25, *,
                 converged = True
                 break
         prev_surr, prev_exact = surr, ev["sum_c_mbps"]
-    final_eval = evaluate_rsma_b(h, best_W, rho, p, kappa, s_bar, rho_c)
+    final_eval = evaluate_rsma_b(h, best_W, rho, p, kappa, s_bar, rho_c, sigma2)
     out = dict(final_eval)
     out.update({
         "method": "rsma_sca_b_fixed", "n_iter": int(n_iter), "converged": bool(converged),
         "solver": solver, "solver_tol": float(solver_tol),
         "Pcomp_w": float(Pcomp_), "Ptx_w": float(Ptx), "kappa": float(kappa),
-        "s_bar": float(s_bar), "rho_c": float(rho_c), "W_sca": best_W, "mrt_init": mr0,
+        "s_bar": float(s_bar), "rho_c": float(rho_c), "sigma2": float(sigma2),
+        "W_sca": best_W, "mrt_init": mr0,
         "last_status": last_status, "time_s": float(time.time() - t_start),
     })
     return out
