@@ -204,8 +204,8 @@ def fig2_abs_rates_9pt():
         ax.set_xlabel("$\\kappa$", fontsize=10)
         ax.set_ylabel("总语义速率 (Mbps)", fontsize=10)
         ax.set_title(title, fontsize=10, pad=25)  # pad 加大留出图例空间
-        ax.legend(frameon=False, fontsize=7.5, ncol=2, loc="upper center",
-                  bbox_to_anchor=(0.5, 1.08))  # 图例放在标题和图之间
+        ax.legend(frameon=False, fontsize=7.5, ncol=2, loc="lower center",
+                  bbox_to_anchor=(0.5, 1.01))  # 图例底边钉在图框顶边（往上不压数据）
         ax.grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, "fig2_abs_rates.png"), bbox_inches="tight")
@@ -242,13 +242,15 @@ def fig3_pc_activation():
                     if pcf:
                         xs.append(kap)
                         ys.append(np.mean(pcf))
-            # v1 的 p_c
-            if K == 4:
-                xs.insert(0, 0.0)
-                ys.insert(0, 0.0)
-            else:
-                xs.insert(0, 0.0)
-                ys.insert(0, 0.259)
+            # v1 的 p_c：从 rows.csv 的 rsma_pcf 列实时读（零硬编码）
+            v1_g = [r for r in v1_rows if int(r["K"]) == K and int(r["M"]) == M
+                    and round(float(r["eta_max"]), 2) == 0.6]
+            if v1_g:
+                pc_vals = [float(r["rsma_pcf"]) for r in v1_g
+                           if r.get("rsma_pcf") and r["rsma_pcf"] != ""]
+                if pc_vals:
+                    xs.insert(0, 0.0)
+                    ys.insert(0, float(np.mean(pc_vals)))
             # 排序
             pairs = sorted(zip(xs, ys))
             ax.plot([p[0] for p in pairs], [p[1] for p in pairs],
