@@ -216,8 +216,7 @@ def fig2_abs_rates_9pt():
 def fig3_pc_activation():
     """图 3：p_c vs κ。"""
     data = collect_all_kappa_data()
-    # 还需要 p_c 数据——从各 JSON 拿
-    # 简化：从已有的 24-seed 和 dense JSON 直接读 pcf
+    v1_rows = load_csv("code/results/exp_phase_alg3_rho/rows.csv")  # 加载 v1 数据
     sources = [
         ("code/results/exp_kappa_24seed_k025/summary.json", 0.25),
         ("code/results/exp_kappa_24seed/summary.json", 0.5),
