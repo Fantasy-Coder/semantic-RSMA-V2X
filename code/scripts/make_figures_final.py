@@ -159,10 +159,10 @@ def fig1_rs_vs_kappa_9pt():
         ax.fill_between(xs, los, his, alpha=0.10, color=color)
 
     ax.axhline(y=1.0, color="gray", linestyle=":", alpha=0.4)
-    ax.set_xlabel("语义源分解强度 $\\kappa$", fontsize=11)
+    ax.set_xlabel("语义相关度 $\\kappa$", fontsize=11)
     ax.set_ylabel("RSMA / SDMA 增益比", fontsize=11)
     ax.legend(loc="upper left", frameon=False, ncol=2, fontsize=8,
-              bbox_to_anchor=(0.5, 1.15))
+              bbox_to_anchor=(0.0, 1.0))  # 图例放图内左上（不遮挡数据）
     ax.grid(alpha=0.25)
     ax.set_xlim(-0.03, 0.75)
     fig.tight_layout()
@@ -203,9 +203,9 @@ def fig2_abs_rates_9pt():
             ax.plot(xs_s, ys_s, "s--", color=color_s, label=f"SDMA {label}", markersize=5)
         ax.set_xlabel("$\\kappa$", fontsize=10)
         ax.set_ylabel("总语义速率 (Mbps)", fontsize=10)
-        ax.set_title(title, fontsize=10)
-        ax.legend(frameon=False, fontsize=8, ncol=2, loc="upper left",
-                  bbox_to_anchor=(0.5, 1.12))
+        ax.set_title(title, fontsize=10, pad=25)  # pad 加大留出图例空间
+        ax.legend(frameon=False, fontsize=7.5, ncol=2, loc="upper center",
+                  bbox_to_anchor=(0.5, 1.08))  # 图例放在标题和图之间
         ax.grid(alpha=0.25)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, "fig2_abs_rates.png"), bbox_inches="tight")
@@ -267,9 +267,11 @@ def fig4_eta_baseline():
     """图 4：v1 4-arm × 4-η 基线（唯一 IEEE 达标的图，从 rows.csv 直接读）。"""
     v1_rows = load_csv("code/results/exp_phase_alg3_rho/rows.csv")
     fig, ax = plt.subplots(figsize=(7.5, 5))
-    arms = [(4, 8, C_GREEN, "(4,8) K/M=0.5"), (4, 4, C_BLUE, "(4,4) K/M=1"),
-            (8, 8, C_BLUE, "(8,8) K/M=1"), (8, 4, C_RED, "(8,4) K/M=2")]
-    for (K, M, color, label) in arms:
+    arms = [(4, 8, C_GREEN, "o", "-", "(4,8) K/M=0.5"),
+            (4, 4, "#8E44AD", "s", "--", "(4,4) K/M=1"),
+            (8, 8, C_BLUE, "^", "-.", "(8,8) K/M=1"),
+            (8, 4, C_RED, "D", ":", "(8,4) K/M=2")]
+    for (K, M, color, marker, ls, label) in arms:
         etas, ratios = [], []
         for eta in [0.2, 0.4, 0.6, 0.8]:
             g = [r for r in v1_rows if int(r["K"]) == K and int(r["M"]) == M
@@ -280,7 +282,8 @@ def fig4_eta_baseline():
             S = np.array([float(r["sdma_mbps"]) for r in g])
             etas.append(eta)
             ratios.append((R / S).mean())
-        ax.plot(etas, ratios, "o-", color=color, label=label)
+        ax.plot(etas, ratios, marker=marker, ls=ls, color=color, label=label,
+                markersize=5.5, linewidth=1.6)
     ax.axhline(y=1.0, color="gray", linestyle=":", alpha=0.4)
     ax.set_xlabel("计算负载因子 $\\eta_{\\max}$", fontsize=11)
     ax.set_ylabel("RSMA / SDMA 增益比", fontsize=11)

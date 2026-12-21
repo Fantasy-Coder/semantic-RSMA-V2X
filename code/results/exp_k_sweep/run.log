@@ -1,0 +1,25 @@
+﻿[k-sweep] 288 tasks
+python.exe : E:\Graduation_project\mid-term-v2\envs\rsma_sem\lib\site-packages\cvxpy\problems\problem.py:1539: UserWarn
+ing: Solution may be inaccurate. Try another solver, adjusting the solver settings, or solve with verbose=True for more
+ information.
+所在位置 行:4 字符: 1
++ & $py scripts\exp_k_sweep.py 2>&1 | Out-File results\exp_k_sweep\run. ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (E:\Graduation_p...re information.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  warnings.warn(
+[24/288] K=2 κ=0.0 s=3023: R=1088.1892760888907 S=1088.3695354252504 (73s)
+[48/288] K=2 κ=0.5 s=3023: R=1138.8161016164856 S=1088.369604860917 (132s)
+[72/288] K=4 κ=0.0 s=3023: R=1618.377705185192 S=1618.3797893976255 (251s)
+[96/288] K=4 κ=0.5 s=3023: R=1796.433606413782 S=1618.3798381886788 (318s)
+[120/288] K=6 κ=0.0 s=3023: R=1601.248607835313 S=1443.5714828216987 (506s)
+[144/288] K=6 κ=0.5 s=3023: R=1857.8290705793681 S=1160.0150097809624 (602s)
+[168/288] K=8 κ=0.0 s=3023: R=1370.7552506104537 S=1284.7347076633957 (1018s)
+[192/288] K=8 κ=0.5 s=3023: R=1669.3776101087608 S=N/A (1211s)
+[216/288] K=10 κ=0.0 s=3023: R=1624.626574720284 S=1255.3378027154959 (2020s)
+[240/288] K=10 κ=0.5 s=3023: R=1973.777334149431 S=N/A (2368s)
+[264/288] K=12 κ=0.0 s=3023: R=1502.1977453090878 S=1280.3791728685615 (3588s)
+[288/288] K=12 κ=0.5 s=3023: R=2027.6134679793993 S=N/A (4173s)
+
+DONE 4173s -> E:\Graduation_project\mid-term-v2\code\results\exp_k_sweep
