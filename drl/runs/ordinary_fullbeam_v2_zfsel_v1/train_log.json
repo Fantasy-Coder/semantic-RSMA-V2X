@@ -1,0 +1,257 @@
+{
+ "args": {
+  "mode": "selector",
+  "tag": "ordinary_fullbeam_v2_zfsel_v1",
+  "data_dir": "",
+  "hid": 48,
+  "dropout": 0.0,
+  "pc_min": 0.05,
+  "pc_max": 0.6,
+  "rho_max": 0.6,
+  "temp": 1.0,
+  "rzf_reg": 0.01,
+  "epochs": 600,
+  "batch": 64,
+  "lr": 0.001,
+  "wd": 0.001,
+  "short_pen": 20.0,
+  "margin": 0.05,
+  "margin_w": 2.0,
+  "ent": 0.0,
+  "eval_every": 20,
+  "seed": 0,
+  "threads": 4,
+  "sel_hidden": [
+   "128",
+   "128"
+  ],
+  "tau": 20.0
+ },
+ "n_params": 36038,
+ "hist": [
+  {
+   "epoch": 1,
+   "loss": 4.312849819532067,
+   "val_raw_mbps": 1137.9894479804861,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0
+  },
+  {
+   "epoch": 20,
+   "loss": 1.7508332894982697,
+   "val_raw_mbps": 1242.0554275694274,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 40,
+   "loss": 1.089325274670537,
+   "val_raw_mbps": 1243.2620730276565,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 60,
+   "loss": 0.9774521750745061,
+   "val_raw_mbps": 1283.8353676490735,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0833333358168602
+  },
+  {
+   "epoch": 80,
+   "loss": 0.9329445125239978,
+   "val_raw_mbps": 1288.2006973700213,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0833333358168602
+  },
+  {
+   "epoch": 100,
+   "loss": 0.925887744129076,
+   "val_raw_mbps": 1280.738975759494,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0833333358168602
+  },
+  {
+   "epoch": 120,
+   "loss": 0.9199650153178258,
+   "val_raw_mbps": 1295.9648071384465,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 140,
+   "loss": 0.8980896192002653,
+   "val_raw_mbps": 1310.4523536366887,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 160,
+   "loss": 0.8929104005184557,
+   "val_raw_mbps": 1296.191596872274,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 180,
+   "loss": 0.8900584265672375,
+   "val_raw_mbps": 1297.2562937000991,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 200,
+   "loss": 0.8871128511341759,
+   "val_raw_mbps": 1305.4703423696058,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 220,
+   "loss": 0.8774800595210579,
+   "val_raw_mbps": 1296.0915796464917,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 240,
+   "loss": 0.8827789312179493,
+   "val_raw_mbps": 1290.1340161491232,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 260,
+   "loss": 0.8825346991643261,
+   "val_raw_mbps": 1291.4145620906017,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 280,
+   "loss": 0.8846690158809484,
+   "val_raw_mbps": 1290.0013701166251,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 300,
+   "loss": 0.8767232129910705,
+   "val_raw_mbps": 1284.027251733197,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 320,
+   "loss": 0.8760920703433065,
+   "val_raw_mbps": 1290.0888986668854,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 340,
+   "loss": 0.8753215140325988,
+   "val_raw_mbps": 1290.0888986668854,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 360,
+   "loss": 0.876776288204927,
+   "val_raw_mbps": 1294.9853863623175,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 380,
+   "loss": 0.8759577094360814,
+   "val_raw_mbps": 1294.9853863623175,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 400,
+   "loss": 0.8778870366865998,
+   "val_raw_mbps": 1294.9853863623175,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 420,
+   "loss": 0.8748116636652334,
+   "val_raw_mbps": 1300.3118664043932,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 440,
+   "loss": 0.8684835811076528,
+   "val_raw_mbps": 1305.715223626674,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 460,
+   "loss": 0.8818309122500931,
+   "val_raw_mbps": 1305.715223626674,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 480,
+   "loss": 0.8666294101236692,
+   "val_raw_mbps": 1305.715223626674,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 500,
+   "loss": 0.8685119507010375,
+   "val_raw_mbps": 1305.715223626674,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 520,
+   "loss": 0.8661409012098662,
+   "val_raw_mbps": 1305.715223626674,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 540,
+   "loss": 0.8666909748442443,
+   "val_raw_mbps": 1305.715223626674,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 560,
+   "loss": 0.862639223059212,
+   "val_raw_mbps": 1305.715223626674,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0416666679084301
+  },
+  {
+   "epoch": 580,
+   "loss": 0.8675568922263469,
+   "val_raw_mbps": 1313.2744651108806,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  },
+  {
+   "epoch": 600,
+   "loss": 0.8741521852967139,
+   "val_raw_mbps": 1313.2744651108806,
+   "val_feasible_frac": 1.0,
+   "val_top1_oracle": 0.0625
+  }
+ ],
+ "final": {
+  "best_epoch": 580,
+  "val_raw_mbps": 1313.2744651108806,
+  "val_oracle_raw_mbps": 1568.1690389309176,
+  "val_top1_oracle": 0.0625,
+  "elapsed_s": 17.9
+ }
+}

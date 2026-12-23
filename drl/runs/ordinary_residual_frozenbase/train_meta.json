@@ -1,0 +1,143 @@
+{
+ "tag": "ordinary_residual_frozenbase",
+ "run_dir": "E:\\Graduation_project\\project-main\\drl\\runs\\ordinary_residual_frozenbase",
+ "iters_requested": 500,
+ "iters_done": 450,
+ "best_iter": 200,
+ "best_val": 0.5237111462892289,
+ "early_stopped": true,
+ "elapsed_s": 150.8,
+ "max_seconds": 220.0,
+ "warm_start": {
+  "path": "E:\\Graduation_project\\project-main\\drl\\runs\\ordinary_static\\ckpt_best.pt",
+  "source_spec": {
+   "K": 8,
+   "M": 4,
+   "eta": 0.6,
+   "kappa": 0.0,
+   "s_bar": 50000000.0,
+   "rho_c": 0.25
+  },
+  "source_iter": 570,
+  "source_lower_dim": 25,
+  "target_lower_dim": 97,
+  "res_dims_zero_init": 72,
+  "res_log_std": -1.5,
+  "actions": {
+   "upper.log_std": "copy",
+   "upper.trunk.0.weight": "copy",
+   "upper.trunk.0.bias": "copy",
+   "upper.trunk.2.weight": "copy",
+   "upper.trunk.2.bias": "copy",
+   "upper.mu.weight": "copy",
+   "upper.mu.bias": "copy",
+   "lower.log_std": "copy [0:25), set [25:97)=-1.5",
+   "lower.trunk.0.weight": "copy",
+   "lower.trunk.0.bias": "copy",
+   "lower.trunk.2.weight": "copy",
+   "lower.trunk.2.bias": "copy",
+   "lower.mu.weight": "copy rows [0:25), zero rows [25:97)",
+   "lower.mu.bias": "copy [0:25), zero [25:97)"
+  },
+  "critic_loaded": true
+ },
+ "freeze_base": {
+  "enabled": true,
+  "trainable": [
+   "lower.log_std",
+   "lower.mu.weight",
+   "lower.mu.bias"
+  ],
+  "frozen": [
+   "upper.log_std",
+   "upper.trunk.0.weight",
+   "upper.trunk.0.bias",
+   "upper.trunk.2.weight",
+   "upper.trunk.2.bias",
+   "upper.mu.weight",
+   "upper.mu.bias",
+   "lower.trunk.0.weight",
+   "lower.trunk.0.bias",
+   "lower.trunk.2.weight",
+   "lower.trunk.2.bias"
+  ],
+  "note": "grad hooks: non-residual model params get zero grad; residual rows [base_dim:] kept",
+  "base_dim": 25
+ },
+ "beam_residual_scale": 0.5,
+ "lower_dim": 97,
+ "res_dims": 72,
+ "res_log_std_init": -1.5,
+ "cfg": {
+  "tag": "ordinary_residual",
+  "cell": {
+   "K": 8,
+   "M": 4,
+   "eta": 0.6,
+   "kappa": 0.0,
+   "s_bar": 50000000.0,
+   "rho_c": 0.25
+  },
+  "ppo": {
+   "rollout": 256,
+   "iters": 500,
+   "epochs": 10,
+   "batch": 256,
+   "lr_policy": 0.001,
+   "lr_critic": 0.001,
+   "clip": 0.2,
+   "ent_coef": 0.001,
+   "gamma": 0.99,
+   "gae_lambda": 0.95,
+   "hidden": 128,
+   "arch": "mlp",
+   "attn_d_model": 64,
+   "attn_heads": 4,
+   "log_std_init": -0.7,
+   "max_grad_norm": 0.5,
+   "target_kl": 0.15,
+   "val_every": 10,
+   "val_episodes": 64,
+   "select_by": "raw",
+   "val_refine_episodes": 6,
+   "early_stop_patience": 25,
+   "early_stop_min_iters": 250
+  },
+  "train": {
+   "speed_kmh": 50.0,
+   "obs_mode": "v1",
+   "beam_residual_scale": 0.5,
+   "env_seed_base": 5000,
+   "h_seed_base": 710000,
+   "val_env_seed_base": 9000000,
+   "val_h_seed_base": 9100000
+  },
+  "reward": {
+   "scale_mbps": 1000.0,
+   "infeasible_penalty": 0.5,
+   "violation_coef": 0.02,
+   "violation_cap": 50.0
+  },
+  "eval": {
+   "seed_start": 3000,
+   "seed_end": 3024
+  }
+ },
+ "spec": {
+  "K": 8,
+  "M": 4,
+  "eta": 0.6,
+  "kappa": 0.0,
+  "s_bar": 50000000.0,
+  "rho_c": 0.25
+ },
+ "torch_threads": 8,
+ "policy_after_training": {
+  "upper_log_std_mean": -0.9483112096786499,
+  "upper_sd_mean": 0.39057958126068115,
+  "lower_log_std_mean": -1.436017394065857,
+  "lower_sd_mean": 0.2740057706832886
+ },
+ "policy_after_training_residual_log_std_mean": -1.6648197174072266,
+ "policy_after_training_residual_sd_mean": 0.20601075887680054
+}

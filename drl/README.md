@@ -94,13 +94,30 @@ drl/
 - raw 动作仍卡在 MRT/RZF 混合子空间：β/α 饱和为 one-hot、ρ 全部贴 0.25；粗网格启发式最好也只有 ~466 Mbps。DRL raw 已是 E2 的 2.3×，但只有 E1 的 32.5%。
 - 诊断：warm 的 raw 输出经 SCA 单起点精修可得 1601.3 Mbps（0.981×E1），scratch 0.933×E1；raw 排序 ≠ 精修排序。
 
-### 普通 κ=0 完整波束监督预训练探索（`ordinary-fullbeam`）
+### 普通 κ=0 静态残差动作（`residual-static-action`，2026-12-23）
 
-- 代码 `hdrl/fullbeam_policy_ordinary.py`、`scripts/pretrain_fullbeam_ordinary.py`、`scripts/eval_fullbeam_ordinary.py`；报告 `results/ordinary_fullbeam_REPORT.md`。
-- Teacher（2-start SCA）均值约 1590.8 Mbps；训练集 300（equiv_v1）/2000（topk_v2）。
-- 最佳可用 `equiv_v1`：held-out raw **572.1 Mbps（0.351×E1）**、100% 可行；动态 24ep 仅 served 398.7 Mbps、drop 57.11%、reward −139.1。
-- `topk_v2` raw 639.3 Mbps 但仅 62.5% 可行（15/24）；扩大数据到2000样本没有解决泛化/可行性边界。
-- 结论：完整复波束监督学习提升了 raw（相对 MRT/RZF DRL 530），但远未接近 SCA；动态仍不可用。不值得继续加大 MLP/样本量，需结构化可行投影/更好参数化。
+- `configs/drl_ordinary_residual.yaml`、`scripts/train_ordinary_residual*.py`：在现有动作上追加 72 维复数残差（`beam_residual_scale=0.5`，25→97 维），从零与从静态 warm-start 各训练500 iter。
+- held-out 24 seeds：残差 scratch **536.0 Mbps**（仅 +5.5 Mbps vs 530.4，配对 p=0.82，不显著）、warm 524.5 Mbps（反而 −5.9）。残差确实被使用（活跃私有波束偏转约6–8°），但 β/ρ 仍饱和、有效自由度过低。
+- 结论：单纯加残差动作不解决问题；需要结构化先验/显式活跃集/可行性层。详见 `results/ordinary_residual_eval.json`、`ordinary_residual_notes.md`。
+
+### 普通 κ=0 完整波束学习：v1 监督模仿与 v2 结构化 ZF 活跃集（`ordinary-fullbeam` / `fullbeam-arch-v2`）
+
+**v1 端到端监督模仿（负结果）**：
+- `hdrl/fullbeam_policy_ordinary.py` 等，teacher 2-start SCA≈1590.8 Mbps；
+- `equiv_v1` held-out raw 572.1 Mbps（0.351×E1）、可行100%；动态 24ep 仅 398.7 Mbps、drop57.1%、reward−139；
+- `topk_v2` raw 639.3 Mbps但仅62.5%可行；样本从300加到2000没有解决泛化。
+
+**v2 关键结构发现（`ordinary_fullbeam_v2_NOTES.md`）**：teacher 解几乎总是
+- ρ≡0.25；约4个活跃私有流，公共流功率占~18–29%；
+- 活跃集 S 的私有波束方向精确等于 ZF 波束 `normalize_rows(inv(h_S^H)^T)`，|S|=M=4；
+- 私有功率近似水注；公共波束为 √g0 加权 MRT 和，功率刚好补足非活跃用户的 QoS 缺口。
+
+据此设计**闭式候选族 + 学习式活跃集选择器**（推理完全不用 SCA、不迭代）：
+- 枚举 C(8,4)=70 个活跃集；每个候选由闭式 ZF 方向、水注私有功率、加权 MRT 公共波束、一维二分求最小公共功率构成（无参数 oracle 族）；
+- 无参数 oracle：held-out 3000–3023 raw **1559.3 Mbps**、100%可行、0.9554×E1、1.038×2-start teacher；
+- 学习选择器 `SubsetSelectorMLP`（77→128→128→70，36,038参数；KL软标签训练）：held-out raw **1219.9 Mbps**、100%可行、**0.7429×E1**、0.816×teacher。相比旧 `equiv_v1` 572.1 Mbps 提升 **2.13×**，首次达到0.6×E1门槛以上。
+- 缺口主要来自70选1的离散活跃集选择（验证top-1命中~6%，学习器达oracle的83.7%）。仍是静态单时隙、监督式选择器（不是端到端RL）；下一步可做：队列/截止期条件下的学习活跃集选择并接动态 MDP，或直接在候选集上用策略梯度/分类改进。
+- 代码 `hdrl/fullbeam_policy_v2.py`、`scripts/train_fullbeam_v2.py`、`scripts/eval_fullbeam_v2.py`；结果 `results/ordinary_fullbeam_v2_summary.json`、`ordinary_fullbeam_v2_static_zfsel_v1.json`、`ordinary_fullbeam_v2_static_zforacle.json`。
 
 ### 普通 κ=0 动态 DRL 训练（`ordinary-dynamic-drl`）
 

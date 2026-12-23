@@ -1,0 +1,93 @@
+{
+ "tag": "ordinary_residual_scratch",
+ "run_dir": "E:\\Graduation_project\\project-main\\drl\\runs\\ordinary_residual_scratch",
+ "iters_requested": 500,
+ "iters_done": 500,
+ "best_iter": 500,
+ "best_val": 0.5142253794785305,
+ "early_stopped": false,
+ "elapsed_s": 174.8,
+ "max_seconds": 460.0,
+ "warm_start": {
+  "path": null,
+  "init": "scratch (random default)",
+  "res_log_std": -1.5,
+  "reason": "no --warm-start; lower_dim=97 random init"
+ },
+ "beam_residual_scale": 0.5,
+ "lower_dim": 97,
+ "res_dims": 72,
+ "res_log_std_init": -1.5,
+ "cfg": {
+  "tag": "ordinary_residual",
+  "cell": {
+   "K": 8,
+   "M": 4,
+   "eta": 0.6,
+   "kappa": 0.0,
+   "s_bar": 50000000.0,
+   "rho_c": 0.25
+  },
+  "ppo": {
+   "rollout": 256,
+   "iters": 500,
+   "epochs": 10,
+   "batch": 256,
+   "lr_policy": 0.001,
+   "lr_critic": 0.001,
+   "clip": 0.2,
+   "ent_coef": 0.001,
+   "gamma": 0.99,
+   "gae_lambda": 0.95,
+   "hidden": 128,
+   "arch": "mlp",
+   "attn_d_model": 64,
+   "attn_heads": 4,
+   "log_std_init": -0.7,
+   "max_grad_norm": 0.5,
+   "target_kl": 0.15,
+   "val_every": 10,
+   "val_episodes": 64,
+   "select_by": "raw",
+   "val_refine_episodes": 6,
+   "early_stop_patience": 25,
+   "early_stop_min_iters": 250
+  },
+  "train": {
+   "speed_kmh": 50.0,
+   "obs_mode": "v1",
+   "beam_residual_scale": 0.5,
+   "env_seed_base": 5000,
+   "h_seed_base": 710000,
+   "val_env_seed_base": 9000000,
+   "val_h_seed_base": 9100000
+  },
+  "reward": {
+   "scale_mbps": 1000.0,
+   "infeasible_penalty": 0.5,
+   "violation_coef": 0.02,
+   "violation_cap": 50.0
+  },
+  "eval": {
+   "seed_start": 3000,
+   "seed_end": 3024
+  }
+ },
+ "spec": {
+  "K": 8,
+  "M": 4,
+  "eta": 0.6,
+  "kappa": 0.0,
+  "s_bar": 50000000.0,
+  "rho_c": 0.25
+ },
+ "torch_threads": 5,
+ "policy_after_training": {
+  "upper_log_std_mean": -0.8620370626449585,
+  "upper_sd_mean": 0.42523813247680664,
+  "lower_log_std_mean": -1.4008971452713013,
+  "lower_sd_mean": 0.2721627950668335
+ },
+ "policy_after_training_residual_log_std_mean": -1.6260828971862793,
+ "policy_after_training_residual_sd_mean": 0.2015388011932373
+}
