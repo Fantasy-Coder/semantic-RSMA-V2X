@@ -1,0 +1,10 @@
+{
+ "tag": "dynamic_v2b_lag",
+ "seed": 0,
+ "iters": 600,
+ "rollout": 48,
+ "cfg_path": "E:\\Graduation_project\\project-main\\drl\\configs\\drl_urllc_dynamic_v2b_lag.yaml",
+ "overrides": [],
+ "threads": 1,
+ "torch": "2.14.1+cpu"
+}

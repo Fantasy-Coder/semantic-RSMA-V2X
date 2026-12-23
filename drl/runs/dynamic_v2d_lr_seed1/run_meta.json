@@ -1,0 +1,10 @@
+{
+ "tag": "dynamic_v2d_lr_seed1",
+ "seed": 1,
+ "iters": 450,
+ "rollout": 48,
+ "cfg_path": "E:\\Graduation_project\\project-main\\drl\\configs\\drl_urllc_dynamic_v2d_lr.yaml",
+ "overrides": [],
+ "threads": 1,
+ "torch": "2.14.1+cpu"
+}

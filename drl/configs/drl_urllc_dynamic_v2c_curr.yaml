@@ -1,0 +1,76 @@
+# dynamic_v2c —— v2a + 到达负载课程学习（不改环境物理，只改训练分布）：
+#   iters 1..200: 每用户到达率从 32 Mbps 线性升到 50 Mbps（总 256 -> 400 Mbps），
+#   iter>200 固定在目标 50 Mbps；验证集始终在目标 50 Mbps 上评估。
+# 其余同 v2a（ent_coef=0.0002、rollout 48、val 48 episodes、约束化 checkpoint 选择、
+# target_kl 早停、无拉格朗日）。动机：先在低负载学吞吐/波束分配，再在高负载学可靠性。
+tag: dynamic_v2c_curr
+cell:
+  K: 8
+  M: 4
+  eta: 0.6
+  kappa: 0.5
+  s_bar: 5.0e+7
+  rho_c: 0.25
+dynamics:
+  T: 20
+  slot_ms: 0.5
+  channel_rho: 0.8
+  arrival_mean_mbps: 50.0
+  arrival_granularity_mbit: 0.001
+  deadline_slots: 4
+  queue_cap_mbit: 2.0
+  queue_scale_mbit: 0.25
+  served_scale_mbps: 1000.0
+  drop_penalty: 10.0
+  infeasible_penalty: 0.75
+  backlog_penalty: 0.02
+  terminal_backlog_penalty: 0.05
+  comp_penalty: 0.0
+ppo:
+  rollout: 48
+  iters: 600
+  epochs: 6
+  batch: 256
+  lr_policy: 3.0e-4
+  lr_critic: 1.0e-3
+  clip: 0.2
+  ent_coef: 0.0002
+  gamma: 0.95
+  gae_lambda: 0.95
+  hidden: 128
+  arch: mlp
+  log_std_init: -0.7
+  max_grad_norm: 0.5
+  target_kl: 0.05
+  val_every: 5
+  val_episodes: 48
+  early_stop_patience: 50
+  early_stop_min_iters: 300
+  save_every: 25
+constraint:
+  enabled: false
+  target_drop_ratio: 0.01
+  lambda_init: 0.0
+  lambda_lr: 5.0
+  lambda_max: 120.0
+  ema_beta: 0.9
+  extra_infeasible_penalty: 0.0
+curriculum:
+  enabled: true
+  start_arrival_mbps: 32.0
+  ramp_iters: 200
+select:
+  metric: constrained
+  drop_target: 0.015
+  drop_penalty: 200.0
+train:
+  speed_kmh: 50.0
+  obs_mode: v1
+  beam_residual_scale: 0.0
+  env_seed_base: 20000
+  h_seed_base: 2100000
+  arrival_seed_base: 3000000
+  val_env_seed_base: 9000000
+  val_h_seed_base: 9100000
+  val_arrival_seed_base: 9200000
+  init_from_static: runs/main_v3/ckpt_best.pt

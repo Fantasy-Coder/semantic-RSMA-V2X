@@ -59,30 +59,63 @@ drl/
 - 仅保留在本地：`runs/*/*.pt` 检查点、`logs/` 原始运行日志；这些文件不进入 Git，但可在本地直接用于继续训练或评估。
 - 评估所需的专家缓存与评估 JSON 已保存在 `results/`；训练配置与随机种子在 `configs/` 及 `hdrl/common.py` 中固定。
 
-## 多时隙 URLLC 动态版本（2026-12-23，进行中）
+## 多时隙 URLLC 动态版本（2026-12-23）
 
-静态单步 PPO 只能冻结在 p_c≈0.95、ρ≈0.25 的边界，无法体现序贯决策优势。为此新增最小动态 URLLC 版本，直接输出完整动作、推理阶段不使用 SCA：
+静态单步 PPO 只能冻结在 p_c≈0.95、ρ≈0.25 的边界，无法体现序贯决策优势。为此新增最小动态 URLLC 版本，**推理阶段不调用 SCA**：
 
-- `hdrl/dynamic_env.py`：T=20 时隙（0.5 ms/时隙），信道方向按 AR(1)（ρ=0.8）演化；每用户按 50 Mbps 平均到达（0.5 ms 内 Poisson 粒度 1 kbit），有限队列、FIFO 服务，超过 4 个时隙未送完的部分记截止期丢包；奖励=已服务语义速率/1000 − 10×丢包速率/1000 − 不可行/队列积压惩罚。
-- `hdrl/dynamic_ppo.py`：多步 GAE 的 CTDE PPO，MLP 分层策略；可从 `runs/main_v3/ckpt_best.pt` 的 MLP 权重迁移初始化（新增的队列/等待特征列置零）。
+- `hdrl/dynamic_env.py`：T=20 时隙（0.5 ms/时隙），信道方向按 AR(1)（ρ=0.8）演化；每用户平均到达 50 Mbps（0.5 ms 内 Poisson 粒度 1 kbit），有限队列、FIFO 服务，超过 4 个时隙未送完的剩余量记截止期丢包；奖励 = 已服务语义速率/1000 − 10×丢包速率/1000 − 不可行/队列积压惩罚。
+- `hdrl/dynamic_ppo.py`：多步 GAE 的 CTDE PPO，MLP 分层策略；可从 `runs/main_v3/ckpt_best.pt` 的 MLP 权重迁移初始化。
 - `configs/drl_urllc_dynamic.yaml`：主 cell 为 $(8,4)$、η=0.6、κ=0.5、s̄=50 Mbps。
-- `scripts/train_dynamic.py`、`scripts/evaluate_dynamic.py`：训练与独立评估；`evaluate_dynamic.py --with-sca --sca-episodes 4` 同时跑单起点短视 SCA 基线（仅每时隙最大化当前和速率，不看队列）。
+- `scripts/train_dynamic.py`、`scripts/evaluate_dynamic.py`：训练与独立评估。
+- 改进版 `hdrl/dynamic_ppo_v2.py`、`scripts/train_dynamic_v2.py` 及 `configs/drl_urllc_dynamic_v2*.yaml`：熵系数校正、拉格朗日丢包约束、到达率课程、余弦学习率退火等对照。完整分析见 `runs/dynamic_v2_analysis/REPORT.md` 与 `results/dynamic_v2_summary.json`。
 
-初步结果（`runs/dynamic_v1`、`results/dynamic_eval.json`）：
+### 动态版本结果（不调用 SCA，独立评估 seeds 7000+）
 
-| 方法 | 评估 episode | served (Mbps) | drop ratio | ≤1% 的 episode | reward |
+24-episode 主结果：
+
+| 方法 | served (Mbps) | drop ratio | ≤1% 的 episode | reward | feasible steps |
 |---|---:|---:|---:|---:|---:|
-| DRL 动态（直接输出，无 SCA） | 24 | 367.6 | 1.27% | 19/24 | 4.51 |
-| 固定静态初始化（同一 MLP，未动态训练） | 24 | 343.0 | 4.44% | 3/24 | 1.42 |
-| 常数边界动作 p_c=0.95, ρ=0.25 | 24 | 324.0 | 5.62% | 3/24 | 0.50 |
-| 短视 SCA（单起点） | 4 | 381.9 | 0.97% | 3/4 | 5.30 |
-| DRL 动态（同一 4 episode） | 4 | 373.5 | 0.00% | 4/4 | 6.49 |
+| dynamic_v1 best | 367.6 | 1.27% | 19/24 | 4.513 | 88.3% |
+| v2c_curr seed0（到达率课程） | 373.6 | 0.59% | 19/24 | 5.401 | 89.8% |
+| v2d_lr seed0（余弦 LR） | 372.0 | 0.88% | 21/24 | 4.979 | 88.7% |
+| 冻结静态初始化（未动态训练） | 343.0 | 4.44% | 3/24 | 1.420 | 88.1% |
+| 常数边界动作 p_c=0.95, ρ=0.25 | 324.0 | 5.62% | 3/24 | 0.497 | 91.0% |
 
-诚实结论（初版）：
-1. 动态训练确实让策略从“固定边界”转向更均衡的调度：相对冻结初始化，served +7.2%，drop ratio 4.44%→1.27%，满足 ≤1% 的 episode 从 3/24 提升到 19/24；奖励也显著提高。**这部分是动态 PPO 的真实增益，不是 SCA 精修带来的。**
-2. 但 24 个 episode 平均丢包率 1.27% 仍高于 1% 的 URLLC 示例目标；需要更强约束/更长训练。
-3. 与单起点短视 SCA 的 4-episode 小样本相比：DRL 丢包更低（0 vs 0.97%）、奖励更高（6.49 vs 5.30），但 served 反而略低（373.5 vs 381.9）。样本仅 4 个，不能据此宣称 DRL 已超过数学优化；且短视 SCA 本身不是多起点 E1，未来需补更大样本与更强启发式基线。
-4. 目前动作仍为 MRT/RZF 混合子空间（`beam_residual_scale=0`），输出维度 25；尚未覆盖任意复波束，也未完成完整 URLLC 约束/可靠性证明。下一步应扩大训练、增加约束拉格朗日与完整波束动作后再判断是否具备替代 SCA 的能力。
+**鲁棒性检查（240 episodes，同分布扩展）**：
+
+| run | reward | served (Mbps) | drop ratio | ≤1% episodes |
+|---|---:|---:|---:|---:|
+| dynamic_v1 best | 4.426 | 365.8 | 1.24% | 172/240 (71.7%) |
+| v2c_curr seed0 | 4.655 | 369.8 | 1.15% | 153/240 (63.7%) |
+| **v2d_lr seed0** | **5.109** | **372.7** | **0.67%** | **200/240 (83.3%)** |
+| v2d_lr seed1 | 4.007 | 362.1 | 1.62% | 145/240 (60.4%) |
+
+- v2d_lr seed0 是单一最佳配置：96-ep served 374.0、drop 0.65%、81/96 ≤1%；240-ep 较 v1 reward +15.4%、drop 1.24%→0.67%、≤1% 由 71.7%→83.3%，且 10 个 24-ep 分块中 9 个 reward 高于 v1。
+- 但 **seed1 未复现**（240-ep reward 4.007、drop 1.62%），两训练种子平均仅比 v1 高约 3%。因此只能表述为“有希望的单次配置”，尚不能称为稳定优于 v1。
+- 负结果：单纯修熵系数（v2a）在 240-ep 反而弱于 v1；拉格朗日丢包约束（v2b）未把 drop 压到 1% 且牺牲吞吐；v2c 对种子敏感。
+- 确定性执行时 p_c 仍然全部饱和在 0.95，ρ 在 67%–100% 的步骤饱和在 0.25；有效变化主要来自 β/α/mix 的分配平衡，距离真正的队列驱动自适应仍有差距。
+
+### 与数学/启发式基线比较（8 episodes，同一评估 seeds）
+
+`scripts/benchmark_dynamic_baselines.py` 在同一组 8 个独立 episode 上给出：
+
+| 方法 | reward | served (Mbps) | drop ratio | ≤1% | feasible |
+|---|---:|---:|---:|---:|---:|
+| urgency-aware grid（启发式） | 7.936 | 397.1 | 0.000% | 8/8 | 100% |
+| myopic SCA 3-start | 7.525 | 388.2 | 0.248% | 8/8 | 100% |
+| dynamic DRL v2d_lr（直接动作） | 6.038 | 378.1 | 0.072% | 8/8 | 90.6% |
+| dynamic DRL v1 | 5.667 | 370.6 | 0.216% | 7/8 | 90.0% |
+| frozen static initialization | 3.250 | 352.9 | 3.132% | 1/8 | 91.9% |
+| constant p_c=0.95, ρ=0.25 | 0.434 | 324.7 | 5.755% | 3/8 | 91.3% |
+
+结论：
+1. 动态训练相对冻结初始化是明确有效的：v2d_lr 的 served 高约 7.2%，drop 由 3.13% 降至 0.072%，reward 由 3.25 提升到 6.04。
+2. 但相对两种数学/启发式基线仍有明显差距：urgency-aware grid 与 myopic SCA 的 served 与 reward 都高于 DRL；DRL 的 drop 更低但吞吐更低，综合奖励仍落后。不能声称已替代数学方法。
+3. 当前动作仍为 MRT/RZF 混合子空间（25 维，无残差），且 8-episode SCA 比较样本较小；`results/dynamic_baselines_n8.json` 与 `dynamic_baselines_n8_v2d.json` 保留逐 episode 明细。
+
+### 未完成的完整波束探索
+
+`hdrl/fullbeam_policy.py`、`scripts/pretrain_fullbeam.py`、`scripts/eval_fullbeam.py` 尝试了用 SCA 离线专家数据做监督预训练以直接输出完整复波束。已生成 300 训练/48 验证样本（teacher mean ≈1926 Mbps），但 MLP 模仿策略在验证集仅 476.5 Mbps（可行率 100%），远低于专家，也未完成与动态环境的结合；**该分支仅保留为探索脚本，不作为结论**。
 
 ## 运行（在 drl/ 目录下）
 

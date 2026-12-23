@@ -1,6 +1,7 @@
 # Local training artifacts for the DRL extension.
 # Checkpoints and raw supervisor logs stay on disk but are not versioned.
 runs/*/*.pt
+runs/*/train_stdout.log
 logs/
 __pycache__/
 *.pyc

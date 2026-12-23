@@ -1,0 +1,20 @@
+{
+ "tag": "dynamic_v2c_curr_seed1",
+ "seed": 1,
+ "iters_done": 570,
+ "elapsed_s": 492.4868905544281,
+ "early_stopped": true,
+ "best_iter": 320,
+ "best_val_score": 4.285665107024688,
+ "best_val_reward": 4.285665107024688,
+ "final_lambda": 0.0,
+ "final_ema_drop": 0.016748203893942333,
+ "select_metric": "constrained",
+ "select_drop_target": 0.015,
+ "select_penalty": 200.0,
+ "constraint_enabled": false,
+ "constraint_target": 0.01,
+ "curriculum_enabled": true,
+ "cfg_path": "E:\\Graduation_project\\project-main\\drl\\configs\\drl_urllc_dynamic_v2c_curr.yaml",
+ "overrides": []
+}

@@ -1,0 +1,68 @@
+{
+ "spec": {
+  "K": 8,
+  "M": 4,
+  "eta": 0.6,
+  "kappa": 0.5,
+  "s_bar": 50000000.0,
+  "rho_c": 0.25
+ },
+ "dynamics": {
+  "T": 20,
+  "slot_ms": 0.5,
+  "channel_rho": 0.8,
+  "arrival_mean_mbps": 50.0,
+  "arrival_granularity_mbit": 0.001,
+  "deadline_slots": 4,
+  "queue_cap_mbit": 2.0,
+  "queue_scale_mbit": 0.25,
+  "served_scale_mbps": 1000.0,
+  "drop_penalty": 10.0,
+  "infeasible_penalty": 0.75,
+  "backlog_penalty": 0.02,
+  "terminal_backlog_penalty": 0.05,
+  "comp_penalty": 0.0,
+  "weights": {}
+ },
+ "n_episodes": 24,
+ "policies": {
+  "drl_dynamic": {
+   "reward_mean": 4.978795566849459,
+   "reward_std": 3.292997667321991,
+   "served_mbps_mean": 372.0160880346689,
+   "served_mbps_std": 20.209279344628197,
+   "dropped_mbps_mean": 3.506449231781799,
+   "drop_ratio_mean": 0.008846719978363749,
+   "drop_ratio_std": 0.024508750754069643,
+   "episodes_le_1pct": 21,
+   "feasible_rate": 0.8874999999999998,
+   "n_episodes": 24,
+   "offered_mbps_mean": 400.0
+  },
+  "frozen_static_init": {
+   "reward_mean": 1.4201029808792545,
+   "reward_std": 4.043166582769751,
+   "served_mbps_mean": 343.0429415053709,
+   "served_mbps_std": 22.73216961558717,
+   "dropped_mbps_mean": 17.71707260812985,
+   "drop_ratio_mean": 0.04441475151054695,
+   "drop_ratio_std": 0.03021841033506045,
+   "episodes_le_1pct": 3,
+   "feasible_rate": 0.8812500000000001,
+   "n_episodes": 24,
+   "offered_mbps_mean": 400.0
+  },
+  "constant_pc095_rho025": {
+   "reward_mean": 0.4974128205420854,
+   "served_mbps_mean": 324.0377908828719,
+   "served_mbps_std": 18.917965553114097,
+   "dropped_mbps_mean": 22.371788649672002,
+   "drop_ratio_mean": 0.05615991029437365,
+   "drop_ratio_std": 0.034620767709039955,
+   "episodes_le_1pct": 3,
+   "feasible_rate": 0.9104166666666668,
+   "n_episodes": 24,
+   "offered_mbps_mean": 400.0
+  }
+ }
+}
