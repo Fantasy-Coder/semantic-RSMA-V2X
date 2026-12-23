@@ -115,3 +115,11 @@ train:
     extra_expiring_penalty: 0.0      # 下一时隙将超时的在队任务 / N_arr
     extra_max_backlog_penalty: 0.0   # 每步最忙用户队列 / N_arr（公平性引导）
     extra_served_weight: 0.0         # 额外 w * served_weighted / N_arr（提升 accuracy 权重）
+    # 训练期 p_c 软正则（仅 GAE 目标；val/eval 原 reward）：train_r -= w*dev^2
+    pc_reg_weight: 0.0
+    pc_reg_target: 0.85
+    pc_reg_hinge_only: true          # true: 仅 p_c>target 计（单侧）
+    # pre-clip raw p_c 正则（解决 p_c=.95 饱和时 clip 后无梯度）：train_r -= w*dev_raw^2
+    raw_pc_reg_weight: 0.0
+    raw_pc_reg_target: 2.6           # raw 2.6 ↔ p_c=0.85（cap .95 ↔ raw 3.0）
+    raw_pc_reg_hinge_only: true

@@ -5,8 +5,8 @@
 > 当前主线已改为 **任务级语义 + 离散压缩档位 + 动态 URLLC**，并已完成 V2X 领域 DeepSC 重训与 DRL 训练：
 > - 最终报告：[`results/task_drl_FINAL_REPORT.md`](results/task_drl_FINAL_REPORT.md)
 > - 新精度面：[`../semantic/README.md`](../semantic/README.md)、`../semantic/results/v2x_domain/bleu_vs_rho_snr.json`
-> - 结果摘要：5 个训练种子、48 个评估 episodes、κ=0 普通 RSMA、λ=8 tasks/slot/user、7 档 ρ、新 V2X 精度表。DRL p4（纯环境奖励、无 SCA 标签）reward 3.914±0.145，urgency 启发式 3.700；DRL 任务丢包 4.46% vs 5.40%、完成 1057.2 vs 1047/ep、最差用户平均丢包 11.4% vs 12.6%（显著更优），但精度加权完成率 0.3206 vs 0.3314、完成平均精度 .3875 vs .4045（显著落后）；reward均值+5.8%但配对 p=0.085 未达显著。**结论是可靠性/完成量有竞争力、精度加权质量仍有差距，不能宣称全面超过启发式或替代SCA。**
-> - 最终汇总：`results/task_drl_final_5seed_48ep_summary.json`（5seed主结果）、`results/task_drl_final_48ep_summary.json`（3seed旧汇总保留）；图：`results/task_final_*.png`。
+> - 结果摘要（主确认用全新 held-out eval seeds 48–95，48 episodes；5 个训练 seed 0–4）：κ=0 普通 RSMA、λ=8 tasks/slot/user、离散 7 档 ρ、新 V2X 精度表。DRL p4（纯环境奖励、无 SCA 标签）reward **3.6607±0.1705** vs urgency 启发式 **3.5671**（+2.6%，p=.50 不显著）；任务丢包 **4.92% vs 5.68%**（显著更低，p=.007）；wcr **.3178 vs .3304**（显著更低，p=2e−10）；completed 1049.9 vs1044.0（p=.14 不显著）；worst-user drop mean .1246 vs .1270（p=.71）。**结论：DRL 稳定降低整任务丢包，但精度加权完成率/平均精度仍显著落后；reward/完成/最坏公平优势不稳健，不能宣称全面超过启发式或替代 SCA。** 开发集 eval0–47 的 reward3.914 vs3.700 属探索性（曾用于配方选择），不能当 held-out。
+> - 最终汇总：`results/task_drl_final_5seed_heldout48_95_summary.json`（主确认）、`results/task_drl_final_5seed_48ep_summary.json`（开发0–47）、`results/task_baseline_heldout48_95_48ep.json`；图：`results/task_final_*.png`。
 >
 > 下面从“一句话”开始的内容是此前静态/连续速率/共享语义阶段的**历史记录**，仅作方法演进与负结果留档，不应作为当前主结论。
 

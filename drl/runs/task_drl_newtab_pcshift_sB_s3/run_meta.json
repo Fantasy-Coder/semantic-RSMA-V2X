@@ -1,0 +1,106 @@
+{
+ "tag": "task_drl_newtab_pcshift_sB_s3",
+ "seed": 3,
+ "iter_start": 0,
+ "resumed_from": null,
+ "cfg_path": "E:\\Graduation_project\\project-main\\drl\\configs\\drl_task_train_newtable.yaml",
+ "overrides": [
+  "dynamics.arrival_mean_mbps=40.0",
+  "train.init_model_from=runs/task_drl_newtab_L8_s3_p4/ckpt_best.pt",
+  "train.lower_pc_raw_shift=-0.90",
+  "ppo.lr_policy=1.0e-4",
+  "ppo.lr_policy_final=1.0e-5",
+  "ppo.lr_decay_iters=240",
+  "ppo.lr_schedule_start_iter=0",
+  "ppo.lr_critic=3.5e-4",
+  "ppo.lr_critic_final=3.5e-5",
+  "ppo.iters=240",
+  "ppo.ent_coef_upper=0.0001",
+  "ppo.ent_coef_upper_final=0.0001",
+  "train.reward_shaping.raw_pc_reg_weight=0.01",
+  "train.reward_shaping.raw_pc_reg_target=2.6"
+ ],
+ "scratch": false,
+ "threads": 1,
+ "torch": "2.14.1+cpu",
+ "dims": {
+  "state_dim": 77,
+  "lower_dim": 25,
+  "lower_in_dim": 85,
+  "upper_dim": 8,
+  "n_rho_levels": 7
+ },
+ "warmstart": null,
+ "lower_prior": {
+  "p_c": 0.8,
+  "mix": 0.0,
+  "beta_logit": 0.0,
+  "alpha_logit": 0.0,
+  "pc_raw": 2.4000000000000004,
+  "mix_raw": -8.0,
+  "decoded_p_c": 0.8,
+  "decoded_mix": 0.0003353501304664781
+ },
+ "upper_init": null,
+ "model_init": {
+  "path": "E:\\Graduation_project\\project-main\\drl\\runs/task_drl_newtab_L8_s3_p4/ckpt_best.pt",
+  "copied_keys": 14,
+  "skipped_keys": [],
+  "old_iter": 1240,
+  "old_accuracy_source": "new_v2x_domain"
+ },
+ "pc_shift": {
+  "lower_pc_raw_shift": -0.9,
+  "bias_pc_before": 2.4691662788391113,
+  "bias_pc_after": 1.5691663026809692
+ },
+ "reward_shaping": {
+  "extra_drop_penalty": 0.0,
+  "extra_backlog_penalty": 0.0,
+  "extra_expiring_penalty": 0.0,
+  "extra_max_backlog_penalty": 0.0,
+  "extra_served_weight": 0.0,
+  "pc_reg_weight": 0.0,
+  "pc_reg_target": 0.85,
+  "pc_reg_hinge_only": true,
+  "raw_pc_reg_weight": 0.01,
+  "raw_pc_reg_target": 2.6,
+  "raw_pc_reg_hinge_only": true
+ },
+ "accuracy_source": "new_v2x_domain",
+ "accuracy_meta": {
+  "source": "new_v2x_domain",
+  "fallback": false,
+  "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+  "mtime": "2026-12-24 01:40:51",
+  "mtime_ns": 1798047651866440500,
+  "size_bytes": 1562,
+  "n_entries": 35,
+  "n_rho": 7,
+  "n_snr": 5,
+  "value_name": "BLEU-1",
+  "rho_levels_asc": [
+   0.25,
+   0.3,
+   0.4,
+   0.55,
+   0.7,
+   0.85,
+   1.0
+  ],
+  "snr_grid_db": [
+   0.0,
+   5.0,
+   10.0,
+   15.0,
+   20.0
+  ],
+  "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+  "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+  "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+  "new_table_exists": true,
+  "allow_fallback": true,
+  "note": "Using retrained v2x_domain accuracy table."
+ },
+ "started_at": "2026-12-24 03:07:03"
+}

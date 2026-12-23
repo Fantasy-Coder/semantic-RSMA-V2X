@@ -436,6 +436,20 @@ class TaskPPOTrainer:
                 "old_accuracy_source": (ck_m.get("accuracy_source", None) if isinstance(ck_m, dict) else None),
             }
 
+        # 可选：直接平移 lower 均值输出的 pre-clip raw p_c（bias[0] += shift）。
+        # 仅作为“把 p_c 从 .95 饱和区移开”的变体初始化；后续训练照常由奖励/正则塑形。
+        # 例：shift=-0.8 → raw p_c 从 ~3.59 移到 ~2.79 → p_c≈0.898（非 SCA/非启发式标签）。
+        self.pc_shift_info = None
+        pc_shift = float(self.tcfg.get("lower_pc_raw_shift", 0.0) or 0.0)
+        if pc_shift != 0.0:
+            with torch.no_grad():
+                before = float(self.model.lower.mu.bias[0].item())
+                self.model.lower.mu.bias[0] += pc_shift
+                after = float(self.model.lower.mu.bias[0].item())
+            self.pc_shift_info = {
+                "lower_pc_raw_shift": pc_shift, "bias_pc_before": before, "bias_pc_after": after,
+            }
+
         self.opt_pi = torch.optim.Adam(
             self.model.parameters(), lr=float(self.pcfg.get("lr_policy", 3e-4))
         )
@@ -665,7 +679,17 @@ class TaskPPOTrainer:
         sh_maxq = float(shape_cfg.get("extra_max_backlog_penalty", 0.0))
         # extra_served_weight: 训练期额外奖励 w_extra * served_weighted/N_arr（提升 accuracy 权重）
         sh_served = float(shape_cfg.get("extra_served_weight", 0.0))
-        shaping_on = any(abs(x) > 0.0 for x in (sh_drop, sh_backlog, sh_expire, sh_maxq, sh_served))
+        # p_c 正则（训练期软塑形，默认关闭）：train_r -= w * dev^2，
+        # dev = p_c - target（hinge_only=True 时仅 p_c>target 计）；eval/val 仍为原 env reward。
+        sh_pc_w = float(shape_cfg.get("pc_reg_weight", 0.0))
+        sh_pc_target = float(shape_cfg.get("pc_reg_target", 0.85))
+        sh_pc_hinge = bool(shape_cfg.get("pc_reg_hinge_only", True))
+        # 针对 p_c 在 .95 上界饱和（clip 后对 raw 无梯度）的补充：先对 **pre-clip raw p_c**
+        # 加同型正则（raw 单位；p_c=.85 ↔ raw=2.6 因 p_c=0.2+0.25*raw, cap .95 ↔ raw 3.0）。
+        sh_raw_pc_w = float(shape_cfg.get("raw_pc_reg_weight", 0.0))
+        sh_raw_pc_target = float(shape_cfg.get("raw_pc_reg_target", 2.6))
+        sh_raw_pc_hinge = bool(shape_cfg.get("raw_pc_reg_hinge_only", True))
+        shaping_on = any(abs(x) > 0.0 for x in (sh_drop, sh_backlog, sh_expire, sh_maxq, sh_served, sh_pc_w, sh_raw_pc_w))
         norm_r = float(self.env.reward_norm_tasks)
         for t in range(T):
             states = np.stack([c["state"] for c in ctxs]).astype(np.float32)
@@ -697,6 +721,17 @@ class TaskPPOTrainer:
                         train_r -= sh_expire * float(self._expiring_tasks(c2)) / norm_r
                     if sh_maxq != 0.0:
                         train_r -= sh_maxq * float(np.max(info["queue_vec_tasks"])) / norm_r
+                    if sh_pc_w != 0.0:
+                        pc_val = float(info.get("p_c_action", info.get("pcf_actual", 0.0)))
+                        dev = pc_val - sh_pc_target
+                        if sh_pc_hinge and dev < 0.0:
+                            dev = 0.0
+                        train_r -= sh_pc_w * dev * dev
+                    if sh_raw_pc_w != 0.0:
+                        dev_raw = float(u_raw[i][0]) - sh_raw_pc_target
+                        if sh_raw_pc_hinge and dev_raw < 0.0:
+                            dev_raw = 0.0
+                        train_r -= sh_raw_pc_w * dev_raw * dev_raw
                 rew[t, i] = train_r
                 served_w[t, i] = info["served_weighted"]
                 served_t[t, i] = info["served_tasks"]
@@ -1128,6 +1163,7 @@ class TaskPPOTrainer:
             "lower_prior": self.lower_prior_info,
             "upper_init": self.upper_init_info,
             "model_init": self.model_init_info,
+            "pc_shift": self.pc_shift_info,
             "initial_val": self.initial_val,
             "last_val": self.last_val,
             "last_val_iter": int(self.last_val_iter),

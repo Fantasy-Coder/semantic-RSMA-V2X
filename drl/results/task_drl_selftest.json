@@ -1,11 +1,11 @@
 {
  "selftest": "task_ppo",
- "timestamp": "2026-12-24 01:43:51",
- "elapsed_s": 3.138,
+ "timestamp": "2026-12-24 03:12:12",
+ "elapsed_s": 2.922,
  "n_checks": 59,
  "n_failed": 0,
  "passed": true,
- "run_dir": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_selftest\\t20261224_014348_24708\\train",
+ "run_dir": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_selftest\\t20261224_031209_21292\\train",
  "accuracy_source": "new_v2x_domain",
  "accuracy_meta": {
   "source": "new_v2x_domain",
@@ -321,7 +321,7 @@
   {
    "name": "resume.prefers_ckpt_latest",
    "ok": true,
-   "detail": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_selftest\\t20261224_014348_24708\\train\\ckpt_latest.pt"
+   "detail": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_selftest\\t20261224_031209_21292\\train\\ckpt_latest.pt"
   },
   {
    "name": "resume.iter_restored",
@@ -361,7 +361,7 @@
   {
    "name": "csv.row2_iter_is_2",
    "ok": true,
-   "detail": "2,0.18,0.183,-13.66142,2.8539,-13.66142,"
+   "detail": "2,0.17,0.167,-13.66142,2.8539,-13.66142,"
   },
   {
    "name": "resume.corrupt_latest_falls_back_to_iter_ckpt",

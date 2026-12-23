@@ -2,7 +2,7 @@
 
 ## 0. 一句话结论
 
-在普通 PSCom-RSMA（κ=0）、高负载、离散压缩档位与真实 V2X 领域语义精度面下，**从任务奖励直接训练的离散-连续混合 PPO 策略（5 个训练种子）平均 reward 高于最强的队列感知启发式 MPC（+5.8%，但48ep配对 p=.085 未达显著），显著降低任务丢包、提高完成任务数并降低最差用户平均丢包；但精度加权完成率（wcr）和完成任务平均精度仍显著低于该启发式，最坏 episode 最差用户丢包持平。** 不能宣称全面替代或超过 SCA/所有基线。
+在普通 PSCom-RSMA（κ=0）、高负载、离散压缩档位与真实 V2X 领域语义精度面下，**纯任务奖励训练的离散-连续混合 PPO（5 seeds）在全新 held-out 48–95 episodes 上：任务丢包显著更低（4.92% vs 最强队列感知启发式 MPC 的 5.68%，p=.007）；但精度加权完成率显著更低（.3178 vs .3304，p=2e−10）、平均完成精度更低；平均 reward 高2.6%不显著（3.6607 vs3.5671,p=.50）、完成任务数与最坏用户平均丢包不显著占优。** 因此结论是：**DRL在任务可靠性/丢包上具备稳定竞争力，但以精度加权质量下降为代价，不能宣称全面超过启发式或替代SCA。**
 
 ## 1. 最终模型
 
@@ -16,7 +16,7 @@
 - 动作：上层每用户7档 categorical（8×7 logits）；下层 Gaussian 25维→(p_c,β,α,mix)（MRT/RZF 混合）→W；总功率由构造约束。
 - 奖励（默认）：
   `Σ served_tasks_k*A(rho_k,gamma_k)/N_arr -2*dropped_tasks/N_arr -0.02*queue_total_tasks/N_arr`，N_arr=Kλ=22.4，评估用同一环境奖励。
-- 训练：纯环境奖励 PPO，**不使用 SCA 标签/解**；有工程先验 lower 初始化（p_c=.8,mix=0,β/α uniform，零权重+bias；不是拟合基线）；5 seeds（0–4）；每seed main 600 iter → LR restart +300 → +300 → +240（p4 final），共约1020–1340 iter/seed；原子 ckpt_latest/iter/best、断点续训；训练总计约 43 min wall（3并行前3seed+2并行seed3/4）。
+- 训练：纯环境奖励 PPO，**不使用 SCA 标签/解**；有工程先验 lower 初始化（p_c=.8,mix=0,β/α uniform，零权重+bias；该先验来源于旧表纯奖励DRL的工程诊断，不是SCA解；旧表早期曾用eval0–3试过p_c=.8，特此披露）；5 seeds（0–4）；每seed实际执行 main 600 + p2 300 + p3 300 + p4 240 = **1440 次PPO更新**；最终迭代编号范围1020–1390，最佳选模iter范围800–1330；原子 ckpt_latest/iter/best、断点续训；有效训练墙钟约56.6 min（前3seed 3并行 + seed3/4 2并行）。
 
 ## 2. 新 V2X 领域语义精度面
 
@@ -27,36 +27,50 @@
 ## 3. 基线（新表，λ=8；快照）
 
 新表下 48 eps：urgency_aware_grid reward 3.6999, completed 1047/ep, drop 5.40%, wcr .3314, worst-user drop .1262, feasible 100%；它用 rho 档0/1/2/3 = .699/.197/.048/.056，mean rho≈.284，mean pcf≈.873，beta明显向弱用户3–7倾斜，mix≈.016。它是3步以下的一步队列感知MPC网格搜索（224evals/slot，0.94s/ep），比普通固定/随机强得多。
-其他48ep基线：rho_greedy reward−1.33 drop14.8%；fixed pc=.8 reward−3.18 drop18.5%；myopic_rate_grid −3.48 drop19.2%；fixed default −14.91 drop42.2%。myopic_rate_sca（4 eps，新表）：reward2.318, drop12.48%, wcr.3956；因SCA连续W投影到MRT/RZF结构化动作损失大（315–320 vs 1550–1645 Mbps），只能作弱下界；不作为最终上界。
+开发0–47的48ep基线：rho_greedy reward−1.33 drop14.8%；fixed pc=.8 reward−3.18 drop18.5%；myopic_rate_grid −3.48 drop19.2%；fixed default −14.91 drop42.2%。myopic_rate_sca（4 eps，新表）：reward2.318, drop12.48%, wcr.3956；因SCA连续W投影到MRT/RZF结构化动作损失大（约313–320 vs 1550–1645 Mbps），只能作弱参考基线，不是严格上下界。
 
-## 4. 最终 DRL 结果（5 seeds 0–4，新表，eval seeds 0–47 = 48 episodes；确定性 argmax/mean）
+## 4. 结果（5 seeds=0–4，新表，确定性 argmax/mean）
 
-| 方法 | reward/ep mean±std(seed) | completed/ep | drop | wcr | worst-user drop |
+### 4.1 全新 held-out 48–95（主确认结果；未用于模型/配方/负载选择）
+
+基线 λ=8 是在 0–3 上选的；训练 val 用 9000000+；**48–95 是最终模型冻结后一次性新评估的未见 episodes**（所有5个p4 ckpt与urgency同48个 episodes 配对）。基线 urgency 3.5671，DRL 3.6607。
+
+| 方法 | reward/ep mean±std(seed) | completed/ep | drop | wcr | worst-user drop mean |
 |---|---:|---:|---:|---:|---:|
-| **DRL p4（5-seed mean）** | **3.9140 ± 0.1451** | **1057.22** | **4.46%** | 0.3206 | **0.1143** |
-| urgency_aware_grid（启发式） | 3.6999 (ep std 1.25) | 1047.0 | 5.40% | **0.3314** | 0.1262 |
-| rho_greedy_pc080_mrt | −1.33 | — | 14.8% | .2733 | .2802 |
-| fixed_pc080_mrt_rho025 | −3.18 | — | 18.5% | .2557 | .2978 |
-| myopic_rate_grid | −3.48 | — | 19.2% | .2539 | .3103 |
-| fixed default | −14.91 | — | 42.2% | .1556 | .5121 |
+| **DRL p4（5-seed）** | **3.6607 ± 0.1705** | **1049.91** | **4.92%** | 0.3178 | 0.1246 |
+| urgency_aware_grid | 3.5671 (ep std 1.057) | 1044.0 | 5.68% | **0.3304** | 0.1270 |
+| rho_greedy_pc080_mrt | −1.484 | — | 15.13% | .2721 | .2837 |
+| fixed_pc080_mrt_rho025 | −3.367 | — | 18.91% | .2544 | .2993 |
+| myopic_rate_grid | −3.671 | — | 19.59% | .2527 | .3073 |
+| fixed default (`fixed_pc020_mix050_rho025`) | −14.850 | — | 42.04% | .1561 | .5171 |
 
-- 每 seed reward：s0 4.0716, s1 3.7087, s2 3.9378, s3 3.8354, s4 4.0166（std across seeds .1451）；urgency 3.6999。5/5 seed 的 48ep 均值都高于 urgency（逐seed配对显著：s0 p=.0089、s4 p=.0276；其余不显著）。
-- **配对统计（48 eps，seed-average vs urgency）**：
-  - reward：urgency−DRL = −0.2141（DRL 高5.8%），paired t=−1.760，p=0.0850（未达0.05显著；28/48 DRL episodes胜，20/48 urgency胜）；
-  - drop：urgency−DRL = +0.00928（DRL低0.93pp），t=4.265，p=9.6e−5（显著改善）；
-  - wcr：urgency−DRL = +0.01084（DRL低1.08pp），t=6.419，p=6.2e−8（urgency显著高）；
-  - completed：DRL 每ep多10.22个，t=−2.689，p=0.0099（显著）；
-  - worst-user drop mean：urgency−DRL=+0.01198，t=2.201，p=0.0327（DRL显著更低）；
-  - mean accuracy of completed：urgency .4045 vs DRL .3875，all 48 episodes urgency更高（p=3e−22）。
-- 可靠性：DRL episodes drop≤1% 比例均值9.6%（4.6/48）vs urgency 1/48（2.1%）；最差用户≤1% DRL均值0.8% vs urgency0%。DRL feasibility 100%，nan_skips=0，accuracy_source=new_v2x_domain。
-- **动作分布**：DRL 最终 rho 档约 level0 .8685 / level1 .1315（mean rho=.2566, pcf=.95）；未使用 level2–6。启发式用了 level0–3。DRL 的 wcr 差距主要来自只用低档 rho/较高公共流功率，导致完成任务平均精度 .3875 vs 启发式 .4045；训练期强制提高rho、降低drop penalty、增加熵等探针均未改善原reward，说明也是动作/功率结构与多步信用分配的局限，不是简单没训够。
-- 12 eps（与早期基线同口径）：3-seed DRL p4 reward 4.3608±0.1932 vs urgency 4.3252；48eps 5seed 则 DRL 优势更明显但仍统计不显著。以48eps/5seed为主避免小样本。
+- 每 seed reward：s0 3.7342, s1 3.4502, s2 3.6588, s3 3.8989, s4 3.5613；std across seeds .1705；urgency 3.5671。
+- **episode-paired、seed-averaged（48 eps）**：
+  - reward：DRL−urgency = +0.0936（+2.6%），paired t=0.676，p=.502（不显著；DRL 26/48 episodes胜，urgency 22/48）；seed-level 均值差0.0936，t=1.227,p=.287（df=4，不显著）；bootstrap 95%CI [−0.031,+0.231] 含0；
+  - drop：DRL低0.76pp（4.92% vs 5.68%），t=2.815,p=.0071（显著）；
+  - wcr：DRL低1.26pp（.3178 vs .3304），t=8.034,p=2.3e−10（urgency显著更高，43/48 episodes）；
+  - completed：DRL多5.91/ep（1049.9 vs1044.0），p=.140（不显著）；
+  - worst-user drop mean：DRL低0.0024（.1246 vs .1270），p=.714（不显著）；最差用户 max（seed mean）DRL .2688 vs urgency .2282（DRL tail 更差）；
+  - mean accuracy of completed：.3869 vs .4045，48/48 episodes urgency更高（p=2.3e−24）。
+- 可靠性：feasible 100%，P_comp/power 约束按构造；由于负荷高，远未达到每episode drop≤1%的严格URLLC目标（这是模型工作点性质，不是作成功宣称）。
+- 结论：**未见复核确认了“DRL显著降低任务丢包，但显著牺牲精度加权完成率/平均精度；reward均值略高但不显著、完成数/最坏用户均值优势不稳健”。** 不能写成全面超过基线。
+
+### 4.2 开发/选型使用过的 eval 0–47（探索性；结果偏乐观，不能当held-out）
+
+在 0–47 上5-seed：DRL reward 3.9140±0.1451 vs urgency 3.6999（+5.8%，episode-paired p=.085；seed-level t=3.30,p=.030，但奖励选择看过了这组数据）；DRL completed1057.22 vs1047、drop4.46% vs5.40%、worst-user drop mean .1143 vs.1262，但 wcr .3206 vs .3314、平均精度 .3875 vs .4045。**这些优势在全新48–95上明显缩小/变得不显著**，因此应作为探索性结果；主结论以4.1为准。0–47其它基线同前：rho_greedy −1.33/drop14.8%；fixed pc=.8 −3.18/drop18.5%；myopic_rate_grid −3.48/drop19.2%；fixed default −14.91/drop42.2%。myopic_rate_sca（4 eps，新表，0–3）：reward2.318, drop12.48%, wcr.3956；SCA连续W投影到MRT/RZF结构化动作损失大（约313–320 vs 1550–1645 Mbps），只是弱参考基线，不是严格上下界。
+
+### 4.3 动作分布与训练诊断
+
+- 5-seed DRL 的 rho 档约 level0 .8685 / level1 .1315（mean rho=.2566, pcf=.95）；未使用 level2–6。启发式用 level0–3（heldout48–95 action fracs ≈[.6995,.2017,.0454,.0534,0,...]，mean rho=.2829,pcf=.8791）。DRL wcr差距主要来自以低档rho/较高公共功率保交付；训练期强制提高rho、降低drop penalty、增加熵等探针均未改善原reward；这说明动作/功率结构与多步信用分配的局限，不是简单没训够。
+- 训练检查点选择：best仅按 val（9000000+）24ep选择；但**配方选择（p4 vs vA塑形）曾看eval0–23**，所以0–47属开发/复用；seeds3–4是对同配方的新复制，48–95才是最终未见集。lower先验 p_c=.8/mix0/β α uniform 来自旧表纯奖励DRL的工程初始化诊断（旧表早期曾用eval0–3试过p_c=.8），不是SCA解/标签，但也不是完全与eval独立；特此披露。基线urgency_aware_grid本身是预定义通用网格，未用eval调参；λ=8由eval0–3的负载校准选出。统计显著性为episode-paired、seed-averaged探索性p值，也报告seed-level敏感性。
+- 额外p_c去饱和探针（pc正则/raw-pc hinge/直接平移bias）均未能持续降低pcf（回到.949）或提高wcr；sB续训变体reward3.9804、wcr.3214仍低于urgency，不替换主p4。
+- 实跑更新数：每个seed实际执行 main600+p2 300+p3 300+p4 240 = **1440次PPO更新**；最终iteration编号/最佳选模编号范围1020–1390/800–1330（s1 p4未超越p3，最终best iter800）。墙钟约56.6min有效训练（前3seed 3并行+后2seed 2并行）；原子存档 ckpt_latest/iter/best。
 
 ## 5. 新表+新任务模型带出的研究结论
 
 1. **把语义从理想 $1/\rho$ 改成离散档位+实测精度后，压缩比真正成为随用户/队列/时隙变化的决策**；DRL能学出非退化的档位策略（尽管本模型最优仍集中在低档0/1），奖励对精度/丢包权衡敏感。
-2. **纯奖励 DRL 在任务级动态模型下可用**：从早期静态 raw 0.32×E1/动态丢包23%提升到48ep drop4.46%，5-seed reward 3.914，达到/略超强启发式MPC，完成数和可靠性更好；这比旧理想速率模型下 DRL 的负结果强得多。
-3. **但并未全面超过强基线**：wcr仍显著低1.08pp、平均精度低；DRL倾向于更高公共功率/更低压缩档以保交付，启发式更会用精度换wcr。reward均值优势+5.8%但在48ep配对检验p=.085未达显著。应把结论写成“任务级可靠性/完成量上有竞争力，精度加权质量与最坏公平性仍有差距”。
+2. **纯奖励 DRL 在任务级动态模型下可用，且可靠性收益在未见集上可复现**：全新48–95上 drop 4.92% vs 5.68%（p=.007）；开发集0–47上4.46% vs5.40%。但reward均值仅+2.6%（p=.50，不显著），completed +5.9/ep（p=.14）不显著；不能只挑0–47的较大点估计。
+3. **但并未全面超过强基线**：全新未见集上wcr显著低1.26pp（.3178 vs .3304）、平均精度低；DRL倾向于更高公共功率/更低压缩档以保交付，启发式更会用精度换wcr。最坏用户平均丢包差异在未见集不显著，tail max略差。应把结论写成“任务级丢包可靠性有稳定优势，精度加权质量与部分完成/公平指标有差距”。
 4. **与SCA关系**：新任务模型含 floor/离散ρ/任务级队列，直接SCA不适用；我们把可执行投影版myopic SCA作参考（明显差），不宣称全局最优。旧普通κ0连续速率模型的SCA结论仍归旧章节，不混用。
 
 ## 6. 可复现文件
@@ -64,7 +78,7 @@
 - 精度重训：`semantic/README.md`；数据 `semantic/data/`；脚本 `semantic/scripts/train_semantic.py`；新表 `semantic/results/v2x_domain/`；对比 `semantic/results/compare_old_new_accuracy.json`。
 - 任务环境：`hdrl/task_env.py`、`hdrl/semantic_accuracy.py`、`scripts/smoke_task_env.py`；说明 `results/task_env_notes.md`。
 - 基线：`scripts/task_baselines.py`；`results/task_baseline_recommended_48ep.json`、`task_baseline_summary.json`、`task_env_calibration.json`；旧表另存 `*_old.json`。
-- DRL：`hdrl/task_ppo.py`、`scripts/train_task.py`、`scripts/eval_task.py`、`configs/drl_task_train*.yaml`；最终ckpt：`runs/task_drl_newtab_L8_s{0,1,2,3,4}_p4/ckpt_best.pt`；训练日志/阶段记录同目录；汇总：`results/task_drl_final_5seed_48ep_summary.json`、`results/task_drl_final_5seed_48ep_notes.md`、`results/task_drl_newtab_fair_summary.json`（调参轮）。
+- DRL：`hdrl/task_ppo.py`、`scripts/train_task.py`、`scripts/eval_task.py`、`configs/drl_task_train*.yaml`；最终ckpt：`runs/task_drl_newtab_L8_s{0,1,2,3,4}_p4/ckpt_best.pt`；训练日志/阶段记录同目录；汇总：`results/task_drl_final_5seed_heldout48_95_summary.json`（主确认结果）、`results/task_drl_final_5seed_48ep_summary.json`（开发0–47）、`results/task_baseline_heldout48_95_48ep.json`、`results/task_drl_newtab_fair_summary.json`（调参轮）。
 - 复现命令：
 ```powershell
 cd E:\Graduation_project\project-main\semantic
@@ -72,14 +86,14 @@ cd E:\Graduation_project\project-main\semantic
 cd ..\drl
 ..\envs\rsma_sem\python.exe scripts\smoke_task_env.py
 ..\envs\rsma_sem\python.exe scripts\task_baselines.py --stage extended
-..\envs\rsma_sem\python.exe scripts\eval_task.py --ckpt runs\task_drl_newtab_L8_s0_p4\ckpt_best.pt --tag task_drl_L8_p4_s0_48ep --seeds 0-47 --out results\task_drl_eval_newtab_L8_s0_p4_48ep.json
+..\envs\rsma_sem\python.exe scripts\eval_task.py --ckpt runs\task_drl_newtab_L8_s0_p4\ckpt_best.pt --tag task_drl_L8_p4_s0_heldout48_95 --seeds 48-95 --out results\task_drl_eval_newtab_L8_s0_p4_heldout48_95.json
 ..\envs\rsma_sem\python.exe scripts\make_task_final_figures.py
 ```
 - 图：`results/task_final_accuracy_compare.png`、`task_final_policy_compare.png`、`task_final_training_curve.png`。
 
 ## 7. 诚实局限
 
-- 仅3训练 seeds、48 评估 episodes、单 cell K8M4；未做跨cell大小/多RSU/多智能体。
+- 5训练 seeds（0–4）、开发集eval0–47 + 未见集eval48–95各48 episodes（主结论用48–95）、单 cell K8M4；未做跨cell大小/多RSU/多智能体。统计检验是episode-paired、seed-averaged；也报告seed-level敏感性（未见集reward p=.287，不显著）。
 - A(ρ,γ) 仍为简化 DeepSC BLEU-1、AWGN 平均 SNR、gamma 仅私有流 SINR 且多数<0dB→被测表0dB行裁剪；因此 A 主要随ρ变化，瞬时信道对A影响被低估。下一步可用effective gamma/更宽SNR表或实测SINR面。
 - 任务语义仍是文本重构，不涉及真实感知/图像/协同；语料是领域公版文本，不是实车通信日志。
 - 动作下层仍为 MRT/RZF 混合 + 固定功率结构；未开放任意全波束（那会让动作维/样本复杂度大幅上升）。因此结论限于此动作族。

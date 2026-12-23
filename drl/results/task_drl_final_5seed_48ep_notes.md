@@ -1,4 +1,4 @@
-﻿# 5-seed 48-episode final notes — task_drl_newtab_L8 (seeds 0–4, new_v2x_domain)
+# 5-seed 48-episode final notes — task_drl_newtab_L8 (seeds 0–4, new_v2x_domain)
 
 日期：2026-12-24（UTC+8）。本轮在已有 seeds 0,1,2 的 p4 best 基础上，按 lead 要求补训**两个额外独立种子 seed=3,4**，使用**完全相同的新表最终纯奖励配方**：`p4_pure_cont`（prior lower + 新表，scratch main 600 → LR-restart p2 300 → p3 300 → p4 240；同 config/超参/验证集选模）；选模仅用 val 9000000+（24 eps），**未用 eval seeds 调参**，无任何 SCA 标签、无训练期 shaping。随后在 eval seeds 0–47 上评估 5 个 seed 的 p4 best，生成 5-seed 汇总与 urgency_aware_grid（48 eps，新表）的 episode 配对检验。原有 3-seed 汇总 `results/task_drl_final_48ep_summary.json` **未覆盖**。
 
@@ -18,7 +18,7 @@
 | mean accuracy of completed (weighted) | 0.3875 ± 0.0009 | **0.4045** | −0.0170 |
 | feasible rate | **1.0000** | 1.000 | 相同 |
 | mean_pcf / mean_rho / mean_level | 0.9500 / 0.2566 / 0.1315 | — | — |
-| level fractions（0..6） | **[0.8685, 0.1315, 0, 0, 0, 0, 0]**（±0.0034） | .68/.21/.05/.05（lead 观察） | rho 仍仅 level0/1 |
+| level fractions（0..6） | **[0.8685, 0.1315, 0, 0, 0, 0, 0]**（±0.0034） | [.6995,.1969,.0478,.0559,0,0,0]（48ep JSON action stats；mean rho .2838） | rho 仍仅 level0/1 |
 | accuracy_source | **new_v2x_domain** | new_v2x_domain | 一致 |
 
 **配对检验（48 个同 seed episodes，diff = urgency − DRL(5-seed seed-averaged)，双侧 paired t-test；first_wins=urgency 更高，second_wins=DRL 更高）**：
@@ -82,3 +82,4 @@ cd E:\Graduation_project\project-main\drl
 ..\envs\rsma_sem\python.exe runs\task_drl_newtab_5seed_build.py   # 写 results\task_drl_final_5seed_48ep_summary.json
 ```
 （配方/超参见 `configs/drl_task_train_newtable.yaml` 与 `results/task_drl_newtab_final_notes.md`/`results/task_drl_newtab_fair_notes.md`；p4 为纯奖励续训，p2/p3/p4 LR-restart 起点分别为上一阶段 ckpt_best 的 iter。）
+> **重要更新（2026-12-24 02:55）**：本文件的 0–47 结果后来发现曾参与配方/选型（非严格 held-out），仅作开发/探索性结果。全新未见 eval seeds 48–95 的主确认结果见 `task_drl_final_5seed_heldout48_95_summary.json` 与 `task_drl_FINAL_REPORT.md` §4.1：reward 3.6607 vs urgency 3.5671（p=.50 不显著）、drop 4.92% vs 5.68%（p=.007 显著更低）、wcr .3178 vs .3304（p=2e−10 显著更低）。本文件旧结论不再作为主结论。

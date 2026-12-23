@@ -28,14 +28,10 @@ ax.set_title("Semantic accuracy surface: general vs V2X-domain DeepSC")
 fig.tight_layout(); fig.savefig(OUT / "task_final_accuracy_compare.png", dpi=180); plt.close(fig)
 
 # 2) 48-episode policy comparison
-bs = json.load(open(RES / "task_baseline_recommended_48ep.json", encoding="utf-8"))
+bs = json.load(open(RES / "task_baseline_heldout48_95_48ep.json", encoding="utf-8"))
 pol = bs["final"]["policies"]
-summary_path = RES / "task_drl_final_5seed_48ep_summary.json"
-if summary_path.exists():
-    raw = json.load(open(summary_path, encoding="utf-8"))
-    summ = {"drl": raw["drl_5seed"]}
-else:
-    summ = json.load(open(RES / "task_drl_final_48ep_summary.json", encoding="utf-8"))
+summary_path = RES / "task_drl_final_5seed_heldout48_95_summary.json"
+summ = json.load(open(summary_path, encoding="utf-8"))
 labels = ["DRL p4 (5-seed mean)", "urgency-aware", "rho-greedy", "fixed pc=.8", "myopic-rate grid", "fixed default"]
 keys = ["drl"] + ["urgency_aware_grid", "rho_greedy_pc080_mrt", "fixed_pc080_mrt_rho025", "myopic_rate_grid", "fixed_pc020_mix050_rho025"]
 rew=[]; drop=[]; wcr=[]; wd=[]; err=[]
@@ -50,7 +46,7 @@ for ax, vals, title in [(axes[0,0], rew, "Episode reward (higher better)"), (axe
     ax.bar(x, vals, yerr=err if title.startswith("Episode") else None, capsize=3, color=cols)
     ax.set_xticks(x); ax.set_xticklabels(labels, rotation=25, ha="right", fontsize=7)
     ax.set_title(title, fontsize=9); ax.grid(axis="y", alpha=.3)
-fig.suptitle("Task-level semantic URLLC, kappa=0, lambda=8 tasks/slot/user, eval 0-47 (new V2X table)")
+fig.suptitle("Task-level semantic URLLC, kappa=0, lambda=8, fresh held-out eval 48-95 (new V2X table)")
 fig.tight_layout(); fig.savefig(OUT / "task_final_policy_compare.png", dpi=180); plt.close(fig)
 
 # 3) learning curve for seed0 across main/p2/p3/p4 stages (sequence order)

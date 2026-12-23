@@ -118,3 +118,9 @@ train:
     extra_expiring_penalty: 0.0
     extra_max_backlog_penalty: 0.0
     extra_served_weight: 0.0
+    pc_reg_weight: 0.0
+    pc_reg_target: 0.85
+    pc_reg_hinge_only: true
+    raw_pc_reg_weight: 0.0
+    raw_pc_reg_target: 2.6
+    raw_pc_reg_hinge_only: true
