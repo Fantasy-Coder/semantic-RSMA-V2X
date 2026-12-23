@@ -1,0 +1,120 @@
+# task_drl new-table final config —— 新 V2X 领域精度表 (new_v2x_domain, fallback=false) 下的最终训练配置。
+#
+# 背景：
+#   * 旧 fallback 表下，高负载 λ=8 (arrival_mean_mbps=40) 调参最优配置为：
+#     通用工程先验初始化 lower 均值 (p_c=0.8, mix=0, beta/alpha uniform；非 SCA/非启发式标签)
+#     + lower_log_std_init=-1.5 (mix -2.0) + ent_coef_lower=0 + 600 iter cosine LR。
+#     旧表最佳：runs/task_drl_L40_uold_prior_s0/ckpt_best.pt (iter580, old_archive_fallback):
+#       val(24 eps) reward 4.3462；eval 0-11 reward 5.1535 / drop .0378 / wcr .3706 / completion .8398；
+#       对照 urgency_aware_grid(old表,12 eps) reward 5.3702 / drop .0392 / wcr .3867 / completion .8389。
+#   * 新表 (2026-12-24 01:40:51 落盘) 下所有新 run 的 run_meta/train_summary/ckpt/eval JSON 的
+#     accuracy_source 应为 new_v2x_domain；不再使用 old_archive_fallback 的 ckpt 作为结果。
+#
+# 最终训练用法（λ = 推荐 tasks/slot/user；arrival_mean_mbps = λ * 0.025 / 0.005 = 5*λ）：
+#   ..\envs\rsma_sem\python.exe scripts\train_task.py --cfg configs\drl_task_train_newtable.yaml ^
+#       --out task_drl_newtab_L<λ>_s0 --seed 0 --iters 600 --set dynamics.arrival_mean_mbps=<5*λ>
+#   * 如 lead 选定的负载/奖励与默认 (drop_penalty=2.0, backlog_penalty=0.02, arrival=5λ) 不同，
+#     用 --set dynamics.arrival_mean_mbps=... / --set dynamics.drop_penalty=... 覆盖。
+#   * 可选 (A) 旧表纯奖励 DRL 权重初始化、新表从头计 iter（不是中途换表）：
+#       --set train.init_model_from=runs/task_drl_L40_uold_prior_s0/ckpt_best.pt --iters 300
+#     可选 (B) 仅迁移旧表纯奖励 DRL 的 upper 头、lower 用先验初始化：
+#       --set train.init_upper_from=runs/task_drl_L40_old_s0/ckpt_latest.pt
+#     两者都会在 run_meta/train_summary 的 model_init/upper_init 字段明确记录来源。
+#   * 训练期 reward shaping 默认全 0（纯 env reward）；如启用必须报告并单独标 tag。
+tag: task_drl_newtab
+cell:
+  K: 8
+  M: 4
+  eta: 0.6
+  kappa: 0.0
+  s_bar: 5.0e+7
+  rho_c: 0.25
+dynamics:
+  T: 20
+  slot_ms: 5.0
+  channel_rho: 0.8
+  task_sem_mbit: 0.025
+  deadline_slots: 4
+  deadline_buckets: 4
+  queue_cap_tasks: 40
+  queue_scale_tasks: 8.0
+  # 必须按推荐 λ 覆盖：arrival_mean_mbps = 5 * λ (λ tasks/slot/user)
+  arrival_mean_mbps: 40.0
+  arrival_tasks_per_slot: null
+  drop_penalty: 2.0
+  backlog_penalty: 0.02
+  terminal_backlog_penalty: 0.0
+  infeasible_penalty: 0.0
+  comp_penalty: 0.0
+  gamma_mode: private
+  accuracy_path: null              # null → 自动使用 new_v2x_domain 表（缺失才 fallback）
+  archive_accuracy_path: null
+  allow_archive_fallback: true
+ppo:
+  rollout: 40
+  iters: 600
+  epochs: 6
+  batch: 256
+  lr_policy: 3.0e-4
+  lr_policy_final: 3.0e-5
+  lr_critic: 1.0e-3
+  lr_critic_final: 1.0e-4
+  lr_schedule: cosine
+  lr_decay_iters: 600
+  lr_schedule_start_iter: 0
+  clip: 0.2
+  ent_coef_upper: 0.001
+  ent_coef_upper_final: 0.0001
+  ent_coef_lower: 0.0
+  ent_coef_lower_final: 0.0
+  ent_anneal_iters: 200
+  ent_anneal_start_iter: 0
+  vloss_coef: 0.5
+  gamma: 0.95
+  gae_lambda: 0.95
+  hidden: 128
+  log_std_init: -0.7
+  lower_log_std_init: -1.5
+  lower_log_std_blocks:
+    pc: -1.5
+    beta: -1.5
+    alpha: -1.5
+    mix: -2.0
+  upper_temperature: 1.0
+  max_grad_norm: 0.5
+  target_kl: 0.05
+  val_every: 10
+  val_episodes: 24
+  save_every: 10
+  print_every: 5
+  early_stop_patience: 0
+  early_stop_min_iters: 200
+select:
+  metric: reward          # reward | constrained | weighted_completion | completion
+  drop_target: 0.015
+  drop_penalty: 200.0
+train:
+  speed_kmh: 50.0
+  obs_mode: v1
+  env_seed_base: 20000
+  h_seed_base: 2100000
+  arrival_seed_base: 3000000
+  val_env_seed_base: 9000000
+  val_h_seed_base: 9100000
+  val_arrival_seed_base: 9200000
+  init_from_static: null
+  warmstart: null
+  init_upper_from: null
+  init_model_from: null
+  auto_reload_accuracy: true
+  init_lower_prior:
+    p_c: 0.8
+    mix: 0.0
+    beta_logit: 0.0
+    alpha_logit: 0.0
+  reward_shaping:
+    extra_drop_penalty: 0.0
+    extra_backlog_penalty: 0.0
+    extra_expiring_penalty: 0.0
+    extra_max_backlog_penalty: 0.0
+    extra_served_weight: 0.0

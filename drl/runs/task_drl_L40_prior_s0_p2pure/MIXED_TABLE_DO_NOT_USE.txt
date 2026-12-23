@@ -1,0 +1,4 @@
+﻿This run was interrupted when the new accuracy table (new_v2x_domain) landed at 2026-12-24 01:40:51.
+It trained/validated under old_archive_fallback before the switch and under new_v2x_domain after the switch (mixed tables).
+DO NOT use any checkpoint or metric from this directory as a final/new-table result.
+

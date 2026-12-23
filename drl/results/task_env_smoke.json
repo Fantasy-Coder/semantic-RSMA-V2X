@@ -1,0 +1,4761 @@
+{
+  "meta": {
+    "script": "scripts/smoke_task_env.py",
+    "timestamp": "2026-12-24 01:41:13",
+    "elapsed_s": 0.434,
+    "python": "3.10.22",
+    "numpy": "2.2.6",
+    "drl_root": "E:\\Graduation_project\\project-main\\drl",
+    "seed_convention": {
+      "eval_env": 7000,
+      "eval_h": 2700000,
+      "eval_arrival": 3700000,
+      "train_env": 20000,
+      "train_h": 2100000,
+      "train_arrival": 3000000
+    },
+    "spec": {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "rho_c": 0.25,
+      "tag": "K8M4eta0.6k0s50M"
+    },
+    "default_config": {
+      "T": 20,
+      "slot_ms": 5.0,
+      "channel_rho": 0.8,
+      "task_sem_mbit": 0.025,
+      "deadline_slots": 4,
+      "deadline_buckets": 4,
+      "queue_cap_tasks": 40,
+      "queue_scale_tasks": 8.0,
+      "arrival_mean_mbps": 14.0,
+      "arrival_tasks_per_slot": null,
+      "drop_penalty": 2.0,
+      "backlog_penalty": 0.02,
+      "terminal_backlog_penalty": 0.0,
+      "infeasible_penalty": 0.0,
+      "comp_penalty": 0.0,
+      "arrival_norm_tasks": null,
+      "warmup_slots": 0,
+      "gamma_mode": "private",
+      "accuracy_path": null,
+      "archive_accuracy_path": null,
+      "allow_archive_fallback": true
+    },
+    "env_description": {
+      "K": 8,
+      "M": 4,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "eta": 0.6,
+      "p0": 0.03218884258321213,
+      "P_max": 1.0,
+      "B_hz": 10000000.0,
+      "c_min_effective": 0.0,
+      "c_min_original": 5000000.0,
+      "base_user_dim": 3,
+      "deadline_buckets": 4,
+      "user_dim": 9,
+      "state_dim": 77,
+      "upper_dim": 8,
+      "lower_in_dim": 85,
+      "lower_dim": 25,
+      "n_res_dims": 0,
+      "beam_residual_scale": 0.0,
+      "rho_levels_asc": [
+        0.25,
+        0.3,
+        0.4,
+        0.55,
+        0.7,
+        0.85,
+        1.0
+      ],
+      "rho_action": "int level index 0..6 per user (0=.25 ... 6=1.0) or float rho (snapped to nearest level)",
+      "lower_action": "p_c, beta(K), alpha_mix(K), mix(K) from lower_transform; MRT/RZF hybrid; no residual",
+      "gamma_mode": "private",
+      "lam_tasks_per_slot_per_user": 2.8000000000000003,
+      "expected_arrivals_tasks_per_slot": 22.400000000000002,
+      "reward_norm_tasks": 22.400000000000002,
+      "env_seed_base": 7000,
+      "h_seed_base": 2700000,
+      "arrival_seed_base": 3700000,
+      "accuracy_meta": {
+        "source": "new_v2x_domain",
+        "fallback": false,
+        "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+        "mtime": "2026-12-24 01:40:51",
+        "mtime_ns": 1798047651866440500,
+        "size_bytes": 1562,
+        "n_entries": 35,
+        "n_rho": 7,
+        "n_snr": 5,
+        "value_name": "BLEU-1",
+        "rho_levels_asc": [
+          0.25,
+          0.3,
+          0.4,
+          0.55,
+          0.7,
+          0.85,
+          1.0
+        ],
+        "snr_grid_db": [
+          0.0,
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+        "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+        "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+        "new_table_exists": true,
+        "allow_fallback": true,
+        "note": "Using retrained v2x_domain accuracy table."
+      },
+      "config": {
+        "T": 20,
+        "slot_ms": 5.0,
+        "channel_rho": 0.8,
+        "task_sem_mbit": 0.025,
+        "deadline_slots": 4,
+        "deadline_buckets": 4,
+        "queue_cap_tasks": 40,
+        "queue_scale_tasks": 8.0,
+        "arrival_mean_mbps": 14.0,
+        "arrival_tasks_per_slot": null,
+        "drop_penalty": 2.0,
+        "backlog_penalty": 0.02,
+        "terminal_backlog_penalty": 0.0,
+        "infeasible_penalty": 0.0,
+        "comp_penalty": 0.0,
+        "arrival_norm_tasks": null,
+        "warmup_slots": 0,
+        "gamma_mode": "private",
+        "accuracy_path": null,
+        "archive_accuracy_path": null,
+        "allow_archive_fallback": true
+      }
+    },
+    "accuracy_meta": {
+      "source": "new_v2x_domain",
+      "fallback": false,
+      "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+      "mtime": "2026-12-24 01:40:51",
+      "mtime_ns": 1798047651866440500,
+      "size_bytes": 1562,
+      "n_entries": 35,
+      "n_rho": 7,
+      "n_snr": 5,
+      "value_name": "BLEU-1",
+      "rho_levels_asc": [
+        0.25,
+        0.3,
+        0.4,
+        0.55,
+        0.7,
+        0.85,
+        1.0
+      ],
+      "snr_grid_db": [
+        0.0,
+        5.0,
+        10.0,
+        15.0,
+        20.0
+      ],
+      "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+      "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+      "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+      "new_table_exists": true,
+      "allow_fallback": true,
+      "note": "Using retrained v2x_domain accuracy table."
+    },
+    "accuracy_table": {
+      "rho_levels_asc": [
+        0.25,
+        0.3,
+        0.4,
+        0.55,
+        0.7,
+        0.85,
+        1.0
+      ],
+      "snr_grid_db": [
+        0.0,
+        5.0,
+        10.0,
+        15.0,
+        20.0
+      ],
+      "values_bleu1": [
+        [
+          0.3764851322026294,
+          0.5195912335655686,
+          0.5796213605926982,
+          0.6007548310105447,
+          0.6104227925190833
+        ],
+        [
+          0.4270244422951429,
+          0.5792708980166829,
+          0.642428770492652,
+          0.6579787222893255,
+          0.6575701810574422
+        ],
+        [
+          0.5079280470372639,
+          0.6483229254613668,
+          0.6950986196892902,
+          0.7081175613238184,
+          0.7137558799595143
+        ],
+        [
+          0.5469142684466777,
+          0.6668465769898891,
+          0.7061454444144591,
+          0.7136841139585612,
+          0.7192036611238559
+        ],
+        [
+          0.5940096965396703,
+          0.6931501776396869,
+          0.7260821009472189,
+          0.7306869021865275,
+          0.7349083048211935
+        ],
+        [
+          0.6154228798552515,
+          0.7050483978575024,
+          0.7233485371046255,
+          0.7302094751757545,
+          0.7317364490968838
+        ],
+        [
+          0.6355219017068025,
+          0.7142309162466526,
+          0.733588367629207,
+          0.7400835204094852,
+          0.7431472489668444
+        ]
+      ],
+      "meta": {
+        "source": "new_v2x_domain",
+        "fallback": false,
+        "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+        "mtime": "2026-12-24 01:40:51",
+        "mtime_ns": 1798047651866440500,
+        "size_bytes": 1562,
+        "n_entries": 35,
+        "n_rho": 7,
+        "n_snr": 5,
+        "value_name": "BLEU-1",
+        "rho_levels_asc": [
+          0.25,
+          0.3,
+          0.4,
+          0.55,
+          0.7,
+          0.85,
+          1.0
+        ],
+        "snr_grid_db": [
+          0.0,
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+        "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+        "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+        "new_table_exists": true,
+        "allow_fallback": true,
+        "note": "Using retrained v2x_domain accuracy table."
+      }
+    },
+    "fixed_lower_action": {
+      "u_raw": "zeros(lower_dim=25) → lower_transform",
+      "p_c": 0.2,
+      "beta": [
+        0.125,
+        0.125,
+        0.125,
+        0.125,
+        0.125,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "alpha_mix": [
+        0.125,
+        0.125,
+        0.125,
+        0.125,
+        0.125,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "mix": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "description": "p_c=0.20, beta=uniform(1/8), alpha_mix=uniform(1/8), mix=0.5 (MRT/RZF 50/50), residual=None"
+    }
+  },
+  "checks": [
+    {
+      "name": "dim_state",
+      "passed": true,
+      "detail": "77"
+    },
+    {
+      "name": "dim_user",
+      "passed": true,
+      "detail": "9"
+    },
+    {
+      "name": "dim_base_user",
+      "passed": true,
+      "detail": "3"
+    },
+    {
+      "name": "dim_upper",
+      "passed": true,
+      "detail": "8"
+    },
+    {
+      "name": "dim_lower_in",
+      "passed": true,
+      "detail": "85"
+    },
+    {
+      "name": "dim_lower",
+      "passed": true,
+      "detail": "25"
+    },
+    {
+      "name": "no_residual",
+      "passed": true,
+      "detail": "beam_residual_scale=0.0, n_res_dims=0"
+    },
+    {
+      "name": "kappa_zero",
+      "passed": true,
+      "detail": "0.0"
+    },
+    {
+      "name": "cmin_original_5M",
+      "passed": true,
+      "detail": "5000000.0"
+    },
+    {
+      "name": "cmin_effective_zero",
+      "passed": true,
+      "detail": "0.0"
+    },
+    {
+      "name": "deadline_buckets_4",
+      "passed": true,
+      "detail": "4"
+    },
+    {
+      "name": "ctx_state_shape",
+      "passed": true,
+      "detail": "(77,)"
+    },
+    {
+      "name": "lower_obs_shape",
+      "passed": true,
+      "detail": "(85,)"
+    },
+    {
+      "name": "initial_queue_empty_before_arrivals_logic",
+      "passed": true,
+      "detail": "slot-0 arrivals are one bucket per user at most"
+    },
+    {
+      "name": "accuracy_source_marked",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "accuracy_fallback_flag_bool",
+      "passed": true,
+      "detail": "False"
+    },
+    {
+      "name": "accuracy_path_exists",
+      "passed": true,
+      "detail": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json"
+    },
+    {
+      "name": "accuracy_new_path_recorded",
+      "passed": true,
+      "detail": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json"
+    },
+    {
+      "name": "accuracy_archive_path_recorded",
+      "passed": true,
+      "detail": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json"
+    },
+    {
+      "name": "accuracy_shape",
+      "passed": true,
+      "detail": "(7, 5)"
+    },
+    {
+      "name": "accuracy_grid",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "accuracy_priority_branch_new",
+      "passed": true,
+      "detail": "new_v2x_domain, fallback=False"
+    },
+    {
+      "name": "accuracy_missing_raises",
+      "passed": true,
+      "detail": "FileNotFoundError raised"
+    },
+    {
+      "name": "interp_exact_grid",
+      "passed": true,
+      "detail": "0.376485"
+    },
+    {
+      "name": "interp_linear_snr",
+      "passed": true,
+      "detail": "0.448038"
+    },
+    {
+      "name": "interp_clip_low",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "interp_clip_high",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "interp_bilinear_rho",
+      "passed": true,
+      "detail": "0.467476 vs 0.467476"
+    },
+    {
+      "name": "accuracy_levels_row",
+      "passed": true,
+      "detail": "[0.3765, 0.427, 0.5079, 0.5469, 0.594, 0.6154, 0.6355]"
+    },
+    {
+      "name": "action_int_index",
+      "passed": true,
+      "detail": "[0.25, 0.3, 0.4, 0.55, 0.7, 0.85, 1.0, 0.25]"
+    },
+    {
+      "name": "action_float_snap",
+      "passed": true,
+      "detail": "levels=[0, 1, 2, 3, 3, 4, 5, 5] rho=[0.25, 0.3, 0.4, 0.55, 0.55, 0.7, 0.85, 0.85]"
+    },
+    {
+      "name": "action_scalar_level",
+      "passed": true,
+      "detail": "[0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55]"
+    },
+    {
+      "name": "action_invalid_raises",
+      "passed": true,
+      "detail": "level 7 / rho 0.0 raise ValueError"
+    },
+    {
+      "name": "snap_helpers",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "rho_levels_order",
+      "passed": true,
+      "detail": "(0.25, 0.3, 0.4, 0.55, 0.7, 0.85, 1.0)"
+    },
+    {
+      "name": "lower_transform_zero_decoding",
+      "passed": true,
+      "detail": "p_c=0.2, beta0=0.125, alpha0=0.125, mix0=0.5"
+    },
+    {
+      "name": "residual_disabled_guard",
+      "passed": true,
+      "detail": "residual arg raises ValueError"
+    },
+    {
+      "name": "kappa_zero_guard",
+      "passed": true,
+      "detail": "CellSpec(kappa=0.5) raises ValueError"
+    },
+    {
+      "name": "residual_scale_guard",
+      "passed": true,
+      "detail": "beam_residual_scale=0.1 raises ValueError"
+    },
+    {
+      "name": "conservation_lv0_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv0",
+      "passed": true,
+      "detail": "0.007159904534606206"
+    },
+    {
+      "name": "weighted_rate_identity_lv0",
+      "passed": true,
+      "detail": "0.3590603634257138"
+    },
+    {
+      "name": "worst_user_identity_lv0",
+      "passed": true,
+      "detail": "0.05555555555555555"
+    },
+    {
+      "name": "int_task_counts_lv0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv0",
+      "passed": true,
+      "detail": "0.37705837663001024"
+    },
+    {
+      "name": "source_tag_lv0",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv0_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv0",
+      "passed": true,
+      "detail": "0.016018306636155607"
+    },
+    {
+      "name": "weighted_rate_identity_lv0",
+      "passed": true,
+      "detail": "0.3685145322961153"
+    },
+    {
+      "name": "worst_user_identity_lv0",
+      "passed": true,
+      "detail": "0.11290322580645161"
+    },
+    {
+      "name": "int_task_counts_lv0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv0",
+      "passed": true,
+      "detail": "0.37803016575916054"
+    },
+    {
+      "name": "source_tag_lv0",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv1_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv1",
+      "passed": true,
+      "detail": "0.045346062052505964"
+    },
+    {
+      "name": "weighted_rate_identity_lv1",
+      "passed": true,
+      "detail": "0.38228055312614495"
+    },
+    {
+      "name": "worst_user_identity_lv1",
+      "passed": true,
+      "detail": "0.16666666666666666"
+    },
+    {
+      "name": "int_task_counts_lv1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv1",
+      "passed": true,
+      "detail": "0.42827687636324796"
+    },
+    {
+      "name": "source_tag_lv1",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv1_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv1",
+      "passed": true,
+      "detail": "0.06407322654462243"
+    },
+    {
+      "name": "weighted_rate_identity_lv1",
+      "passed": true,
+      "detail": "0.38461622324728456"
+    },
+    {
+      "name": "worst_user_identity_lv1",
+      "passed": true,
+      "detail": "0.20967741935483872"
+    },
+    {
+      "name": "int_task_counts_lv1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv1",
+      "passed": true,
+      "detail": "0.4287685958139371"
+    },
+    {
+      "name": "source_tag_lv1",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv2_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv2",
+      "passed": true,
+      "detail": "0.1718377088305489"
+    },
+    {
+      "name": "weighted_rate_identity_lv2",
+      "passed": true,
+      "detail": "0.3615554190521684"
+    },
+    {
+      "name": "worst_user_identity_lv2",
+      "passed": true,
+      "detail": "0.2777777777777778"
+    },
+    {
+      "name": "int_task_counts_lv2",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv2",
+      "passed": true,
+      "detail": "0.5100731332756181"
+    },
+    {
+      "name": "source_tag_lv2",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv2_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv2",
+      "passed": true,
+      "detail": "0.21739130434782608"
+    },
+    {
+      "name": "weighted_rate_identity_lv2",
+      "passed": true,
+      "detail": "0.34522212554817877"
+    },
+    {
+      "name": "worst_user_identity_lv2",
+      "passed": true,
+      "detail": "0.45161290322580644"
+    },
+    {
+      "name": "int_task_counts_lv2",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv2",
+      "passed": true,
+      "detail": "0.5096691515694396"
+    },
+    {
+      "name": "source_tag_lv2",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv3_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv3",
+      "passed": true,
+      "detail": "0.36992840095465396"
+    },
+    {
+      "name": "weighted_rate_identity_lv3",
+      "passed": true,
+      "detail": "0.2619379809644519"
+    },
+    {
+      "name": "worst_user_identity_lv3",
+      "passed": true,
+      "detail": "0.5185185185185185"
+    },
+    {
+      "name": "int_task_counts_lv3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv3",
+      "passed": true,
+      "detail": "0.5487600701205267"
+    },
+    {
+      "name": "source_tag_lv3",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv3_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv3",
+      "passed": true,
+      "detail": "0.40274599542334094"
+    },
+    {
+      "name": "weighted_rate_identity_lv3",
+      "passed": true,
+      "detail": "0.2509959642814481"
+    },
+    {
+      "name": "worst_user_identity_lv3",
+      "passed": true,
+      "detail": "0.5483870967741935"
+    },
+    {
+      "name": "int_task_counts_lv3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv3",
+      "passed": true,
+      "detail": "0.5484261819549642"
+    },
+    {
+      "name": "source_tag_lv3",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv4_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv4",
+      "passed": true,
+      "detail": "0.4892601431980907"
+    },
+    {
+      "name": "weighted_rate_identity_lv4",
+      "passed": true,
+      "detail": "0.20470215210016252"
+    },
+    {
+      "name": "worst_user_identity_lv4",
+      "passed": true,
+      "detail": "0.6296296296296297"
+    },
+    {
+      "name": "int_task_counts_lv4",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv4",
+      "passed": true,
+      "detail": "0.5956264009025563"
+    },
+    {
+      "name": "source_tag_lv4",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv4_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv4",
+      "passed": true,
+      "detail": "0.517162471395881"
+    },
+    {
+      "name": "weighted_rate_identity_lv4",
+      "passed": true,
+      "detail": "0.19619220397057577"
+    },
+    {
+      "name": "worst_user_identity_lv4",
+      "passed": true,
+      "detail": "0.6290322580645161"
+    },
+    {
+      "name": "int_task_counts_lv4",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv4",
+      "passed": true,
+      "detail": "0.5953888412162612"
+    },
+    {
+      "name": "source_tag_lv4",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv5_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv5",
+      "passed": true,
+      "detail": "0.5799522673031027"
+    },
+    {
+      "name": "weighted_rate_identity_lv5",
+      "passed": true,
+      "detail": "0.15472564250105666"
+    },
+    {
+      "name": "worst_user_identity_lv5",
+      "passed": true,
+      "detail": "0.7037037037037037"
+    },
+    {
+      "name": "int_task_counts_lv5",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv5",
+      "passed": true,
+      "detail": "0.6174289924565977"
+    },
+    {
+      "name": "source_tag_lv5",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv5_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv5",
+      "passed": true,
+      "detail": "0.5995423340961098"
+    },
+    {
+      "name": "weighted_rate_identity_lv5",
+      "passed": true,
+      "detail": "0.14398828923636314"
+    },
+    {
+      "name": "worst_user_identity_lv5",
+      "passed": true,
+      "detail": "0.7258064516129032"
+    },
+    {
+      "name": "int_task_counts_lv5",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv5",
+      "passed": true,
+      "detail": "0.6168910038852028"
+    },
+    {
+      "name": "source_tag_lv5",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv6_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv6",
+      "passed": true,
+      "detail": "0.6587112171837709"
+    },
+    {
+      "name": "weighted_rate_identity_lv6",
+      "passed": true,
+      "detail": "0.10647788425692005"
+    },
+    {
+      "name": "worst_user_identity_lv6",
+      "passed": true,
+      "detail": "0.7592592592592593"
+    },
+    {
+      "name": "int_task_counts_lv6",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv6",
+      "passed": true,
+      "detail": "0.6373461929092786"
+    },
+    {
+      "name": "source_tag_lv6",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "conservation_lv6_ep",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "drop_ratio_identity_lv6",
+      "passed": true,
+      "detail": "0.6613272311212814"
+    },
+    {
+      "name": "weighted_rate_identity_lv6",
+      "passed": true,
+      "detail": "0.10494930552460173"
+    },
+    {
+      "name": "worst_user_identity_lv6",
+      "passed": true,
+      "detail": "0.7741935483870968"
+    },
+    {
+      "name": "int_task_counts_lv6",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "all_A_in_01_lv6",
+      "passed": true,
+      "detail": "0.6369839793645966"
+    },
+    {
+      "name": "source_tag_lv6",
+      "passed": true,
+      "detail": "new_v2x_domain"
+    },
+    {
+      "name": "rho_changes_served_tasks",
+      "passed": true,
+      "detail": "lv0=825 lv3=400 lv6=142"
+    },
+    {
+      "name": "rho_changes_accuracy",
+      "passed": true,
+      "detail": "lv0=0.3776 lv3=0.5486 lv6=0.6372"
+    },
+    {
+      "name": "smoke_completed_and_drop_nonnegative",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "smoke_deadline_drops_observed",
+      "passed": true,
+      "detail": "331"
+    },
+    {
+      "name": "continuous_snap_equiv_index",
+      "passed": true,
+      "detail": "idx3 reward=-11.017919 rho=.56 reward=-11.017919"
+    },
+    {
+      "name": "continuous_lower_side_snaps_to_same_level",
+      "passed": true,
+      "detail": "rho=.56 and rho=.54 both snap to .55: -11.017919 vs -11.017919"
+    },
+    {
+      "name": "continuous_snap_upper_side",
+      "passed": true,
+      "detail": "rho=.74 -> level 4 (.70)"
+    },
+    {
+      "name": "reward_recompute_from_info",
+      "passed": true,
+      "detail": "sum_info_reward=6.160102, recomputed=6.160102"
+    },
+    {
+      "name": "reward_norm_is_expected_arrivals",
+      "passed": true,
+      "detail": "norm=22.400000000000002, K*lam=22.400000000000002"
+    },
+    {
+      "name": "episode_summary_matches_rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "deadline_expiry_at_t0_plus_4",
+      "passed": true,
+      "detail": "t=4 deadline_dropped_vec=[0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0]"
+    },
+    {
+      "name": "deadline_zero_arrival_conservation",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "queue_cap_enforced_after_arrivals",
+      "passed": true,
+      "detail": "[10, 10, 10, 10, 10, 10, 10, 10]"
+    },
+    {
+      "name": "overflow_drops_counted",
+      "passed": true,
+      "detail": "overflow_dropped=5783, gap=0"
+    },
+    {
+      "name": "warmup_conservation_lv0",
+      "passed": true,
+      "detail": "gap=0, steps=20, measured=15"
+    },
+    {
+      "name": "warmup_conservation_lv0",
+      "passed": true,
+      "detail": "gap=0, steps=20, measured=15"
+    },
+    {
+      "name": "warmup_conservation_lv3",
+      "passed": true,
+      "detail": "gap=0, steps=20, measured=15"
+    },
+    {
+      "name": "warmup_conservation_lv3",
+      "passed": true,
+      "detail": "gap=0, steps=20, measured=15"
+    },
+    {
+      "name": "effective_gamma_option_runs",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "fixed_action_scenarios": [
+    {
+      "name": "rho_level_0",
+      "rho_level": 0,
+      "rho": 0.25,
+      "rho_action": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "episode_indices": [
+        0,
+        1
+      ],
+      "episodes": [
+        {
+          "reward": 6.1601023337220555,
+          "reward_measured": 6.1601023337220555,
+          "arrived_tasks": 419,
+          "completed_tasks": 399,
+          "dropped_tasks": 3,
+          "deadline_dropped_tasks": 3,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 17,
+          "conservation_gap": 0,
+          "completion_rate": 0.9522673031026253,
+          "delivered_ratio": 0.9522673031026253,
+          "drop_ratio": 0.007159904534606206,
+          "accuracy_weighted_completion_rate": 0.3590603634257138,
+          "mean_accuracy_completed": 0.37705837663001024,
+          "worst_user_drop_ratio": 0.05555555555555555,
+          "mean_user_drop_ratio": 0.006944444444444444,
+          "worst_user_completion_rate": 0.8421052631578947,
+          "weighted_completed": 150.44629227537408,
+          "user_arrived_tasks": [
+            46.0,
+            52.0,
+            49.0,
+            57.0,
+            54.0,
+            63.0,
+            51.0,
+            47.0
+          ],
+          "user_completed_tasks": [
+            46.0,
+            52.0,
+            47.0,
+            48.0,
+            51.0,
+            57.0,
+            51.0,
+            47.0
+          ],
+          "user_dropped_tasks": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            3.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "user_weighted_completed": [
+            17.318316081320955,
+            19.577226874536727,
+            17.69480121352358,
+            18.071286345726207,
+            19.200741742334095,
+            21.48221431579865,
+            19.35251043830111,
+            17.74919526383275
+          ],
+          "user_drop_ratio": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.05555555555555555,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "user_completion_rate": [
+            1.0,
+            1.0,
+            0.9591836734693877,
+            0.8421052631578947,
+            0.9444444444444444,
+            0.9047619047619048,
+            1.0,
+            1.0
+          ],
+          "user_weighted_completion_rate": [
+            0.37648513220262947,
+            0.37648513220262936,
+            0.3611183921127261,
+            0.31704011132852994,
+            0.35556929152470546,
+            0.3409875288222008,
+            0.37946098898629627,
+            0.3776424524219734
+          ],
+          "mean_queue_tasks": 16.15,
+          "max_queue_tasks": 30,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.5999999999999999,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        },
+        {
+          "reward": 6.289323688098317,
+          "reward_measured": 6.289323688098317,
+          "arrived_tasks": 437,
+          "completed_tasks": 426,
+          "dropped_tasks": 7,
+          "deadline_dropped_tasks": 7,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 4,
+          "conservation_gap": 0,
+          "completion_rate": 0.9748283752860412,
+          "delivered_ratio": 0.9748283752860412,
+          "drop_ratio": 0.016018306636155607,
+          "accuracy_weighted_completion_rate": 0.3685145322961153,
+          "mean_accuracy_completed": 0.37803016575916054,
+          "worst_user_drop_ratio": 0.11290322580645161,
+          "mean_user_drop_ratio": 0.014112903225806451,
+          "worst_user_completion_rate": 0.8870967741935484,
+          "weighted_completed": 161.0408506134024,
+          "user_arrived_tasks": [
+            60.0,
+            51.0,
+            62.0,
+            59.0,
+            45.0,
+            51.0,
+            51.0,
+            58.0
+          ],
+          "user_completed_tasks": [
+            60.0,
+            51.0,
+            55.0,
+            58.0,
+            44.0,
+            51.0,
+            49.0,
+            58.0
+          ],
+          "user_dropped_tasks": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "user_weighted_completed": [
+            22.604594319667523,
+            19.200741742334095,
+            21.13680439637868,
+            21.8361376677525,
+            16.56534581691569,
+            19.2007417423341,
+            18.57981289022688,
+            21.91667203779289
+          ],
+          "user_drop_ratio": [
+            0.0,
+            0.0,
+            0.11290322580645161,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "user_completion_rate": [
+            1.0,
+            1.0,
+            0.8870967741935484,
+            0.9830508474576272,
+            0.9777777777777777,
+            1.0,
+            0.9607843137254902,
+            1.0
+          ],
+          "user_weighted_completion_rate": [
+            0.3767432386611254,
+            0.3764851322026293,
+            0.3409161999415916,
+            0.3701040282669915,
+            0.3681187959314598,
+            0.3764851322026294,
+            0.36431005667111527,
+            0.37787365582401533
+          ],
+          "mean_queue_tasks": 15.4,
+          "max_queue_tasks": 24,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.5999999999999999,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        }
+      ],
+      "summary": {
+        "n_episodes": 2,
+        "total_arrived_tasks": 856,
+        "total_completed_tasks": 825,
+        "total_dropped_tasks": 10,
+        "total_weighted_completed": 311.4871428887765,
+        "pooled_completion_rate": 0.9637850467289719,
+        "pooled_drop_ratio": 0.011682242990654205,
+        "pooled_accuracy_weighted_completion_rate": 0.3638868491691314,
+        "mean_weighted_completed_per_episode": 155.74357144438824,
+        "mean_reward_per_episode": 6.224713010910186,
+        "std_reward_per_episode": 0.06461067718813096,
+        "mean_drop_ratio": 0.011589105585380906,
+        "max_drop_ratio": 0.016018306636155607,
+        "mean_worst_user_drop_ratio": 0.08422939068100357,
+        "max_worst_user_drop_ratio": 0.11290322580645161,
+        "mean_completion_rate": 0.9635478391943333,
+        "mean_accuracy_weighted_completion_rate": 0.36378744786091455,
+        "frac_episodes_drop_le_1pct": 0.5,
+        "frac_episodes_worst_user_drop_le_1pct": 0.0,
+        "frac_episodes_drop_zero": 0.0,
+        "mean_accuracy_completed_weighted": 0.3775601731985169
+      }
+    },
+    {
+      "name": "rho_level_1",
+      "rho_level": 1,
+      "rho": 0.3,
+      "rho_action": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "episode_indices": [
+        0,
+        1
+      ],
+      "episodes": [
+        {
+          "reward": 4.971229989279228,
+          "reward_measured": 4.971229989279228,
+          "arrived_tasks": 419,
+          "completed_tasks": 374,
+          "dropped_tasks": 19,
+          "deadline_dropped_tasks": 19,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 26,
+          "conservation_gap": 0,
+          "completion_rate": 0.8926014319809069,
+          "delivered_ratio": 0.8926014319809069,
+          "drop_ratio": 0.045346062052505964,
+          "accuracy_weighted_completion_rate": 0.38228055312614495,
+          "mean_accuracy_completed": 0.42827687636324796,
+          "worst_user_drop_ratio": 0.16666666666666666,
+          "mean_user_drop_ratio": 0.043395748987854255,
+          "worst_user_completion_rate": 0.631578947368421,
+          "weighted_completed": 160.17555175985473,
+          "user_arrived_tasks": [
+            46.0,
+            52.0,
+            49.0,
+            57.0,
+            54.0,
+            63.0,
+            51.0,
+            47.0
+          ],
+          "user_completed_tasks": [
+            46.0,
+            48.0,
+            47.0,
+            36.0,
+            45.0,
+            54.0,
+            51.0,
+            47.0
+          ],
+          "user_dropped_tasks": [
+            0.0,
+            3.0,
+            0.0,
+            7.0,
+            9.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "user_weighted_completed": [
+            19.643124345576574,
+            20.497173230166858,
+            20.07014878787171,
+            15.372879922625145,
+            19.21609990328143,
+            23.083342599051974,
+            21.993540102769792,
+            20.29924286851123
+          ],
+          "user_drop_ratio": [
+            0.0,
+            0.057692307692307696,
+            0.0,
+            0.12280701754385964,
+            0.16666666666666666,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "user_completion_rate": [
+            1.0,
+            0.9230769230769231,
+            0.9591836734693877,
+            0.631578947368421,
+            0.8333333333333334,
+            0.8571428571428571,
+            1.0,
+            1.0
+          ],
+          "user_weighted_completion_rate": [
+            0.4270244422951429,
+            0.3941764082724396,
+            0.4095948732218716,
+            0.26969964776535343,
+            0.3558537019126191,
+            0.3664022634770155,
+            0.4312458843680351,
+            0.4318987844364091
+          ],
+          "mean_queue_tasks": 27.05,
+          "max_queue_tasks": 47,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.5896995703733723,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        },
+        {
+          "reward": 4.473093283886758,
+          "reward_measured": 4.473093283886758,
+          "arrived_tasks": 437,
+          "completed_tasks": 392,
+          "dropped_tasks": 28,
+          "deadline_dropped_tasks": 28,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 17,
+          "conservation_gap": 0,
+          "completion_rate": 0.897025171624714,
+          "delivered_ratio": 0.897025171624714,
+          "drop_ratio": 0.06407322654462243,
+          "accuracy_weighted_completion_rate": 0.38461622324728456,
+          "mean_accuracy_completed": 0.4287685958139371,
+          "worst_user_drop_ratio": 0.20967741935483872,
+          "mean_user_drop_ratio": 0.06188411961002421,
+          "worst_user_completion_rate": 0.7741935483870968,
+          "weighted_completed": 168.07728955906336,
+          "user_arrived_tasks": [
+            60.0,
+            51.0,
+            62.0,
+            59.0,
+            45.0,
+            51.0,
+            51.0,
+            58.0
+          ],
+          "user_completed_tasks": [
+            60.0,
+            45.0,
+            48.0,
+            56.0,
+            40.0,
+            45.0,
+            48.0,
+            50.0
+          ],
+          "user_dropped_tasks": [
+            0.0,
+            5.0,
+            13.0,
+            0.0,
+            3.0,
+            0.0,
+            0.0,
+            7.0
+          ],
+          "user_weighted_completed": [
+            25.6379690946031,
+            19.216099903281425,
+            20.90394186321571,
+            23.913368768528006,
+            17.080977691805714,
+            19.21609990328143,
+            20.63765331401241,
+            21.471179020335565
+          ],
+          "user_drop_ratio": [
+            0.0,
+            0.09803921568627451,
+            0.20967741935483872,
+            0.0,
+            0.06666666666666667,
+            0.0,
+            0.0,
+            0.1206896551724138
+          ],
+          "user_completion_rate": [
+            1.0,
+            0.8823529411764706,
+            0.7741935483870968,
+            0.9491525423728814,
+            0.8888888888888888,
+            0.8823529411764706,
+            0.9411764705882353,
+            0.8620689655172413
+          ],
+          "user_weighted_completion_rate": [
+            0.42729948491005165,
+            0.3767862726133613,
+            0.33716035263251143,
+            0.4053113350597967,
+            0.379577282040127,
+            0.3767862726133614,
+            0.4046598689022041,
+            0.37019274172992356
+          ],
+          "mean_queue_tasks": 29.7,
+          "max_queue_tasks": 44,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.5896995703733723,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        }
+      ],
+      "summary": {
+        "n_episodes": 2,
+        "total_arrived_tasks": 856,
+        "total_completed_tasks": 766,
+        "total_dropped_tasks": 47,
+        "total_weighted_completed": 328.25284131891806,
+        "pooled_completion_rate": 0.8948598130841121,
+        "pooled_drop_ratio": 0.054906542056074766,
+        "pooled_accuracy_weighted_completion_rate": 0.3834729454660258,
+        "mean_weighted_completed_per_episode": 164.12642065945903,
+        "mean_reward_per_episode": 4.722161636582993,
+        "std_reward_per_episode": 0.24906835269623517,
+        "mean_drop_ratio": 0.054709644298564196,
+        "max_drop_ratio": 0.06407322654462243,
+        "mean_worst_user_drop_ratio": 0.1881720430107527,
+        "max_worst_user_drop_ratio": 0.20967741935483872,
+        "mean_completion_rate": 0.8948133018028104,
+        "mean_accuracy_weighted_completion_rate": 0.3834483881867148,
+        "frac_episodes_drop_le_1pct": 0.0,
+        "frac_episodes_worst_user_drop_le_1pct": 0.0,
+        "frac_episodes_drop_zero": 0.0,
+        "mean_accuracy_completed_weighted": 0.4285285134711724
+      }
+    },
+    {
+      "name": "rho_level_2",
+      "rho_level": 2,
+      "rho": 0.4,
+      "rho_action": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "episode_indices": [
+        0,
+        1
+      ],
+      "episodes": [
+        {
+          "reward": -0.5226910454081017,
+          "reward_measured": -0.5226910454081017,
+          "arrived_tasks": 419,
+          "completed_tasks": 297,
+          "dropped_tasks": 72,
+          "deadline_dropped_tasks": 72,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 50,
+          "conservation_gap": 0,
+          "completion_rate": 0.7088305489260143,
+          "delivered_ratio": 0.7088305489260143,
+          "drop_ratio": 0.1718377088305489,
+          "accuracy_weighted_completion_rate": 0.3615554190521684,
+          "mean_accuracy_completed": 0.5100731332756181,
+          "worst_user_drop_ratio": 0.2777777777777778,
+          "mean_user_drop_ratio": 0.1675901144357291,
+          "worst_user_completion_rate": 0.47368421052631576,
+          "weighted_completed": 151.49172058285856,
+          "user_arrived_tasks": [
+            46.0,
+            52.0,
+            49.0,
+            57.0,
+            54.0,
+            63.0,
+            51.0,
+            47.0
+          ],
+          "user_completed_tasks": [
+            38.0,
+            36.0,
+            32.0,
+            27.0,
+            36.0,
+            40.0,
+            42.0,
+            46.0
+          ],
+          "user_dropped_tasks": [
+            4.0,
+            12.0,
+            12.0,
+            15.0,
+            15.0,
+            10.0,
+            4.0,
+            0.0
+          ],
+          "user_weighted_completed": [
+            19.30126578741603,
+            18.2854096933415,
+            16.253697505192445,
+            13.714057270006123,
+            18.285409693341503,
+            20.33930861167098,
+            21.63080588038462,
+            23.681766141505328
+          ],
+          "user_drop_ratio": [
+            0.08695652173913043,
+            0.23076923076923078,
+            0.24489795918367346,
+            0.2631578947368421,
+            0.2777777777777778,
+            0.15873015873015872,
+            0.0784313725490196,
+            0.0
+          ],
+          "user_completion_rate": [
+            0.8260869565217391,
+            0.6923076923076923,
+            0.6530612244897959,
+            0.47368421052631576,
+            0.6666666666666666,
+            0.6349206349206349,
+            0.8235294117647058,
+            0.9787234042553191
+          ],
+          "user_weighted_completion_rate": [
+            0.4195927345090441,
+            0.35164249410272114,
+            0.3317081123508662,
+            0.2405974959650197,
+            0.3386186980248426,
+            0.3228461684392219,
+            0.4241334486349926,
+            0.5038673647128793
+          ],
+          "mean_queue_tasks": 48.0,
+          "max_queue_tasks": 69,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.5690987111201162,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        },
+        {
+          "reward": -2.6936576399752634,
+          "reward_measured": -2.6936576399752634,
+          "arrived_tasks": 437,
+          "completed_tasks": 296,
+          "dropped_tasks": 95,
+          "deadline_dropped_tasks": 95,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 46,
+          "conservation_gap": 0,
+          "completion_rate": 0.6773455377574371,
+          "delivered_ratio": 0.6773455377574371,
+          "drop_ratio": 0.21739130434782608,
+          "accuracy_weighted_completion_rate": 0.34522212554817877,
+          "mean_accuracy_completed": 0.5096691515694396,
+          "worst_user_drop_ratio": 0.45161290322580644,
+          "mean_user_drop_ratio": 0.2131984939077219,
+          "worst_user_completion_rate": 0.4838709677419355,
+          "weighted_completed": 150.86206886455412,
+          "user_arrived_tasks": [
+            60.0,
+            51.0,
+            62.0,
+            59.0,
+            45.0,
+            51.0,
+            51.0,
+            58.0
+          ],
+          "user_completed_tasks": [
+            48.0,
+            34.0,
+            30.0,
+            39.0,
+            32.0,
+            33.0,
+            44.0,
+            36.0
+          ],
+          "user_dropped_tasks": [
+            3.0,
+            14.0,
+            28.0,
+            11.0,
+            8.0,
+            12.0,
+            1.0,
+            18.0
+          ],
+          "user_weighted_completed": [
+            24.405986610235175,
+            17.269553599266974,
+            15.519192340611095,
+            19.809193834453293,
+            16.253697505192445,
+            16.761625552229706,
+            22.478387140549945,
+            18.364432282015464
+          ],
+          "user_drop_ratio": [
+            0.05,
+            0.27450980392156865,
+            0.45161290322580644,
+            0.1864406779661017,
+            0.17777777777777778,
+            0.23529411764705882,
+            0.0196078431372549,
+            0.3103448275862069
+          ],
+          "user_completion_rate": [
+            0.8,
+            0.6666666666666666,
+            0.4838709677419355,
+            0.6610169491525424,
+            0.7111111111111111,
+            0.6470588235294118,
+            0.8627450980392157,
+            0.6206896551724138
+          ],
+          "user_weighted_completion_rate": [
+            0.4067664435039196,
+            0.3386186980248426,
+            0.2503095538808241,
+            0.33574904804158123,
+            0.36119327789316547,
+            0.32865932455352365,
+            0.44075268903039105,
+            0.3166281427933701
+          ],
+          "mean_queue_tasks": 53.0,
+          "max_queue_tasks": 79,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.5690987111201162,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        }
+      ],
+      "summary": {
+        "n_episodes": 2,
+        "total_arrived_tasks": 856,
+        "total_completed_tasks": 593,
+        "total_dropped_tasks": 167,
+        "total_weighted_completed": 302.3537894474127,
+        "pooled_completion_rate": 0.6927570093457944,
+        "pooled_drop_ratio": 0.19509345794392524,
+        "pooled_accuracy_weighted_completion_rate": 0.35321704374697743,
+        "mean_weighted_completed_per_episode": 151.17689472370634,
+        "mean_reward_per_episode": -1.6081743426916826,
+        "std_reward_per_episode": 1.0854832972835808,
+        "mean_drop_ratio": 0.1946145065891875,
+        "max_drop_ratio": 0.21739130434782608,
+        "mean_worst_user_drop_ratio": 0.3646953405017921,
+        "max_worst_user_drop_ratio": 0.45161290322580644,
+        "mean_completion_rate": 0.6930880433417257,
+        "mean_accuracy_weighted_completion_rate": 0.3533887723001736,
+        "frac_episodes_drop_le_1pct": 0.0,
+        "frac_episodes_worst_user_drop_le_1pct": 0.0,
+        "frac_episodes_drop_zero": 0.0,
+        "mean_accuracy_completed_weighted": 0.5098714830479134
+      }
+    },
+    {
+      "name": "rho_level_3",
+      "rho_level": 3,
+      "rho": 0.55,
+      "rho_action": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "episode_indices": [
+        0,
+        1
+      ],
+      "episodes": [
+        {
+          "reward": -10.050356516781012,
+          "reward_measured": -10.050356516781012,
+          "arrived_tasks": 419,
+          "completed_tasks": 200,
+          "dropped_tasks": 155,
+          "deadline_dropped_tasks": 155,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 64,
+          "conservation_gap": 0,
+          "completion_rate": 0.477326968973747,
+          "delivered_ratio": 0.477326968973747,
+          "drop_ratio": 0.36992840095465396,
+          "accuracy_weighted_completion_rate": 0.2619379809644519,
+          "mean_accuracy_completed": 0.5487600701205267,
+          "worst_user_drop_ratio": 0.5185185185185185,
+          "mean_user_drop_ratio": 0.3657770412582354,
+          "worst_user_completion_rate": 0.2807017543859649,
+          "weighted_completed": 109.75201402410535,
+          "user_arrived_tasks": [
+            46.0,
+            52.0,
+            49.0,
+            57.0,
+            54.0,
+            63.0,
+            51.0,
+            47.0
+          ],
+          "user_completed_tasks": [
+            29.0,
+            23.0,
+            23.0,
+            16.0,
+            23.0,
+            28.0,
+            28.0,
+            30.0
+          ],
+          "user_dropped_tasks": [
+            12.0,
+            23.0,
+            20.0,
+            26.0,
+            28.0,
+            21.0,
+            15.0,
+            10.0
+          ],
+          "user_weighted_completed": [
+            15.860513784953648,
+            12.579028174273583,
+            12.579028174273583,
+            8.750628295146841,
+            12.579028174273583,
+            15.332586749758834,
+            15.483230416308384,
+            16.587970255116865
+          ],
+          "user_drop_ratio": [
+            0.2608695652173913,
+            0.4423076923076923,
+            0.40816326530612246,
+            0.45614035087719296,
+            0.5185185185185185,
+            0.3333333333333333,
+            0.29411764705882354,
+            0.2127659574468085
+          ],
+          "user_completion_rate": [
+            0.6304347826086957,
+            0.4423076923076923,
+            0.46938775510204084,
+            0.2807017543859649,
+            0.42592592592592593,
+            0.4444444444444444,
+            0.5490196078431373,
+            0.6382978723404256
+          ],
+          "user_weighted_completion_rate": [
+            0.34479377793377497,
+            0.24190438796679967,
+            0.25671486069946087,
+            0.15351979465169896,
+            0.23294496619025154,
+            0.24337439285331483,
+            0.3035927532609487,
+            0.352935537342912
+          ],
+          "mean_queue_tasks": 62.2,
+          "max_queue_tasks": 84,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.542060083350218,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        },
+        {
+          "reward": -11.985480518259248,
+          "reward_measured": -11.985480518259248,
+          "arrived_tasks": 437,
+          "completed_tasks": 200,
+          "dropped_tasks": 176,
+          "deadline_dropped_tasks": 176,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 61,
+          "conservation_gap": 0,
+          "completion_rate": 0.4576659038901602,
+          "delivered_ratio": 0.4576659038901602,
+          "drop_ratio": 0.40274599542334094,
+          "accuracy_weighted_completion_rate": 0.2509959642814481,
+          "mean_accuracy_completed": 0.5484261819549642,
+          "worst_user_drop_ratio": 0.5483870967741935,
+          "mean_user_drop_ratio": 0.3988706148579352,
+          "worst_user_completion_rate": 0.3548387096774194,
+          "weighted_completed": 109.68523639099283,
+          "user_arrived_tasks": [
+            60.0,
+            51.0,
+            62.0,
+            59.0,
+            45.0,
+            51.0,
+            51.0,
+            58.0
+          ],
+          "user_completed_tasks": [
+            29.0,
+            24.0,
+            22.0,
+            28.0,
+            20.0,
+            21.0,
+            33.0,
+            23.0
+          ],
+          "user_dropped_tasks": [
+            21.0,
+            23.0,
+            34.0,
+            20.0,
+            16.0,
+            23.0,
+            10.0,
+            29.0
+          ],
+          "user_weighted_completed": [
+            15.873599744414339,
+            13.12594244272026,
+            12.192358666690868,
+            15.31359951650697,
+            10.93828536893355,
+            11.485199637380228,
+            18.136714338778287,
+            12.619536675568284
+          ],
+          "user_drop_ratio": [
+            0.35,
+            0.45098039215686275,
+            0.5483870967741935,
+            0.3389830508474576,
+            0.35555555555555557,
+            0.45098039215686275,
+            0.19607843137254902,
+            0.5
+          ],
+          "user_completion_rate": [
+            0.48333333333333334,
+            0.47058823529411764,
+            0.3548387096774194,
+            0.4745762711864407,
+            0.4444444444444444,
+            0.4117647058823529,
+            0.6470588235294118,
+            0.39655172413793105
+          ],
+          "user_weighted_completion_rate": [
+            0.264559995740239,
+            0.2573714204454953,
+            0.19665094623694948,
+            0.25955253417808427,
+            0.24307300819852334,
+            0.2251999928898084,
+            0.3556218497799664,
+            0.21757821854428075
+          ],
+          "mean_queue_tasks": 65.4,
+          "max_queue_tasks": 89,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.542060083350218,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        }
+      ],
+      "summary": {
+        "n_episodes": 2,
+        "total_arrived_tasks": 856,
+        "total_completed_tasks": 400,
+        "total_dropped_tasks": 331,
+        "total_weighted_completed": 219.43725041509816,
+        "pooled_completion_rate": 0.4672897196261682,
+        "pooled_drop_ratio": 0.3866822429906542,
+        "pooled_accuracy_weighted_completion_rate": 0.2563519280550212,
+        "mean_weighted_completed_per_episode": 109.71862520754908,
+        "mean_reward_per_episode": -11.01791851752013,
+        "std_reward_per_episode": 0.9675620007391181,
+        "mean_drop_ratio": 0.3863371981889975,
+        "max_drop_ratio": 0.40274599542334094,
+        "mean_worst_user_drop_ratio": 0.533452807646356,
+        "max_worst_user_drop_ratio": 0.5483870967741935,
+        "mean_completion_rate": 0.4674964364319536,
+        "mean_accuracy_weighted_completion_rate": 0.25646697262295004,
+        "frac_episodes_drop_le_1pct": 0.0,
+        "frac_episodes_worst_user_drop_le_1pct": 0.0,
+        "frac_episodes_drop_zero": 0.0,
+        "mean_accuracy_completed_weighted": 0.5485931260377455
+      }
+    },
+    {
+      "name": "rho_level_4",
+      "rho_level": 4,
+      "rho": 0.7,
+      "rho_action": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "episode_indices": [
+        0,
+        1
+      ],
+      "episodes": [
+        {
+          "reward": -15.688830279912134,
+          "reward_measured": -15.688830279912134,
+          "arrived_tasks": 419,
+          "completed_tasks": 144,
+          "dropped_tasks": 205,
+          "deadline_dropped_tasks": 205,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 70,
+          "conservation_gap": 0,
+          "completion_rate": 0.3436754176610978,
+          "delivered_ratio": 0.3436754176610978,
+          "drop_ratio": 0.4892601431980907,
+          "accuracy_weighted_completion_rate": 0.20470215210016252,
+          "mean_accuracy_completed": 0.5956264009025563,
+          "worst_user_drop_ratio": 0.6296296296296297,
+          "mean_user_drop_ratio": 0.4888291848386673,
+          "worst_user_completion_rate": 0.24561403508771928,
+          "weighted_completed": 85.7702017299681,
+          "user_arrived_tasks": [
+            46.0,
+            52.0,
+            49.0,
+            57.0,
+            54.0,
+            63.0,
+            51.0,
+            47.0
+          ],
+          "user_completed_tasks": [
+            20.0,
+            15.0,
+            16.0,
+            14.0,
+            16.0,
+            22.0,
+            20.0,
+            21.0
+          ],
+          "user_dropped_tasks": [
+            20.0,
+            30.0,
+            27.0,
+            28.0,
+            34.0,
+            26.0,
+            22.0,
+            18.0
+          ],
+          "user_weighted_completed": [
+            11.880193930793405,
+            8.910145448095054,
+            9.504155144634725,
+            8.316135751555384,
+            9.504155144634725,
+            13.083934015281566,
+            11.985371189304365,
+            12.586111105668873
+          ],
+          "user_drop_ratio": [
+            0.43478260869565216,
+            0.5769230769230769,
+            0.5510204081632653,
+            0.49122807017543857,
+            0.6296296296296297,
+            0.4126984126984127,
+            0.43137254901960786,
+            0.3829787234042553
+          ],
+          "user_completion_rate": [
+            0.43478260869565216,
+            0.28846153846153844,
+            0.32653061224489793,
+            0.24561403508771928,
+            0.2962962962962963,
+            0.3492063492063492,
+            0.39215686274509803,
+            0.44680851063829785
+          ],
+          "user_weighted_completion_rate": [
+            0.25826508545203053,
+            0.1713489509249049,
+            0.1939623498905046,
+            0.14589711844834008,
+            0.1760028730487912,
+            0.2076814923060566,
+            0.2350072782216542,
+            0.26778959799295476
+          ],
+          "mean_queue_tasks": 68.0,
+          "max_queue_tasks": 88,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.5150214555803198,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        },
+        {
+          "reward": -17.609107449324032,
+          "reward_measured": -17.609107449324032,
+          "arrived_tasks": 437,
+          "completed_tasks": 144,
+          "dropped_tasks": 226,
+          "deadline_dropped_tasks": 226,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 67,
+          "conservation_gap": 0,
+          "completion_rate": 0.3295194508009153,
+          "delivered_ratio": 0.3295194508009153,
+          "drop_ratio": 0.517162471395881,
+          "accuracy_weighted_completion_rate": 0.19619220397057577,
+          "mean_accuracy_completed": 0.5953888412162612,
+          "worst_user_drop_ratio": 0.6290322580645161,
+          "mean_user_drop_ratio": 0.514720279588869,
+          "worst_user_completion_rate": 0.25806451612903225,
+          "weighted_completed": 85.73599313514161,
+          "user_arrived_tasks": [
+            60.0,
+            51.0,
+            62.0,
+            59.0,
+            45.0,
+            51.0,
+            51.0,
+            58.0
+          ],
+          "user_completed_tasks": [
+            26.0,
+            14.0,
+            16.0,
+            20.0,
+            15.0,
+            15.0,
+            23.0,
+            15.0
+          ],
+          "user_dropped_tasks": [
+            24.0,
+            32.0,
+            39.0,
+            28.0,
+            20.0,
+            29.0,
+            18.0,
+            36.0
+          ],
+          "user_weighted_completed": [
+            15.455103611668772,
+            8.316135751555384,
+            9.603511827252994,
+            11.880193930793405,
+            8.910145448095054,
+            8.910145448095054,
+            13.717121820306986,
+            8.943635297373966
+          ],
+          "user_drop_ratio": [
+            0.4,
+            0.6274509803921569,
+            0.6290322580645161,
+            0.4745762711864407,
+            0.4444444444444444,
+            0.5686274509803921,
+            0.35294117647058826,
+            0.6206896551724138
+          ],
+          "user_completion_rate": [
+            0.43333333333333335,
+            0.27450980392156865,
+            0.25806451612903225,
+            0.3389830508474576,
+            0.3333333333333333,
+            0.29411764705882354,
+            0.45098039215686275,
+            0.25862068965517243
+          ],
+          "user_weighted_completion_rate": [
+            0.2575850601944795,
+            0.16306148532461537,
+            0.15489535205246766,
+            0.20135921916598992,
+            0.1980032321798901,
+            0.17470873427637362,
+            0.2689631729471958,
+            0.1542006085754132
+          ],
+          "mean_queue_tasks": 70.45,
+          "max_queue_tasks": 96,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.5150214555803198,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        }
+      ],
+      "summary": {
+        "n_episodes": 2,
+        "total_arrived_tasks": 856,
+        "total_completed_tasks": 288,
+        "total_dropped_tasks": 431,
+        "total_weighted_completed": 171.5061948651097,
+        "pooled_completion_rate": 0.3364485981308411,
+        "pooled_drop_ratio": 0.5035046728971962,
+        "pooled_accuracy_weighted_completion_rate": 0.2003577042816702,
+        "mean_weighted_completed_per_episode": 85.75309743255485,
+        "mean_reward_per_episode": -16.648968864618084,
+        "std_reward_per_episode": 0.9601385847059491,
+        "mean_drop_ratio": 0.5032113072969858,
+        "max_drop_ratio": 0.517162471395881,
+        "mean_worst_user_drop_ratio": 0.6293309438470729,
+        "max_worst_user_drop_ratio": 0.6296296296296297,
+        "mean_completion_rate": 0.3365974342310066,
+        "mean_accuracy_weighted_completion_rate": 0.20044717803536916,
+        "frac_episodes_drop_le_1pct": 0.0,
+        "frac_episodes_worst_user_drop_le_1pct": 0.0,
+        "frac_episodes_drop_zero": 0.0,
+        "mean_accuracy_completed_weighted": 0.5955076210594087
+      }
+    },
+    {
+      "name": "rho_level_5",
+      "rho_level": 5,
+      "rho": 0.85,
+      "rho_action": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "episode_indices": [
+        0,
+        1
+      ],
+      "episodes": [
+        {
+          "reward": -20.073658740716834,
+          "reward_measured": -20.073658740716834,
+          "arrived_tasks": 419,
+          "completed_tasks": 105,
+          "dropped_tasks": 243,
+          "deadline_dropped_tasks": 243,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 71,
+          "conservation_gap": 0,
+          "completion_rate": 0.25059665871121717,
+          "delivered_ratio": 0.25059665871121717,
+          "drop_ratio": 0.5799522673031027,
+          "accuracy_weighted_completion_rate": 0.15472564250105666,
+          "mean_accuracy_completed": 0.6174289924565977,
+          "worst_user_drop_ratio": 0.7037037037037037,
+          "mean_user_drop_ratio": 0.5786732276167752,
+          "worst_user_completion_rate": 0.10526315789473684,
+          "weighted_completed": 64.83004420794275,
+          "user_arrived_tasks": [
+            46.0,
+            52.0,
+            49.0,
+            57.0,
+            54.0,
+            63.0,
+            51.0,
+            47.0
+          ],
+          "user_completed_tasks": [
+            15.0,
+            12.0,
+            12.0,
+            6.0,
+            12.0,
+            16.0,
+            14.0,
+            18.0
+          ],
+          "user_dropped_tasks": [
+            25.0,
+            33.0,
+            30.0,
+            36.0,
+            38.0,
+            32.0,
+            28.0,
+            21.0
+          ],
+          "user_weighted_completed": [
+            9.231343197828775,
+            7.3850745582630175,
+            7.3850745582630175,
+            3.6925372791315088,
+            7.3850745582630175,
+            9.861058796204592,
+            8.711034967420076,
+            11.178846292568755
+          ],
+          "user_drop_ratio": [
+            0.5434782608695652,
+            0.6346153846153846,
+            0.6122448979591837,
+            0.631578947368421,
+            0.7037037037037037,
+            0.5079365079365079,
+            0.5490196078431373,
+            0.44680851063829785
+          ],
+          "user_completion_rate": [
+            0.32608695652173914,
+            0.23076923076923078,
+            0.24489795918367346,
+            0.10526315789473684,
+            0.2222222222222222,
+            0.25396825396825395,
+            0.27450980392156865,
+            0.3829787234042553
+          ],
+          "user_weighted_completion_rate": [
+            0.20068137386584292,
+            0.1420206645819811,
+            0.15071580731149015,
+            0.06478135577423699,
+            0.13676063996783366,
+            0.1565247427968983,
+            0.17080460720431523,
+            0.2378477934589097
+          ],
+          "mean_queue_tasks": 71.2,
+          "max_queue_tasks": 93,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.38626609812300844,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        },
+        {
+          "reward": -21.90522846445131,
+          "reward_measured": -21.90522846445131,
+          "arrived_tasks": 437,
+          "completed_tasks": 102,
+          "dropped_tasks": 262,
+          "deadline_dropped_tasks": 262,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 73,
+          "conservation_gap": 0,
+          "completion_rate": 0.2334096109839817,
+          "delivered_ratio": 0.2334096109839817,
+          "drop_ratio": 0.5995423340961098,
+          "accuracy_weighted_completion_rate": 0.14398828923636314,
+          "mean_accuracy_completed": 0.6168910038852028,
+          "worst_user_drop_ratio": 0.7258064516129032,
+          "mean_user_drop_ratio": 0.5972297858926003,
+          "worst_user_completion_rate": 0.16129032258064516,
+          "weighted_completed": 62.92288239629069,
+          "user_arrived_tasks": [
+            60.0,
+            51.0,
+            62.0,
+            59.0,
+            45.0,
+            51.0,
+            51.0,
+            58.0
+          ],
+          "user_completed_tasks": [
+            20.0,
+            10.0,
+            10.0,
+            14.0,
+            11.0,
+            10.0,
+            15.0,
+            12.0
+          ],
+          "user_dropped_tasks": [
+            29.0,
+            35.0,
+            45.0,
+            34.0,
+            24.0,
+            34.0,
+            23.0,
+            38.0
+          ],
+          "user_weighted_completed": [
+            12.315070799727923,
+            6.154228798552515,
+            6.244077069860732,
+            8.615920317973522,
+            6.769651678407766,
+            6.154228798552515,
+            9.264437973209887,
+            7.405266960005838
+          ],
+          "user_drop_ratio": [
+            0.48333333333333334,
+            0.6862745098039216,
+            0.7258064516129032,
+            0.576271186440678,
+            0.5333333333333333,
+            0.6666666666666666,
+            0.45098039215686275,
+            0.6551724137931034
+          ],
+          "user_completion_rate": [
+            0.3333333333333333,
+            0.19607843137254902,
+            0.16129032258064516,
+            0.23728813559322035,
+            0.24444444444444444,
+            0.19607843137254902,
+            0.29411764705882354,
+            0.20689655172413793
+          ],
+          "user_weighted_completion_rate": [
+            0.20525117999546538,
+            0.1206711529127944,
+            0.10071092048162471,
+            0.1460325477622631,
+            0.15043670396461703,
+            0.1206711529127944,
+            0.1816556465335272,
+            0.12767701655182478
+          ],
+          "mean_queue_tasks": 74.0,
+          "max_queue_tasks": 98,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.38626609812300844,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        }
+      ],
+      "summary": {
+        "n_episodes": 2,
+        "total_arrived_tasks": 856,
+        "total_completed_tasks": 207,
+        "total_dropped_tasks": 505,
+        "total_weighted_completed": 127.75292660423344,
+        "pooled_completion_rate": 0.24182242990654207,
+        "pooled_drop_ratio": 0.5899532710280374,
+        "pooled_accuracy_weighted_completion_rate": 0.14924407313578672,
+        "mean_weighted_completed_per_episode": 63.87646330211672,
+        "mean_reward_per_episode": -20.98944360258407,
+        "std_reward_per_episode": 0.9157848618672375,
+        "mean_drop_ratio": 0.5897473006996062,
+        "max_drop_ratio": 0.5995423340961098,
+        "mean_worst_user_drop_ratio": 0.7147550776583035,
+        "max_worst_user_drop_ratio": 0.7258064516129032,
+        "mean_completion_rate": 0.24200313484759944,
+        "mean_accuracy_weighted_completion_rate": 0.1493569658687099,
+        "frac_episodes_drop_le_1pct": 0.0,
+        "frac_episodes_worst_user_drop_le_1pct": 0.0,
+        "frac_episodes_drop_zero": 0.0,
+        "mean_accuracy_completed_weighted": 0.6171638966388089
+      }
+    },
+    {
+      "name": "rho_level_6",
+      "rho_level": 6,
+      "rho": 1.0,
+      "rho_action": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "episode_indices": [
+        0,
+        1
+      ],
+      "episodes": [
+        {
+          "reward": -23.97257886144422,
+          "reward_measured": -23.97257886144422,
+          "arrived_tasks": 419,
+          "completed_tasks": 70,
+          "dropped_tasks": 276,
+          "deadline_dropped_tasks": 276,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 73,
+          "conservation_gap": 0,
+          "completion_rate": 0.16706443914081145,
+          "delivered_ratio": 0.16706443914081145,
+          "drop_ratio": 0.6587112171837709,
+          "accuracy_weighted_completion_rate": 0.10647788425692005,
+          "mean_accuracy_completed": 0.6373461929092786,
+          "worst_user_drop_ratio": 0.7592592592592593,
+          "mean_user_drop_ratio": 0.6574387784033371,
+          "worst_user_completion_rate": 0.05263157894736842,
+          "weighted_completed": 44.6142335036495,
+          "user_arrived_tasks": [
+            46.0,
+            52.0,
+            49.0,
+            57.0,
+            54.0,
+            63.0,
+            51.0,
+            47.0
+          ],
+          "user_completed_tasks": [
+            10.0,
+            8.0,
+            11.0,
+            3.0,
+            9.0,
+            9.0,
+            8.0,
+            12.0
+          ],
+          "user_dropped_tasks": [
+            30.0,
+            36.0,
+            31.0,
+            39.0,
+            41.0,
+            39.0,
+            34.0,
+            26.0
+          ],
+          "user_weighted_completed": [
+            6.355219017068024,
+            5.08417521365442,
+            6.990740918774827,
+            1.9065657051204075,
+            5.719697115361222,
+            5.732295358452108,
+            5.139873724549706,
+            7.685666450668787
+          ],
+          "user_drop_ratio": [
+            0.6521739130434783,
+            0.6923076923076923,
+            0.6326530612244898,
+            0.6842105263157895,
+            0.7592592592592593,
+            0.6190476190476191,
+            0.6666666666666666,
+            0.5531914893617021
+          ],
+          "user_completion_rate": [
+            0.21739130434782608,
+            0.15384615384615385,
+            0.22448979591836735,
+            0.05263157894736842,
+            0.16666666666666666,
+            0.14285714285714285,
+            0.1568627450980392,
+            0.2553191489361702
+          ],
+          "user_weighted_completion_rate": [
+            0.1381569351536527,
+            0.097772600262585,
+            0.1426681820158128,
+            0.033448521142463286,
+            0.10592031695113374,
+            0.09098881521352552,
+            0.10078183773626875,
+            0.1635248180993359
+          ],
+          "mean_queue_tasks": 74.0,
+          "max_queue_tasks": 95,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.25751074066569685,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        },
+        {
+          "reward": -25.115051494899504,
+          "reward_measured": -25.115051494899504,
+          "arrived_tasks": 437,
+          "completed_tasks": 72,
+          "dropped_tasks": 289,
+          "deadline_dropped_tasks": 289,
+          "overflow_dropped_tasks": 0,
+          "pending_tasks_end": 76,
+          "conservation_gap": 0,
+          "completion_rate": 0.16475972540045766,
+          "delivered_ratio": 0.16475972540045766,
+          "drop_ratio": 0.6613272311212814,
+          "accuracy_weighted_completion_rate": 0.10494930552460173,
+          "mean_accuracy_completed": 0.6369839793645966,
+          "worst_user_drop_ratio": 0.7741935483870968,
+          "mean_user_drop_ratio": 0.660386207124517,
+          "worst_user_completion_rate": 0.0967741935483871,
+          "weighted_completed": 45.862846514250954,
+          "user_arrived_tasks": [
+            60.0,
+            51.0,
+            62.0,
+            59.0,
+            45.0,
+            51.0,
+            51.0,
+            58.0
+          ],
+          "user_completed_tasks": [
+            16.0,
+            6.0,
+            6.0,
+            12.0,
+            6.0,
+            5.0,
+            12.0,
+            9.0
+          ],
+          "user_dropped_tasks": [
+            33.0,
+            39.0,
+            48.0,
+            36.0,
+            28.0,
+            38.0,
+            26.0,
+            41.0
+          ],
+          "user_weighted_completed": [
+            10.174200127359121,
+            3.8131314102408145,
+            3.8657449425825483,
+            7.626262820481629,
+            3.8131314102408145,
+            3.177609508534012,
+            7.6553312947071,
+            5.737435000104923
+          ],
+          "user_drop_ratio": [
+            0.55,
+            0.7647058823529411,
+            0.7741935483870968,
+            0.6101694915254238,
+            0.6222222222222222,
+            0.7450980392156863,
+            0.5098039215686274,
+            0.7068965517241379
+          ],
+          "user_completion_rate": [
+            0.26666666666666666,
+            0.11764705882352941,
+            0.0967741935483871,
+            0.2033898305084746,
+            0.13333333333333333,
+            0.09803921568627451,
+            0.23529411764705882,
+            0.15517241379310345
+          ],
+          "user_weighted_completion_rate": [
+            0.16957000212265202,
+            0.07476728255374146,
+            0.06235072488036368,
+            0.12925869187256997,
+            0.08473625356090699,
+            0.06230606879478455,
+            0.1501045351903353,
+            0.0989212931052573
+          ],
+          "mean_queue_tasks": 76.1,
+          "max_queue_tasks": 98,
+          "steps": 20,
+          "steps_measured": 20,
+          "T": 20,
+          "feasible_steps": 20,
+          "infeasible_steps": 0,
+          "power_infeasible_steps": 0,
+          "mean_P_comp_w": 0.25751074066569685,
+          "beam_residual_scale": 0.0,
+          "accuracy_source": "new_v2x_domain",
+          "gamma_mode": "private"
+        }
+      ],
+      "summary": {
+        "n_episodes": 2,
+        "total_arrived_tasks": 856,
+        "total_completed_tasks": 142,
+        "total_dropped_tasks": 565,
+        "total_weighted_completed": 90.47708001790045,
+        "pooled_completion_rate": 0.1658878504672897,
+        "pooled_drop_ratio": 0.6600467289719626,
+        "pooled_accuracy_weighted_completion_rate": 0.10569752338539772,
+        "mean_weighted_completed_per_episode": 45.238540008950224,
+        "mean_reward_per_episode": -24.54381517817186,
+        "std_reward_per_episode": 0.5712363167276422,
+        "mean_drop_ratio": 0.6600192241525262,
+        "max_drop_ratio": 0.6613272311212814,
+        "mean_worst_user_drop_ratio": 0.766726403823178,
+        "max_worst_user_drop_ratio": 0.7741935483870968,
+        "mean_completion_rate": 0.16591208227063456,
+        "mean_accuracy_weighted_completion_rate": 0.10571359489076089,
+        "frac_episodes_drop_le_1pct": 0.0,
+        "frac_episodes_worst_user_drop_le_1pct": 0.0,
+        "frac_episodes_drop_zero": 0.0,
+        "mean_accuracy_completed_weighted": 0.6371625353373271
+      }
+    }
+  ],
+  "continuous_vs_index": {
+    "index_level_3_episodes": [
+      {
+        "reward": -10.050356516781012,
+        "reward_measured": -10.050356516781012,
+        "arrived_tasks": 419,
+        "completed_tasks": 200,
+        "dropped_tasks": 155,
+        "deadline_dropped_tasks": 155,
+        "overflow_dropped_tasks": 0,
+        "pending_tasks_end": 64,
+        "conservation_gap": 0,
+        "completion_rate": 0.477326968973747,
+        "delivered_ratio": 0.477326968973747,
+        "drop_ratio": 0.36992840095465396,
+        "accuracy_weighted_completion_rate": 0.2619379809644519,
+        "mean_accuracy_completed": 0.5487600701205267,
+        "worst_user_drop_ratio": 0.5185185185185185,
+        "mean_user_drop_ratio": 0.3657770412582354,
+        "worst_user_completion_rate": 0.2807017543859649,
+        "weighted_completed": 109.75201402410535,
+        "user_arrived_tasks": [
+          46.0,
+          52.0,
+          49.0,
+          57.0,
+          54.0,
+          63.0,
+          51.0,
+          47.0
+        ],
+        "user_completed_tasks": [
+          29.0,
+          23.0,
+          23.0,
+          16.0,
+          23.0,
+          28.0,
+          28.0,
+          30.0
+        ],
+        "user_dropped_tasks": [
+          12.0,
+          23.0,
+          20.0,
+          26.0,
+          28.0,
+          21.0,
+          15.0,
+          10.0
+        ],
+        "user_weighted_completed": [
+          15.860513784953648,
+          12.579028174273583,
+          12.579028174273583,
+          8.750628295146841,
+          12.579028174273583,
+          15.332586749758834,
+          15.483230416308384,
+          16.587970255116865
+        ],
+        "user_drop_ratio": [
+          0.2608695652173913,
+          0.4423076923076923,
+          0.40816326530612246,
+          0.45614035087719296,
+          0.5185185185185185,
+          0.3333333333333333,
+          0.29411764705882354,
+          0.2127659574468085
+        ],
+        "user_completion_rate": [
+          0.6304347826086957,
+          0.4423076923076923,
+          0.46938775510204084,
+          0.2807017543859649,
+          0.42592592592592593,
+          0.4444444444444444,
+          0.5490196078431373,
+          0.6382978723404256
+        ],
+        "user_weighted_completion_rate": [
+          0.34479377793377497,
+          0.24190438796679967,
+          0.25671486069946087,
+          0.15351979465169896,
+          0.23294496619025154,
+          0.24337439285331483,
+          0.3035927532609487,
+          0.352935537342912
+        ],
+        "mean_queue_tasks": 62.2,
+        "max_queue_tasks": 84,
+        "steps": 20,
+        "steps_measured": 20,
+        "T": 20,
+        "feasible_steps": 20,
+        "infeasible_steps": 0,
+        "power_infeasible_steps": 0,
+        "mean_P_comp_w": 0.542060083350218,
+        "beam_residual_scale": 0.0,
+        "accuracy_source": "new_v2x_domain",
+        "gamma_mode": "private"
+      },
+      {
+        "reward": -11.985480518259248,
+        "reward_measured": -11.985480518259248,
+        "arrived_tasks": 437,
+        "completed_tasks": 200,
+        "dropped_tasks": 176,
+        "deadline_dropped_tasks": 176,
+        "overflow_dropped_tasks": 0,
+        "pending_tasks_end": 61,
+        "conservation_gap": 0,
+        "completion_rate": 0.4576659038901602,
+        "delivered_ratio": 0.4576659038901602,
+        "drop_ratio": 0.40274599542334094,
+        "accuracy_weighted_completion_rate": 0.2509959642814481,
+        "mean_accuracy_completed": 0.5484261819549642,
+        "worst_user_drop_ratio": 0.5483870967741935,
+        "mean_user_drop_ratio": 0.3988706148579352,
+        "worst_user_completion_rate": 0.3548387096774194,
+        "weighted_completed": 109.68523639099283,
+        "user_arrived_tasks": [
+          60.0,
+          51.0,
+          62.0,
+          59.0,
+          45.0,
+          51.0,
+          51.0,
+          58.0
+        ],
+        "user_completed_tasks": [
+          29.0,
+          24.0,
+          22.0,
+          28.0,
+          20.0,
+          21.0,
+          33.0,
+          23.0
+        ],
+        "user_dropped_tasks": [
+          21.0,
+          23.0,
+          34.0,
+          20.0,
+          16.0,
+          23.0,
+          10.0,
+          29.0
+        ],
+        "user_weighted_completed": [
+          15.873599744414339,
+          13.12594244272026,
+          12.192358666690868,
+          15.31359951650697,
+          10.93828536893355,
+          11.485199637380228,
+          18.136714338778287,
+          12.619536675568284
+        ],
+        "user_drop_ratio": [
+          0.35,
+          0.45098039215686275,
+          0.5483870967741935,
+          0.3389830508474576,
+          0.35555555555555557,
+          0.45098039215686275,
+          0.19607843137254902,
+          0.5
+        ],
+        "user_completion_rate": [
+          0.48333333333333334,
+          0.47058823529411764,
+          0.3548387096774194,
+          0.4745762711864407,
+          0.4444444444444444,
+          0.4117647058823529,
+          0.6470588235294118,
+          0.39655172413793105
+        ],
+        "user_weighted_completion_rate": [
+          0.264559995740239,
+          0.2573714204454953,
+          0.19665094623694948,
+          0.25955253417808427,
+          0.24307300819852334,
+          0.2251999928898084,
+          0.3556218497799664,
+          0.21757821854428075
+        ],
+        "mean_queue_tasks": 65.4,
+        "max_queue_tasks": 89,
+        "steps": 20,
+        "steps_measured": 20,
+        "T": 20,
+        "feasible_steps": 20,
+        "infeasible_steps": 0,
+        "power_infeasible_steps": 0,
+        "mean_P_comp_w": 0.542060083350218,
+        "beam_residual_scale": 0.0,
+        "accuracy_source": "new_v2x_domain",
+        "gamma_mode": "private"
+      }
+    ],
+    "continuous_rho_0.56_episodes": [
+      {
+        "reward": -10.050356516781012,
+        "reward_measured": -10.050356516781012,
+        "arrived_tasks": 419,
+        "completed_tasks": 200,
+        "dropped_tasks": 155,
+        "deadline_dropped_tasks": 155,
+        "overflow_dropped_tasks": 0,
+        "pending_tasks_end": 64,
+        "conservation_gap": 0,
+        "completion_rate": 0.477326968973747,
+        "delivered_ratio": 0.477326968973747,
+        "drop_ratio": 0.36992840095465396,
+        "accuracy_weighted_completion_rate": 0.2619379809644519,
+        "mean_accuracy_completed": 0.5487600701205267,
+        "worst_user_drop_ratio": 0.5185185185185185,
+        "mean_user_drop_ratio": 0.3657770412582354,
+        "worst_user_completion_rate": 0.2807017543859649,
+        "weighted_completed": 109.75201402410535,
+        "user_arrived_tasks": [
+          46.0,
+          52.0,
+          49.0,
+          57.0,
+          54.0,
+          63.0,
+          51.0,
+          47.0
+        ],
+        "user_completed_tasks": [
+          29.0,
+          23.0,
+          23.0,
+          16.0,
+          23.0,
+          28.0,
+          28.0,
+          30.0
+        ],
+        "user_dropped_tasks": [
+          12.0,
+          23.0,
+          20.0,
+          26.0,
+          28.0,
+          21.0,
+          15.0,
+          10.0
+        ],
+        "user_weighted_completed": [
+          15.860513784953648,
+          12.579028174273583,
+          12.579028174273583,
+          8.750628295146841,
+          12.579028174273583,
+          15.332586749758834,
+          15.483230416308384,
+          16.587970255116865
+        ],
+        "user_drop_ratio": [
+          0.2608695652173913,
+          0.4423076923076923,
+          0.40816326530612246,
+          0.45614035087719296,
+          0.5185185185185185,
+          0.3333333333333333,
+          0.29411764705882354,
+          0.2127659574468085
+        ],
+        "user_completion_rate": [
+          0.6304347826086957,
+          0.4423076923076923,
+          0.46938775510204084,
+          0.2807017543859649,
+          0.42592592592592593,
+          0.4444444444444444,
+          0.5490196078431373,
+          0.6382978723404256
+        ],
+        "user_weighted_completion_rate": [
+          0.34479377793377497,
+          0.24190438796679967,
+          0.25671486069946087,
+          0.15351979465169896,
+          0.23294496619025154,
+          0.24337439285331483,
+          0.3035927532609487,
+          0.352935537342912
+        ],
+        "mean_queue_tasks": 62.2,
+        "max_queue_tasks": 84,
+        "steps": 20,
+        "steps_measured": 20,
+        "T": 20,
+        "feasible_steps": 20,
+        "infeasible_steps": 0,
+        "power_infeasible_steps": 0,
+        "mean_P_comp_w": 0.542060083350218,
+        "beam_residual_scale": 0.0,
+        "accuracy_source": "new_v2x_domain",
+        "gamma_mode": "private"
+      },
+      {
+        "reward": -11.985480518259248,
+        "reward_measured": -11.985480518259248,
+        "arrived_tasks": 437,
+        "completed_tasks": 200,
+        "dropped_tasks": 176,
+        "deadline_dropped_tasks": 176,
+        "overflow_dropped_tasks": 0,
+        "pending_tasks_end": 61,
+        "conservation_gap": 0,
+        "completion_rate": 0.4576659038901602,
+        "delivered_ratio": 0.4576659038901602,
+        "drop_ratio": 0.40274599542334094,
+        "accuracy_weighted_completion_rate": 0.2509959642814481,
+        "mean_accuracy_completed": 0.5484261819549642,
+        "worst_user_drop_ratio": 0.5483870967741935,
+        "mean_user_drop_ratio": 0.3988706148579352,
+        "worst_user_completion_rate": 0.3548387096774194,
+        "weighted_completed": 109.68523639099283,
+        "user_arrived_tasks": [
+          60.0,
+          51.0,
+          62.0,
+          59.0,
+          45.0,
+          51.0,
+          51.0,
+          58.0
+        ],
+        "user_completed_tasks": [
+          29.0,
+          24.0,
+          22.0,
+          28.0,
+          20.0,
+          21.0,
+          33.0,
+          23.0
+        ],
+        "user_dropped_tasks": [
+          21.0,
+          23.0,
+          34.0,
+          20.0,
+          16.0,
+          23.0,
+          10.0,
+          29.0
+        ],
+        "user_weighted_completed": [
+          15.873599744414339,
+          13.12594244272026,
+          12.192358666690868,
+          15.31359951650697,
+          10.93828536893355,
+          11.485199637380228,
+          18.136714338778287,
+          12.619536675568284
+        ],
+        "user_drop_ratio": [
+          0.35,
+          0.45098039215686275,
+          0.5483870967741935,
+          0.3389830508474576,
+          0.35555555555555557,
+          0.45098039215686275,
+          0.19607843137254902,
+          0.5
+        ],
+        "user_completion_rate": [
+          0.48333333333333334,
+          0.47058823529411764,
+          0.3548387096774194,
+          0.4745762711864407,
+          0.4444444444444444,
+          0.4117647058823529,
+          0.6470588235294118,
+          0.39655172413793105
+        ],
+        "user_weighted_completion_rate": [
+          0.264559995740239,
+          0.2573714204454953,
+          0.19665094623694948,
+          0.25955253417808427,
+          0.24307300819852334,
+          0.2251999928898084,
+          0.3556218497799664,
+          0.21757821854428075
+        ],
+        "mean_queue_tasks": 65.4,
+        "max_queue_tasks": 89,
+        "steps": 20,
+        "steps_measured": 20,
+        "T": 20,
+        "feasible_steps": 20,
+        "infeasible_steps": 0,
+        "power_infeasible_steps": 0,
+        "mean_P_comp_w": 0.542060083350218,
+        "beam_residual_scale": 0.0,
+        "accuracy_source": "new_v2x_domain",
+        "gamma_mode": "private"
+      }
+    ],
+    "continuous_rho_0.54_episodes": [
+      {
+        "reward": -10.050356516781012,
+        "reward_measured": -10.050356516781012,
+        "arrived_tasks": 419,
+        "completed_tasks": 200,
+        "dropped_tasks": 155,
+        "deadline_dropped_tasks": 155,
+        "overflow_dropped_tasks": 0,
+        "pending_tasks_end": 64,
+        "conservation_gap": 0,
+        "completion_rate": 0.477326968973747,
+        "delivered_ratio": 0.477326968973747,
+        "drop_ratio": 0.36992840095465396,
+        "accuracy_weighted_completion_rate": 0.2619379809644519,
+        "mean_accuracy_completed": 0.5487600701205267,
+        "worst_user_drop_ratio": 0.5185185185185185,
+        "mean_user_drop_ratio": 0.3657770412582354,
+        "worst_user_completion_rate": 0.2807017543859649,
+        "weighted_completed": 109.75201402410535,
+        "user_arrived_tasks": [
+          46.0,
+          52.0,
+          49.0,
+          57.0,
+          54.0,
+          63.0,
+          51.0,
+          47.0
+        ],
+        "user_completed_tasks": [
+          29.0,
+          23.0,
+          23.0,
+          16.0,
+          23.0,
+          28.0,
+          28.0,
+          30.0
+        ],
+        "user_dropped_tasks": [
+          12.0,
+          23.0,
+          20.0,
+          26.0,
+          28.0,
+          21.0,
+          15.0,
+          10.0
+        ],
+        "user_weighted_completed": [
+          15.860513784953648,
+          12.579028174273583,
+          12.579028174273583,
+          8.750628295146841,
+          12.579028174273583,
+          15.332586749758834,
+          15.483230416308384,
+          16.587970255116865
+        ],
+        "user_drop_ratio": [
+          0.2608695652173913,
+          0.4423076923076923,
+          0.40816326530612246,
+          0.45614035087719296,
+          0.5185185185185185,
+          0.3333333333333333,
+          0.29411764705882354,
+          0.2127659574468085
+        ],
+        "user_completion_rate": [
+          0.6304347826086957,
+          0.4423076923076923,
+          0.46938775510204084,
+          0.2807017543859649,
+          0.42592592592592593,
+          0.4444444444444444,
+          0.5490196078431373,
+          0.6382978723404256
+        ],
+        "user_weighted_completion_rate": [
+          0.34479377793377497,
+          0.24190438796679967,
+          0.25671486069946087,
+          0.15351979465169896,
+          0.23294496619025154,
+          0.24337439285331483,
+          0.3035927532609487,
+          0.352935537342912
+        ],
+        "mean_queue_tasks": 62.2,
+        "max_queue_tasks": 84,
+        "steps": 20,
+        "steps_measured": 20,
+        "T": 20,
+        "feasible_steps": 20,
+        "infeasible_steps": 0,
+        "power_infeasible_steps": 0,
+        "mean_P_comp_w": 0.542060083350218,
+        "beam_residual_scale": 0.0,
+        "accuracy_source": "new_v2x_domain",
+        "gamma_mode": "private"
+      },
+      {
+        "reward": -11.985480518259248,
+        "reward_measured": -11.985480518259248,
+        "arrived_tasks": 437,
+        "completed_tasks": 200,
+        "dropped_tasks": 176,
+        "deadline_dropped_tasks": 176,
+        "overflow_dropped_tasks": 0,
+        "pending_tasks_end": 61,
+        "conservation_gap": 0,
+        "completion_rate": 0.4576659038901602,
+        "delivered_ratio": 0.4576659038901602,
+        "drop_ratio": 0.40274599542334094,
+        "accuracy_weighted_completion_rate": 0.2509959642814481,
+        "mean_accuracy_completed": 0.5484261819549642,
+        "worst_user_drop_ratio": 0.5483870967741935,
+        "mean_user_drop_ratio": 0.3988706148579352,
+        "worst_user_completion_rate": 0.3548387096774194,
+        "weighted_completed": 109.68523639099283,
+        "user_arrived_tasks": [
+          60.0,
+          51.0,
+          62.0,
+          59.0,
+          45.0,
+          51.0,
+          51.0,
+          58.0
+        ],
+        "user_completed_tasks": [
+          29.0,
+          24.0,
+          22.0,
+          28.0,
+          20.0,
+          21.0,
+          33.0,
+          23.0
+        ],
+        "user_dropped_tasks": [
+          21.0,
+          23.0,
+          34.0,
+          20.0,
+          16.0,
+          23.0,
+          10.0,
+          29.0
+        ],
+        "user_weighted_completed": [
+          15.873599744414339,
+          13.12594244272026,
+          12.192358666690868,
+          15.31359951650697,
+          10.93828536893355,
+          11.485199637380228,
+          18.136714338778287,
+          12.619536675568284
+        ],
+        "user_drop_ratio": [
+          0.35,
+          0.45098039215686275,
+          0.5483870967741935,
+          0.3389830508474576,
+          0.35555555555555557,
+          0.45098039215686275,
+          0.19607843137254902,
+          0.5
+        ],
+        "user_completion_rate": [
+          0.48333333333333334,
+          0.47058823529411764,
+          0.3548387096774194,
+          0.4745762711864407,
+          0.4444444444444444,
+          0.4117647058823529,
+          0.6470588235294118,
+          0.39655172413793105
+        ],
+        "user_weighted_completion_rate": [
+          0.264559995740239,
+          0.2573714204454953,
+          0.19665094623694948,
+          0.25955253417808427,
+          0.24307300819852334,
+          0.2251999928898084,
+          0.3556218497799664,
+          0.21757821854428075
+        ],
+        "mean_queue_tasks": 65.4,
+        "max_queue_tasks": 89,
+        "steps": 20,
+        "steps_measured": 20,
+        "T": 20,
+        "feasible_steps": 20,
+        "infeasible_steps": 0,
+        "power_infeasible_steps": 0,
+        "mean_P_comp_w": 0.542060083350218,
+        "beam_residual_scale": 0.0,
+        "accuracy_source": "new_v2x_domain",
+        "gamma_mode": "private"
+      }
+    ],
+    "summary_index": {
+      "n_episodes": 2,
+      "total_arrived_tasks": 856,
+      "total_completed_tasks": 400,
+      "total_dropped_tasks": 331,
+      "total_weighted_completed": 219.43725041509816,
+      "pooled_completion_rate": 0.4672897196261682,
+      "pooled_drop_ratio": 0.3866822429906542,
+      "pooled_accuracy_weighted_completion_rate": 0.2563519280550212,
+      "mean_weighted_completed_per_episode": 109.71862520754908,
+      "mean_reward_per_episode": -11.01791851752013,
+      "std_reward_per_episode": 0.9675620007391181,
+      "mean_drop_ratio": 0.3863371981889975,
+      "max_drop_ratio": 0.40274599542334094,
+      "mean_worst_user_drop_ratio": 0.533452807646356,
+      "max_worst_user_drop_ratio": 0.5483870967741935,
+      "mean_completion_rate": 0.4674964364319536,
+      "mean_accuracy_weighted_completion_rate": 0.25646697262295004,
+      "frac_episodes_drop_le_1pct": 0.0,
+      "frac_episodes_worst_user_drop_le_1pct": 0.0,
+      "frac_episodes_drop_zero": 0.0,
+      "mean_accuracy_completed_weighted": 0.5485931260377455
+    },
+    "summary_rho_056": {
+      "n_episodes": 2,
+      "total_arrived_tasks": 856,
+      "total_completed_tasks": 400,
+      "total_dropped_tasks": 331,
+      "total_weighted_completed": 219.43725041509816,
+      "pooled_completion_rate": 0.4672897196261682,
+      "pooled_drop_ratio": 0.3866822429906542,
+      "pooled_accuracy_weighted_completion_rate": 0.2563519280550212,
+      "mean_weighted_completed_per_episode": 109.71862520754908,
+      "mean_reward_per_episode": -11.01791851752013,
+      "std_reward_per_episode": 0.9675620007391181,
+      "mean_drop_ratio": 0.3863371981889975,
+      "max_drop_ratio": 0.40274599542334094,
+      "mean_worst_user_drop_ratio": 0.533452807646356,
+      "max_worst_user_drop_ratio": 0.5483870967741935,
+      "mean_completion_rate": 0.4674964364319536,
+      "mean_accuracy_weighted_completion_rate": 0.25646697262295004,
+      "frac_episodes_drop_le_1pct": 0.0,
+      "frac_episodes_worst_user_drop_le_1pct": 0.0,
+      "frac_episodes_drop_zero": 0.0,
+      "mean_accuracy_completed_weighted": 0.5485931260377455
+    },
+    "summary_rho_054": {
+      "n_episodes": 2,
+      "total_arrived_tasks": 856,
+      "total_completed_tasks": 400,
+      "total_dropped_tasks": 331,
+      "total_weighted_completed": 219.43725041509816,
+      "pooled_completion_rate": 0.4672897196261682,
+      "pooled_drop_ratio": 0.3866822429906542,
+      "pooled_accuracy_weighted_completion_rate": 0.2563519280550212,
+      "mean_weighted_completed_per_episode": 109.71862520754908,
+      "mean_reward_per_episode": -11.01791851752013,
+      "std_reward_per_episode": 0.9675620007391181,
+      "mean_drop_ratio": 0.3863371981889975,
+      "max_drop_ratio": 0.40274599542334094,
+      "mean_worst_user_drop_ratio": 0.533452807646356,
+      "max_worst_user_drop_ratio": 0.5483870967741935,
+      "mean_completion_rate": 0.4674964364319536,
+      "mean_accuracy_weighted_completion_rate": 0.25646697262295004,
+      "frac_episodes_drop_le_1pct": 0.0,
+      "frac_episodes_worst_user_drop_le_1pct": 0.0,
+      "frac_episodes_drop_zero": 0.0,
+      "mean_accuracy_completed_weighted": 0.5485931260377455
+    },
+    "note": "float rho 四舍五入到最近档位：.54/.56→.55(level 3)，与整数 index 动作逐位等价（reward 差<1e-12）。"
+  },
+  "reward_recompute_check": {
+    "rho_level": 0,
+    "episode_index": 0,
+    "reward_sum": 6.1601023337220555,
+    "row_rewards": [
+      0.3167758612544077,
+      0.2936041240913985,
+      0.3290045823237763,
+      0.3440598371922283,
+      0.3377762400113936,
+      0.28110412409139857,
+      0.40411287076186314,
+      0.2192317790552148,
+      0.24213223728759245,
+      0.3297405257256793,
+      0.35611014577848227,
+      0.29271126694854144,
+      0.13094721035044457,
+      0.2723324664037812,
+      0.4041128707618631,
+      0.39087692735996,
+      0.35101218341329676,
+      0.3704981268151998,
+      0.25463223728759243,
+      0.23932671680794243
+    ],
+    "ok": true,
+    "formula": "served_weighted/norm - drop_penalty*dropped_tasks/norm - backlog_penalty*queue_total/norm - comp_penalty*P_comp/P_max (- terminal*queue_end/norm if done) (- infeasible_penalty if not serve_enabled)",
+    "norm_tasks": 22.400000000000002
+  },
+  "deadline_check": {
+    "injected": {
+      "user": 3,
+      "arrival_slot": 0,
+      "count": 3,
+      "checked_at_slot": 4,
+      "D": 4
+    },
+    "deadline_dropped_vec": [
+      0.0,
+      0.0,
+      0.0,
+      3.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "deadline_dropped_tasks": 3,
+    "note": "t=4 开始时 t0=0 的未服务任务整任务超时丢弃"
+  },
+  "overflow_check": {
+    "config": {
+      "arrival_mean_mbps": 200.0,
+      "queue_cap_tasks": 10
+    },
+    "episode": {
+      "reward": -35.65849358580883,
+      "reward_measured": -35.65849358580883,
+      "arrived_tasks": 6374,
+      "completed_tasks": 531,
+      "dropped_tasks": 5795,
+      "deadline_dropped_tasks": 12,
+      "overflow_dropped_tasks": 5783,
+      "pending_tasks_end": 48,
+      "conservation_gap": 0,
+      "completion_rate": 0.08330718544085347,
+      "delivered_ratio": 0.08330718544085347,
+      "drop_ratio": 0.9091622215249451,
+      "accuracy_weighted_completion_rate": 0.03144368568264413,
+      "mean_accuracy_completed": 0.3774426601528695,
+      "worst_user_drop_ratio": 0.9196102314250914,
+      "mean_user_drop_ratio": 0.909059618560398,
+      "worst_user_completion_rate": 0.06942752740560293,
+      "weighted_completed": 200.42205254117368,
+      "user_arrived_tasks": [
+        802.0,
+        780.0,
+        819.0,
+        811.0,
+        784.0,
+        790.0,
+        767.0,
+        821.0
+      ],
+      "user_completed_tasks": [
+        81.0,
+        79.0,
+        63.0,
+        65.0,
+        61.0,
+        61.0,
+        64.0,
+        57.0
+      ],
+      "user_dropped_tasks": [
+        718.0,
+        695.0,
+        749.0,
+        743.0,
+        717.0,
+        722.0,
+        696.0,
+        755.0
+      ],
+      "user_weighted_completed": [
+        30.495295708412975,
+        29.786358811388244,
+        23.71856332876565,
+        24.47153359317091,
+        23.22695101631843,
+        23.168649086599363,
+        24.095048460968275,
+        21.45965253554987
+      ],
+      "user_drop_ratio": [
+        0.8952618453865336,
+        0.8910256410256411,
+        0.9145299145299145,
+        0.9161528976572133,
+        0.9145408163265306,
+        0.9139240506329114,
+        0.9074315514993481,
+        0.9196102314250914
+      ],
+      "user_completion_rate": [
+        0.10099750623441396,
+        0.10128205128205128,
+        0.07692307692307693,
+        0.08014796547472257,
+        0.0778061224489796,
+        0.07721518987341772,
+        0.08344198174706649,
+        0.06942752740560293
+      ],
+      "user_weighted_completion_rate": [
+        0.03802405948679922,
+        0.0381876395017798,
+        0.028960394784817645,
+        0.030174517377522702,
+        0.029626213031018405,
+        0.0293274039070878,
+        0.03141466552929371,
+        0.026138431833800088
+      ],
+      "mean_queue_tasks": 52.85,
+      "max_queue_tasks": 61,
+      "steps": 20,
+      "steps_measured": 20,
+      "T": 20,
+      "feasible_steps": 20,
+      "infeasible_steps": 0,
+      "power_infeasible_steps": 0,
+      "mean_P_comp_w": 0.5999999999999999,
+      "beam_residual_scale": 0.0,
+      "accuracy_source": "new_v2x_domain",
+      "gamma_mode": "private"
+    },
+    "summary": {
+      "n_episodes": 1,
+      "total_arrived_tasks": 6374,
+      "total_completed_tasks": 531,
+      "total_dropped_tasks": 5795,
+      "total_weighted_completed": 200.42205254117368,
+      "pooled_completion_rate": 0.08330718544085347,
+      "pooled_drop_ratio": 0.9091622215249451,
+      "pooled_accuracy_weighted_completion_rate": 0.03144368568264413,
+      "mean_weighted_completed_per_episode": 200.42205254117368,
+      "mean_reward_per_episode": -35.65849358580883,
+      "std_reward_per_episode": 0.0,
+      "mean_drop_ratio": 0.9091622215249451,
+      "max_drop_ratio": 0.9091622215249451,
+      "mean_worst_user_drop_ratio": 0.9196102314250914,
+      "max_worst_user_drop_ratio": 0.9196102314250914,
+      "mean_completion_rate": 0.08330718544085347,
+      "mean_accuracy_weighted_completion_rate": 0.03144368568264413,
+      "frac_episodes_drop_le_1pct": 0.0,
+      "frac_episodes_worst_user_drop_le_1pct": 0.0,
+      "frac_episodes_drop_zero": 0.0,
+      "mean_accuracy_completed_weighted": 0.3774426601528695
+    },
+    "note": "高到达下每用户队列截断到 cap=10，新到任务溢出计入 overflow_dropped_tasks，守恒 gap=0"
+  },
+  "warmup_steady_state_demo": {
+    "config": {
+      "warmup_slots": 5,
+      "arrival_mean_mbps": 14.0
+    },
+    "scenarios": [
+      {
+        "rho_level": 0,
+        "rho": 0.25,
+        "episodes": [
+          {
+            "reward": 6.1601023337220555,
+            "reward_measured": 4.538881688848853,
+            "arrived_tasks": 320,
+            "completed_tasks": 300,
+            "dropped_tasks": 3,
+            "deadline_dropped_tasks": 3,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 17,
+            "conservation_gap": 0,
+            "completion_rate": 0.9375,
+            "delivered_ratio": 0.9375,
+            "drop_ratio": 0.009375,
+            "accuracy_weighted_completion_rate": 0.3535967182194196,
+            "mean_accuracy_completed": 0.377169832767381,
+            "worst_user_drop_ratio": 0.07317073170731707,
+            "mean_user_drop_ratio": 0.009146341463414634,
+            "worst_user_completion_rate": 0.7954545454545454,
+            "weighted_completed": 113.15094983021429,
+            "user_arrived_tasks": [
+              35.0,
+              42.0,
+              34.0,
+              44.0,
+              41.0,
+              52.0,
+              38.0,
+              34.0
+            ],
+            "user_completed_tasks": [
+              35.0,
+              42.0,
+              32.0,
+              35.0,
+              38.0,
+              46.0,
+              38.0,
+              34.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              3.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              13.176979627092026,
+              15.812375552510435,
+              12.047524230484141,
+              13.17697962709203,
+              14.306435023699919,
+              17.31831608132095,
+              14.458203719666924,
+              12.854135968347869
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.07317073170731707,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              1.0,
+              1.0,
+              0.9411764705882353,
+              0.7954545454545454,
+              0.926829268292683,
+              0.8846153846153846,
+              1.0,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.3764851322026293,
+              0.3764851322026294,
+              0.35433894795541593,
+              0.29947680970663704,
+              0.34893743960243706,
+              0.3330445400254029,
+              0.38047904525439274,
+              0.37806282259846674
+            ],
+            "mean_queue_tasks": 18.266666666666666,
+            "max_queue_tasks": 30,
+            "steps": 20,
+            "steps_measured": 15,
+            "T": 20,
+            "feasible_steps": 15,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999998,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          },
+          {
+            "reward": 6.289323688098317,
+            "reward_measured": 4.51267728586231,
+            "arrived_tasks": 328,
+            "completed_tasks": 317,
+            "dropped_tasks": 7,
+            "deadline_dropped_tasks": 7,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 4,
+            "conservation_gap": 0,
+            "completion_rate": 0.9664634146341463,
+            "delivered_ratio": 0.9664634146341463,
+            "drop_ratio": 0.021341463414634148,
+            "accuracy_weighted_completion_rate": 0.36586576586376757,
+            "mean_accuracy_completed": 0.37856142335430837,
+            "worst_user_drop_ratio": 0.14583333333333334,
+            "mean_user_drop_ratio": 0.018229166666666668,
+            "worst_user_completion_rate": 0.8541666666666666,
+            "weighted_completed": 120.00397120331576,
+            "user_arrived_tasks": [
+              47.0,
+              39.0,
+              48.0,
+              45.0,
+              32.0,
+              38.0,
+              35.0,
+              44.0
+            ],
+            "user_completed_tasks": [
+              47.0,
+              39.0,
+              41.0,
+              44.0,
+              31.0,
+              38.0,
+              33.0,
+              44.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              7.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              17.710287601033333,
+              14.682920155902545,
+              15.866012545541867,
+              16.565345816915695,
+              11.671039098281511,
+              14.306435023699915,
+              12.556050774984808,
+              16.64588018695607
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.14583333333333334,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              1.0,
+              1.0,
+              0.8541666666666666,
+              0.9777777777777777,
+              0.96875,
+              1.0,
+              0.9428571428571428,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.3768146298092198,
+              0.37648513220262936,
+              0.33054192803212223,
+              0.3681187959314599,
+              0.36471997182129723,
+              0.37648513220262936,
+              0.3587443078567088,
+              0.37831545879445616
+            ],
+            "mean_queue_tasks": 16.4,
+            "max_queue_tasks": 24,
+            "steps": 20,
+            "steps_measured": 15,
+            "T": 20,
+            "feasible_steps": 15,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999998,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          }
+        ],
+        "summary": {
+          "n_episodes": 2,
+          "total_arrived_tasks": 648,
+          "total_completed_tasks": 617,
+          "total_dropped_tasks": 10,
+          "total_weighted_completed": 233.15492103353006,
+          "pooled_completion_rate": 0.9521604938271605,
+          "pooled_drop_ratio": 0.015432098765432098,
+          "pooled_accuracy_weighted_completion_rate": 0.35980697690359575,
+          "mean_weighted_completed_per_episode": 116.57746051676503,
+          "mean_reward_per_episode": 6.224713010910186,
+          "std_reward_per_episode": 0.06461067718813096,
+          "mean_drop_ratio": 0.015358231707317073,
+          "max_drop_ratio": 0.021341463414634148,
+          "mean_worst_user_drop_ratio": 0.1095020325203252,
+          "max_worst_user_drop_ratio": 0.14583333333333334,
+          "mean_completion_rate": 0.9519817073170731,
+          "mean_accuracy_weighted_completion_rate": 0.35973124204159357,
+          "frac_episodes_drop_le_1pct": 0.5,
+          "frac_episodes_worst_user_drop_le_1pct": 0.0,
+          "frac_episodes_drop_zero": 0.0,
+          "mean_accuracy_completed_weighted": 0.37788479908189637
+        }
+      },
+      {
+        "rho_level": 3,
+        "rho": 0.55,
+        "episodes": [
+          {
+            "reward": -10.050356516781012,
+            "reward_measured": -11.102381633333861,
+            "arrived_tasks": 369,
+            "completed_tasks": 150,
+            "dropped_tasks": 155,
+            "deadline_dropped_tasks": 155,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 64,
+            "conservation_gap": 0,
+            "completion_rate": 0.4065040650406504,
+            "delivered_ratio": 0.4065040650406504,
+            "drop_ratio": 0.42005420054200543,
+            "accuracy_weighted_completion_rate": 0.2232700580306816,
+            "mean_accuracy_completed": 0.5492443427554767,
+            "worst_user_drop_ratio": 0.5714285714285714,
+            "mean_user_drop_ratio": 0.41341881707011296,
+            "worst_user_completion_rate": 0.22641509433962265,
+            "weighted_completed": 82.3866514133215,
+            "user_arrived_tasks": [
+              36.0,
+              48.0,
+              43.0,
+              53.0,
+              49.0,
+              56.0,
+              43.0,
+              41.0
+            ],
+            "user_completed_tasks": [
+              19.0,
+              19.0,
+              17.0,
+              12.0,
+              18.0,
+              21.0,
+              20.0,
+              24.0
+            ],
+            "user_dropped_tasks": [
+              12.0,
+              23.0,
+              20.0,
+              26.0,
+              28.0,
+              21.0,
+              15.0,
+              10.0
+            ],
+            "user_weighted_completed": [
+              10.391371100486873,
+              10.391371100486873,
+              9.297542563593518,
+              6.562971221360131,
+              9.844456832040196,
+              11.48519963738023,
+              11.107916268734964,
+              13.305822689238713
+            ],
+            "user_drop_ratio": [
+              0.3333333333333333,
+              0.4791666666666667,
+              0.46511627906976744,
+              0.49056603773584906,
+              0.5714285714285714,
+              0.375,
+              0.3488372093023256,
+              0.24390243902439024
+            ],
+            "user_completion_rate": [
+              0.5277777777777778,
+              0.3958333333333333,
+              0.3953488372093023,
+              0.22641509433962265,
+              0.3673469387755102,
+              0.375,
+              0.46511627906976744,
+              0.5853658536585366
+            ],
+            "user_weighted_completion_rate": [
+              0.2886491972357465,
+              0.21648689792680986,
+              0.2162219200835702,
+              0.12382964568604021,
+              0.20090728228653462,
+              0.2050928506675041,
+              0.25832363415662707,
+              0.32453226071313934
+            ],
+            "mean_queue_tasks": 70.26666666666667,
+            "max_queue_tasks": 84,
+            "steps": 20,
+            "steps_measured": 15,
+            "T": 20,
+            "feasible_steps": 15,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5420600833502178,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          },
+          {
+            "reward": -11.985480518259248,
+            "reward_measured": -12.987212623343499,
+            "arrived_tasks": 388,
+            "completed_tasks": 151,
+            "dropped_tasks": 176,
+            "deadline_dropped_tasks": 176,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 61,
+            "conservation_gap": 0,
+            "completion_rate": 0.38917525773195877,
+            "delivered_ratio": 0.38917525773195877,
+            "drop_ratio": 0.4536082474226804,
+            "accuracy_weighted_completion_rate": 0.21362483823996292,
+            "mean_accuracy_completed": 0.5489168028947391,
+            "worst_user_drop_ratio": 0.6181818181818182,
+            "mean_user_drop_ratio": 0.4482238444968809,
+            "worst_user_completion_rate": 0.2727272727272727,
+            "weighted_completed": 82.88643723710561,
+            "user_arrived_tasks": [
+              54.0,
+              46.0,
+              55.0,
+              53.0,
+              40.0,
+              45.0,
+              43.0,
+              52.0
+            ],
+            "user_completed_tasks": [
+              23.0,
+              19.0,
+              15.0,
+              22.0,
+              15.0,
+              15.0,
+              25.0,
+              17.0
+            ],
+            "user_dropped_tasks": [
+              21.0,
+              23.0,
+              34.0,
+              20.0,
+              16.0,
+              23.0,
+              10.0,
+              29.0
+            ],
+            "user_weighted_completed": [
+              12.592114133734274,
+              10.391371100486873,
+              8.363958787564124,
+              12.032113905826906,
+              8.203714026700164,
+              8.203714026700164,
+              13.761400191204867,
+              9.33805106488822
+            ],
+            "user_drop_ratio": [
+              0.3888888888888889,
+              0.5,
+              0.6181818181818182,
+              0.37735849056603776,
+              0.4,
+              0.5111111111111111,
+              0.23255813953488372,
+              0.5576923076923077
+            ],
+            "user_completion_rate": [
+              0.42592592592592593,
+              0.41304347826086957,
+              0.2727272727272727,
+              0.41509433962264153,
+              0.375,
+              0.3333333333333333,
+              0.5813953488372093,
+              0.3269230769230769
+            ],
+            "user_weighted_completion_rate": [
+              0.23318729877285693,
+              0.22589937174971464,
+              0.15207197795571134,
+              0.2270210170910737,
+              0.2050928506675041,
+              0.18230475614889252,
+              0.3200325625861597,
+              0.17957790509400423
+            ],
+            "mean_queue_tasks": 72.66666666666667,
+            "max_queue_tasks": 89,
+            "steps": 20,
+            "steps_measured": 15,
+            "T": 20,
+            "feasible_steps": 15,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5420600833502178,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          }
+        ],
+        "summary": {
+          "n_episodes": 2,
+          "total_arrived_tasks": 757,
+          "total_completed_tasks": 301,
+          "total_dropped_tasks": 331,
+          "total_weighted_completed": 165.2730886504271,
+          "pooled_completion_rate": 0.39762219286657857,
+          "pooled_drop_ratio": 0.4372523117569353,
+          "pooled_accuracy_weighted_completion_rate": 0.21832640508642945,
+          "mean_weighted_completed_per_episode": 82.63654432521355,
+          "mean_reward_per_episode": -11.01791851752013,
+          "std_reward_per_episode": 0.9675620007391181,
+          "mean_drop_ratio": 0.4368312239823429,
+          "max_drop_ratio": 0.4536082474226804,
+          "mean_worst_user_drop_ratio": 0.5948051948051948,
+          "max_worst_user_drop_ratio": 0.6181818181818182,
+          "mean_completion_rate": 0.39783966138630456,
+          "mean_accuracy_weighted_completion_rate": 0.21844744813532224,
+          "frac_episodes_drop_le_1pct": 0.0,
+          "frac_episodes_worst_user_drop_le_1pct": 0.0,
+          "frac_episodes_drop_zero": 0.0,
+          "mean_accuracy_completed_weighted": 0.5490800287389604
+        }
+      }
+    ],
+    "note": "前 5 个时隙仅预热，不记入评估累计；steps_measured=15/20；期初在队任务记作库存，守恒 gap=0"
+  },
+  "gamma_mode_effective_demo": {
+    "config": {
+      "gamma_mode": "effective",
+      "arrival_mean_mbps": 14.0
+    },
+    "scenarios": [
+      {
+        "rho_level": 0,
+        "rho": 0.25,
+        "gamma_mode": "effective",
+        "episodes": [
+          {
+            "reward": 6.1601023337220555,
+            "reward_measured": 6.1601023337220555,
+            "arrived_tasks": 419,
+            "completed_tasks": 399,
+            "dropped_tasks": 3,
+            "deadline_dropped_tasks": 3,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 17,
+            "conservation_gap": 0,
+            "completion_rate": 0.9522673031026253,
+            "delivered_ratio": 0.9522673031026253,
+            "drop_ratio": 0.007159904534606206,
+            "accuracy_weighted_completion_rate": 0.3590603634257138,
+            "mean_accuracy_completed": 0.37705837663001024,
+            "worst_user_drop_ratio": 0.05555555555555555,
+            "mean_user_drop_ratio": 0.006944444444444444,
+            "worst_user_completion_rate": 0.8421052631578947,
+            "weighted_completed": 150.44629227537408,
+            "user_arrived_tasks": [
+              46.0,
+              52.0,
+              49.0,
+              57.0,
+              54.0,
+              63.0,
+              51.0,
+              47.0
+            ],
+            "user_completed_tasks": [
+              46.0,
+              52.0,
+              47.0,
+              48.0,
+              51.0,
+              57.0,
+              51.0,
+              47.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              3.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              17.318316081320955,
+              19.577226874536727,
+              17.69480121352358,
+              18.071286345726207,
+              19.200741742334095,
+              21.48221431579865,
+              19.35251043830111,
+              17.74919526383275
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.05555555555555555,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              1.0,
+              1.0,
+              0.9591836734693877,
+              0.8421052631578947,
+              0.9444444444444444,
+              0.9047619047619048,
+              1.0,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.37648513220262947,
+              0.37648513220262936,
+              0.3611183921127261,
+              0.31704011132852994,
+              0.35556929152470546,
+              0.3409875288222008,
+              0.37946098898629627,
+              0.3776424524219734
+            ],
+            "mean_queue_tasks": 16.15,
+            "max_queue_tasks": 30,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999999,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "effective"
+          },
+          {
+            "reward": 6.2901828929709875,
+            "reward_measured": 6.2901828929709875,
+            "arrived_tasks": 437,
+            "completed_tasks": 426,
+            "dropped_tasks": 7,
+            "deadline_dropped_tasks": 7,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 4,
+            "conservation_gap": 0,
+            "completion_rate": 0.9748283752860412,
+            "delivered_ratio": 0.9748283752860412,
+            "drop_ratio": 0.016018306636155607,
+            "accuracy_weighted_completion_rate": 0.36855857391887914,
+            "mean_accuracy_completed": 0.3780753446069253,
+            "worst_user_drop_ratio": 0.11290322580645161,
+            "mean_user_drop_ratio": 0.014112903225806451,
+            "worst_user_completion_rate": 0.8870967741935484,
+            "weighted_completed": 161.0600968025502,
+            "user_arrived_tasks": [
+              60.0,
+              51.0,
+              62.0,
+              59.0,
+              45.0,
+              51.0,
+              51.0,
+              58.0
+            ],
+            "user_completed_tasks": [
+              60.0,
+              51.0,
+              55.0,
+              58.0,
+              44.0,
+              51.0,
+              49.0,
+              58.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              7.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              22.623840508815316,
+              19.200741742334095,
+              21.13680439637868,
+              21.8361376677525,
+              16.56534581691569,
+              19.2007417423341,
+              18.57981289022688,
+              21.91667203779289
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.11290322580645161,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              1.0,
+              1.0,
+              0.8870967741935484,
+              0.9830508474576272,
+              0.9777777777777777,
+              1.0,
+              0.9607843137254902,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.3770640084802553,
+              0.3764851322026293,
+              0.3409161999415916,
+              0.3701040282669915,
+              0.3681187959314598,
+              0.3764851322026294,
+              0.36431005667111527,
+              0.37787365582401533
+            ],
+            "mean_queue_tasks": 15.4,
+            "max_queue_tasks": 24,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999999,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "effective"
+          }
+        ],
+        "summary": {
+          "n_episodes": 2,
+          "total_arrived_tasks": 856,
+          "total_completed_tasks": 825,
+          "total_dropped_tasks": 10,
+          "total_weighted_completed": 311.50638907792427,
+          "pooled_completion_rate": 0.9637850467289719,
+          "pooled_drop_ratio": 0.011682242990654205,
+          "pooled_accuracy_weighted_completion_rate": 0.36390933303495826,
+          "mean_weighted_completed_per_episode": 155.75319453896213,
+          "mean_reward_per_episode": 6.225142613346522,
+          "std_reward_per_episode": 0.06504027962446601,
+          "mean_drop_ratio": 0.011589105585380906,
+          "max_drop_ratio": 0.016018306636155607,
+          "mean_worst_user_drop_ratio": 0.08422939068100357,
+          "max_worst_user_drop_ratio": 0.11290322580645161,
+          "mean_completion_rate": 0.9635478391943333,
+          "mean_accuracy_weighted_completion_rate": 0.36380946867229647,
+          "frac_episodes_drop_le_1pct": 0.5,
+          "frac_episodes_worst_user_drop_le_1pct": 0.0,
+          "frac_episodes_drop_zero": 0.0,
+          "mean_accuracy_completed_weighted": 0.37758350191263546
+        }
+      },
+      {
+        "rho_level": 3,
+        "rho": 0.55,
+        "gamma_mode": "effective",
+        "episodes": [
+          {
+            "reward": -10.050356516781012,
+            "reward_measured": -10.050356516781012,
+            "arrived_tasks": 419,
+            "completed_tasks": 200,
+            "dropped_tasks": 155,
+            "deadline_dropped_tasks": 155,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 64,
+            "conservation_gap": 0,
+            "completion_rate": 0.477326968973747,
+            "delivered_ratio": 0.477326968973747,
+            "drop_ratio": 0.36992840095465396,
+            "accuracy_weighted_completion_rate": 0.2619379809644519,
+            "mean_accuracy_completed": 0.5487600701205267,
+            "worst_user_drop_ratio": 0.5185185185185185,
+            "mean_user_drop_ratio": 0.3657770412582354,
+            "worst_user_completion_rate": 0.2807017543859649,
+            "weighted_completed": 109.75201402410535,
+            "user_arrived_tasks": [
+              46.0,
+              52.0,
+              49.0,
+              57.0,
+              54.0,
+              63.0,
+              51.0,
+              47.0
+            ],
+            "user_completed_tasks": [
+              29.0,
+              23.0,
+              23.0,
+              16.0,
+              23.0,
+              28.0,
+              28.0,
+              30.0
+            ],
+            "user_dropped_tasks": [
+              12.0,
+              23.0,
+              20.0,
+              26.0,
+              28.0,
+              21.0,
+              15.0,
+              10.0
+            ],
+            "user_weighted_completed": [
+              15.860513784953648,
+              12.579028174273583,
+              12.579028174273583,
+              8.750628295146841,
+              12.579028174273583,
+              15.332586749758834,
+              15.483230416308384,
+              16.587970255116865
+            ],
+            "user_drop_ratio": [
+              0.2608695652173913,
+              0.4423076923076923,
+              0.40816326530612246,
+              0.45614035087719296,
+              0.5185185185185185,
+              0.3333333333333333,
+              0.29411764705882354,
+              0.2127659574468085
+            ],
+            "user_completion_rate": [
+              0.6304347826086957,
+              0.4423076923076923,
+              0.46938775510204084,
+              0.2807017543859649,
+              0.42592592592592593,
+              0.4444444444444444,
+              0.5490196078431373,
+              0.6382978723404256
+            ],
+            "user_weighted_completion_rate": [
+              0.34479377793377497,
+              0.24190438796679967,
+              0.25671486069946087,
+              0.15351979465169896,
+              0.23294496619025154,
+              0.24337439285331483,
+              0.3035927532609487,
+              0.352935537342912
+            ],
+            "mean_queue_tasks": 62.2,
+            "max_queue_tasks": 84,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.542060083350218,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "effective"
+          },
+          {
+            "reward": -11.984760480956753,
+            "reward_measured": -11.984760480956753,
+            "arrived_tasks": 437,
+            "completed_tasks": 200,
+            "dropped_tasks": 176,
+            "deadline_dropped_tasks": 176,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 61,
+            "conservation_gap": 0,
+            "completion_rate": 0.4576659038901602,
+            "delivered_ratio": 0.4576659038901602,
+            "drop_ratio": 0.40274599542334094,
+            "accuracy_weighted_completion_rate": 0.25103287237201083,
+            "mean_accuracy_completed": 0.5485068261328436,
+            "worst_user_drop_ratio": 0.5483870967741935,
+            "mean_user_drop_ratio": 0.3988706148579352,
+            "worst_user_completion_rate": 0.3548387096774194,
+            "weighted_completed": 109.70136522656873,
+            "user_arrived_tasks": [
+              60.0,
+              51.0,
+              62.0,
+              59.0,
+              45.0,
+              51.0,
+              51.0,
+              58.0
+            ],
+            "user_completed_tasks": [
+              29.0,
+              24.0,
+              22.0,
+              28.0,
+              20.0,
+              21.0,
+              33.0,
+              23.0
+            ],
+            "user_dropped_tasks": [
+              21.0,
+              23.0,
+              34.0,
+              20.0,
+              16.0,
+              23.0,
+              10.0,
+              29.0
+            ],
+            "user_weighted_completed": [
+              15.889728579990244,
+              13.12594244272026,
+              12.192358666690868,
+              15.31359951650697,
+              10.93828536893355,
+              11.485199637380228,
+              18.136714338778287,
+              12.619536675568284
+            ],
+            "user_drop_ratio": [
+              0.35,
+              0.45098039215686275,
+              0.5483870967741935,
+              0.3389830508474576,
+              0.35555555555555557,
+              0.45098039215686275,
+              0.19607843137254902,
+              0.5
+            ],
+            "user_completion_rate": [
+              0.48333333333333334,
+              0.47058823529411764,
+              0.3548387096774194,
+              0.4745762711864407,
+              0.4444444444444444,
+              0.4117647058823529,
+              0.6470588235294118,
+              0.39655172413793105
+            ],
+            "user_weighted_completion_rate": [
+              0.2648288096665041,
+              0.2573714204454953,
+              0.19665094623694948,
+              0.25955253417808427,
+              0.24307300819852334,
+              0.2251999928898084,
+              0.3556218497799664,
+              0.21757821854428075
+            ],
+            "mean_queue_tasks": 65.4,
+            "max_queue_tasks": 89,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.542060083350218,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "effective"
+          }
+        ],
+        "summary": {
+          "n_episodes": 2,
+          "total_arrived_tasks": 856,
+          "total_completed_tasks": 400,
+          "total_dropped_tasks": 331,
+          "total_weighted_completed": 219.45337925067406,
+          "pooled_completion_rate": 0.4672897196261682,
+          "pooled_drop_ratio": 0.3866822429906542,
+          "pooled_accuracy_weighted_completion_rate": 0.25637077015265664,
+          "mean_weighted_completed_per_episode": 109.72668962533703,
+          "mean_reward_per_episode": -11.017558498868883,
+          "std_reward_per_episode": 0.9672019820878708,
+          "mean_drop_ratio": 0.3863371981889975,
+          "max_drop_ratio": 0.40274599542334094,
+          "mean_worst_user_drop_ratio": 0.533452807646356,
+          "max_worst_user_drop_ratio": 0.5483870967741935,
+          "mean_completion_rate": 0.4674964364319536,
+          "mean_accuracy_weighted_completion_rate": 0.2564854266682314,
+          "frac_episodes_drop_le_1pct": 0.0,
+          "frac_episodes_worst_user_drop_le_1pct": 0.0,
+          "frac_episodes_drop_zero": 0.0,
+          "mean_accuracy_completed_weighted": 0.5486334481266851
+        }
+      }
+    ],
+    "note": "默认 private：gamma_dB=10log10(2^(r_p/B)-1)；effective：gamma_dB=10log10(2^((r_p+a)/B)-1)。两者都裁剪到表格 SNR 范围 [0,20] dB；当前信道下多数用户私有 SINR<0 dB，取表格 0 dB 行，个别用户略>0 dB 时 A 略升。"
+  },
+  "highlights": {
+    "per_level": [
+      {
+        "rho_level": 0,
+        "rho": 0.25,
+        "arrived_tasks": 856,
+        "completed_tasks": 825,
+        "dropped_tasks": 10,
+        "drop_ratio": 0.011682242990654205,
+        "worst_user_drop_ratio": 0.08422939068100357,
+        "weighted_completed": 311.4871428887765,
+        "mean_accuracy_completed": 0.3775601731985169,
+        "accuracy_weighted_completion_rate": 0.3638868491691314,
+        "mean_reward": 6.224713010910186
+      },
+      {
+        "rho_level": 1,
+        "rho": 0.3,
+        "arrived_tasks": 856,
+        "completed_tasks": 766,
+        "dropped_tasks": 47,
+        "drop_ratio": 0.054906542056074766,
+        "worst_user_drop_ratio": 0.1881720430107527,
+        "weighted_completed": 328.25284131891806,
+        "mean_accuracy_completed": 0.4285285134711724,
+        "accuracy_weighted_completion_rate": 0.3834729454660258,
+        "mean_reward": 4.722161636582993
+      },
+      {
+        "rho_level": 2,
+        "rho": 0.4,
+        "arrived_tasks": 856,
+        "completed_tasks": 593,
+        "dropped_tasks": 167,
+        "drop_ratio": 0.19509345794392524,
+        "worst_user_drop_ratio": 0.3646953405017921,
+        "weighted_completed": 302.3537894474127,
+        "mean_accuracy_completed": 0.5098714830479134,
+        "accuracy_weighted_completion_rate": 0.35321704374697743,
+        "mean_reward": -1.6081743426916826
+      },
+      {
+        "rho_level": 3,
+        "rho": 0.55,
+        "arrived_tasks": 856,
+        "completed_tasks": 400,
+        "dropped_tasks": 331,
+        "drop_ratio": 0.3866822429906542,
+        "worst_user_drop_ratio": 0.533452807646356,
+        "weighted_completed": 219.43725041509816,
+        "mean_accuracy_completed": 0.5485931260377455,
+        "accuracy_weighted_completion_rate": 0.2563519280550212,
+        "mean_reward": -11.01791851752013
+      },
+      {
+        "rho_level": 4,
+        "rho": 0.7,
+        "arrived_tasks": 856,
+        "completed_tasks": 288,
+        "dropped_tasks": 431,
+        "drop_ratio": 0.5035046728971962,
+        "worst_user_drop_ratio": 0.6293309438470729,
+        "weighted_completed": 171.5061948651097,
+        "mean_accuracy_completed": 0.5955076210594087,
+        "accuracy_weighted_completion_rate": 0.2003577042816702,
+        "mean_reward": -16.648968864618084
+      },
+      {
+        "rho_level": 5,
+        "rho": 0.85,
+        "arrived_tasks": 856,
+        "completed_tasks": 207,
+        "dropped_tasks": 505,
+        "drop_ratio": 0.5899532710280374,
+        "worst_user_drop_ratio": 0.7147550776583035,
+        "weighted_completed": 127.75292660423344,
+        "mean_accuracy_completed": 0.6171638966388089,
+        "accuracy_weighted_completion_rate": 0.14924407313578672,
+        "mean_reward": -20.98944360258407
+      },
+      {
+        "rho_level": 6,
+        "rho": 1.0,
+        "arrived_tasks": 856,
+        "completed_tasks": 142,
+        "dropped_tasks": 565,
+        "drop_ratio": 0.6600467289719626,
+        "worst_user_drop_ratio": 0.766726403823178,
+        "weighted_completed": 90.47708001790045,
+        "mean_accuracy_completed": 0.6371625353373271,
+        "accuracy_weighted_completion_rate": 0.10569752338539772,
+        "mean_reward": -24.54381517817186
+      }
+    ],
+    "best_static_level_by_weighted_completion_rate": 1,
+    "best_static_level_by_reward": 0,
+    "note": "固定下层动作(rho 全用户一致)下，rho 越低 c_k 越大→可服务任务越多但 A 越小；rho 越高 A 越大但 c_k/服务任务数减少；accuracy 加权完成率在中间档位见峰值。"
+  }
+}

@@ -1,0 +1,294 @@
+{
+ "tag": "task_drl_smoke",
+ "created": "2026-12-24 01:10:25",
+ "verification_scope": "policy forward/backward/categorical log_prob/warmstart mapping/atomic ckpt+resume self-test; 60-iter short run on default TaskDynamicEnv (fallback old A, arrival_mean_mbps=14); NOT final training",
+ "accuracy": {
+  "source_at_test": "old_archive_fallback",
+  "new_table_exists_at_test": false,
+  "note": "load_accuracy_table auto-switches once semantic/results/v2x_domain/bleu_vs_rho_snr.json appears; trainer._maybe_reload_accuracy probes each iter and swaps train/val env tables"
+ },
+ "self_test": {
+  "file": "results/task_drl_selftest.json",
+  "n_checks": 59,
+  "n_failed": 0,
+  "passed": true,
+  "elapsed_s": 4.115,
+  "includes": [
+   "dims 77/25/85/8/7",
+   "upper logits (B,K,7)",
+   "sampled level range & rho_table==env.snap",
+   "lower input layout 85",
+   "categorical log_prob == log_softmax gather (maxdiff 0)",
+   "joint == upper+lower Gaussian (maxdiff <=2e-6)",
+   "log_prob depends on sampled level",
+   "H_upper==K ln7 at zero head",
+   "deterministic argmax + lower mean",
+   "finite grads to upper head/trunk(after head update)/lower trunk/log_std",
+   "warmstart 37->85 column mapping",
+   "atomic save no tmp left",
+   "resume weights/iter/best/ep_counter/optimizer restored",
+   "CSV append without duplicate header",
+   "corrupt ckpt_latest falls back to ckpt_iter_0002.pt"
+  ]
+ },
+ "short_run": {
+  "run": "runs/task_drl_short60",
+  "command": "python scripts/train_task.py --cfg configs/drl_task_train.yaml --out task_drl_short60 --iters 60",
+  "init": "scratch (default config)",
+  "seed": 0,
+  "rollout": 40,
+  "val_episodes": 24,
+  "iters": 60,
+  "elapsed_s": 66.722,
+  "sec_per_iter": 1.112,
+  "best_iter": 60,
+  "early_stopped": false,
+  "val_initial": {
+   "val_reward": 7.12346,
+   "val_weighted_completion_rate": 0.40027,
+   "val_completion_rate": 0.9292,
+   "val_drop_ratio": 0.01412,
+   "val_worst_user_drop_ratio": 0.07688,
+   "val_feasible_rate": 1.0,
+   "val_mean_rho": 0.25,
+   "val_mean_level": 0.0
+  },
+  "val_final": {
+   "val_reward": 8.34835,
+   "val_weighted_completion_rate": 0.42288,
+   "val_completion_rate": 0.98142,
+   "val_drop_ratio": 0.0,
+   "val_worst_user_drop_ratio": 0.0,
+   "val_feasible_rate": 1.0,
+   "val_mean_rho": 0.25,
+   "val_mean_level": 0.0
+  },
+  "eval_on_reserved_eval_seeds": {
+   "seeds": "0-23",
+   "seed_bases": {
+    "env": 7000,
+    "h": 2700000,
+    "arrival": 3700000
+   },
+   "deterministic": true,
+   "summary": {
+    "n_episodes": 24,
+    "pooled_completion_rate": 0.9826,
+    "pooled_accuracy_weighted_completion_rate": 0.42335,
+    "pooled_drop_ratio": 0.0,
+    "mean_worst_user_drop_ratio": 0.0,
+    "max_worst_user_drop_ratio": 0.0,
+    "mean_reward_per_episode": 8.25134,
+    "std_reward_per_episode": 0.35652,
+    "mean_feasible_rate": 1.0,
+    "mean_rho": 0.25,
+    "mean_level": 0.0,
+    "mean_completed_tasks_per_episode": 435.375,
+    "mean_pcf": 0.22186,
+    "mean_accuracy_completed_weighted": 0.43084,
+    "frac_episodes_drop_le_1pct": 1.0,
+    "frac_episodes_worst_user_drop_le_1pct": 1.0
+   }
+  }
+ },
+ "resume_evidence": {
+  "run": "runs/task_drl_smoke",
+  "note": "2 iters + --resume 2 iters => total iter 4; ckpt_latest.pt loaded at iter 2, train_log.csv appended (header once, 4 rows). Uses warm lower from earlier default before switching default to scratch; if-need-to-verify-resume-again use --resume --iters 1 on any run.",
+  "iter_start": 2,
+  "iter_end": 4,
+  "n_csv_rows": 4
+ },
+ "warmstart_ablation": {
+  "note": "30-iter arms, same seed/rollout/val set. warm lower+upper_trunk (=old static actor) is harmful in task env; default config set to scratch. upper_trunk-only nearly matches scratch.",
+  "val_seeds": {
+   "env": 9000000,
+   "h": 9100000,
+   "arrival": 9200000,
+   "n": 24
+  },
+  "arms": {
+   "scratch": {
+    "run": "runs/task_drl_short30_scratch (later resumed to 60)",
+    "val_initial": {
+     "val_reward": 7.1235,
+     "val_weighted_completion_rate": 0.4003,
+     "val_completion_rate": 0.9292,
+     "val_drop_ratio": 0.0141,
+     "val_worst_user_drop_ratio": 0.0769
+    },
+    "val_at_iter": {
+     "10": {
+      "val_reward": 6.637,
+      "val_weighted_completion_rate": 0.4051,
+      "val_completion_rate": 0.90532,
+      "val_drop_ratio": 0.02713,
+      "val_worst_user_drop_ratio": 0.1398,
+      "val_mean_rho": 0.26941
+     },
+     "20": {
+      "val_reward": 7.68084,
+      "val_weighted_completion_rate": 0.41244,
+      "val_completion_rate": 0.94518,
+      "val_drop_ratio": 0.00753,
+      "val_worst_user_drop_ratio": 0.0431,
+      "val_mean_rho": 0.25625
+     },
+     "30": {
+      "val_reward": 8.12397,
+      "val_weighted_completion_rate": 0.41642,
+      "val_completion_rate": 0.96664,
+      "val_drop_ratio": 0.00037,
+      "val_worst_user_drop_ratio": 0.00283,
+      "val_mean_rho": 0.25
+     }
+    }
+   },
+   "upper_trunk_only": {
+    "run": "runs/task_drl_short30_utrunk",
+    "val_initial": {
+     "val_reward": 7.12346,
+     "val_weighted_completion_rate": 0.40027,
+     "val_completion_rate": 0.9292,
+     "val_drop_ratio": 0.01412,
+     "val_worst_user_drop_ratio": 0.07688,
+     "val_feasible_rate": 1.0,
+     "val_mean_rho": 0.25,
+     "val_mean_level": 0.0
+    },
+    "val_at_iter": {
+     "10": {
+      "val_reward": 6.01409,
+      "val_weighted_completion_rate": 0.40115,
+      "val_completion_rate": 0.88442,
+      "val_drop_ratio": 0.03967,
+      "val_worst_user_drop_ratio": 0.19297,
+      "val_mean_rho": 0.28125
+     },
+     "20": {
+      "val_reward": 7.72395,
+      "val_weighted_completion_rate": 0.4124,
+      "val_completion_rate": 0.945,
+      "val_drop_ratio": 0.00641,
+      "val_worst_user_drop_ratio": 0.03562,
+      "val_mean_rho": 0.25625
+     },
+     "30": {
+      "val_reward": 8.07813,
+      "val_weighted_completion_rate": 0.41553,
+      "val_completion_rate": 0.9646,
+      "val_drop_ratio": 0.00102,
+      "val_worst_user_drop_ratio": 0.0078,
+      "val_mean_rho": 0.25
+     }
+    }
+   },
+   "lower+upper_trunk": {
+    "run": "runs/task_drl_short30_warm",
+    "val_initial": {
+     "val_reward": -22.27246,
+     "val_weighted_completion_rate": 0.13526,
+     "val_completion_rate": 0.24612,
+     "val_drop_ratio": 0.59612,
+     "val_worst_user_drop_ratio": 0.85696,
+     "val_feasible_rate": 1.0,
+     "val_mean_rho": 0.25,
+     "val_mean_level": 0.0
+    },
+    "val_at_iter": {
+     "10": {
+      "val_reward": -21.74707,
+      "val_weighted_completion_rate": 0.15542,
+      "val_completion_rate": 0.24686,
+      "val_drop_ratio": 0.59314,
+      "val_worst_user_drop_ratio": 0.85688,
+      "val_mean_rho": 0.74375
+     },
+     "20": {
+      "val_reward": -21.7362,
+      "val_weighted_completion_rate": 0.1509,
+      "val_completion_rate": 0.25002,
+      "val_drop_ratio": 0.59073,
+      "val_worst_user_drop_ratio": 0.85081,
+      "val_mean_rho": 0.6625
+     },
+     "30": {
+      "val_reward": -21.73624,
+      "val_weighted_completion_rate": 0.1509,
+      "val_completion_rate": 0.25002,
+      "val_drop_ratio": 0.59073,
+      "val_worst_user_drop_ratio": 0.85081,
+      "val_mean_rho": 0.60625
+     }
+    },
+    "rollout_reward_iter1_to_iter30": [
+     -13.552,
+     -11.802
+    ]
+   }
+  },
+  "fixed_action_baseline_diagnostic": {
+   "note": "zeros lower action (p_c=0.2, uniform beta/alpha, mix=0.5), fixed rho level 0..6, val seeds 9000000+ i=0..5 (6 eps): reward/comp/drop/wd/wc",
+   "level0": [
+    7.112,
+    0.9348,
+    0.0142,
+    0.0822,
+    0.4032
+   ],
+   "level1": [
+    5.4751,
+    0.8539,
+    0.0524,
+    0.1922,
+    0.409
+   ],
+   "level3": [
+    -11.5213,
+    0.4363,
+    0.3899,
+    0.5467,
+    0.2598
+   ],
+   "level6": [
+    -25.6531,
+    0.1479,
+    0.6607,
+    0.7648,
+    0.0996
+   ],
+   "static_warm_lower_all_levels_reward": [
+    -22.04,
+    -21.78,
+    -21.51,
+    -21.38,
+    -21.25,
+    -21.22,
+    -21.14
+   ],
+   "static_warm_lower_all_levels_drop": 0.5978,
+   "static_warm_lower_comp": 0.2566
+  }
+ },
+ "short30_eval_evidence": {
+  "note": "30-iter checkpoint of the earlier scratch run on eval seeds 0-23; shows rising trend after resume to 60",
+  "file": "results/task_drl_eval_short30_scratch.json",
+  "summary": {
+   "n_episodes": 24,
+   "pooled_completion_rate": 0.96709,
+   "pooled_accuracy_weighted_completion_rate": 0.41661,
+   "pooled_drop_ratio": 0.00132,
+   "mean_worst_user_drop_ratio": 0.00832,
+   "max_worst_user_drop_ratio": 0.05714,
+   "mean_reward_per_episode": 7.9815,
+   "std_reward_per_episode": 0.32123,
+   "mean_feasible_rate": 1.0,
+   "mean_rho": 0.25,
+   "mean_level": 0.0,
+   "mean_completed_tasks_per_episode": 428.5,
+   "mean_pcf": 0.21571,
+   "mean_accuracy_completed_weighted": 0.43079,
+   "frac_episodes_drop_le_1pct": 1.0,
+   "frac_episodes_worst_user_drop_le_1pct": 0.75
+  }
+ }
+}

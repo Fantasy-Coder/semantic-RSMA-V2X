@@ -10,7 +10,8 @@
 - `code/scripts/`：κ、用户数、最大功率与零相关基线等实验入口。
 - `code/results/`：实验汇总结果（`baseline.json`、`kappa.json`、`k_sweep.json`、`pmax.json`）。
 - `code/configs/v2x_los.yaml`：V2X highway-LOS 主场景配置。
-- `drl/`：深度强化学习补充工作。包含静态单步 PPO 基线、多时隙语义 URLLC 动态版本（v1/v2 训练器与配置）、数学/启发式基线评估脚本及完整波束探索脚本；最新结果、稳健性检查与限制见 `drl/README.md`。
+- `drl/`：深度强化学习补充工作。当前主线为**任务级语义、离散压缩档位、动态 URLLC 的分层 PPO**（`hdrl/task_env.py`、`hdrl/task_ppo.py`），并保留了静态/连续速率/共享语义阶段的负结果与诊断。当前结论与复现入口见 [`drl/results/task_drl_FINAL_REPORT.md`](drl/results/task_drl_FINAL_REPORT.md)。
+- `semantic/`：V2X 领域真实文本语料（32 本汽车/驾驶/公路公版书）、DeepSC 领域重训脚本、新 `A(rho,SNR)` 表与旧表对照；说明见 [`semantic/README.md`](semantic/README.md)。
 - `envs/`：本地 Python 环境（由 `.gitignore` 排除，不入库）。
 
 ## 快速开始

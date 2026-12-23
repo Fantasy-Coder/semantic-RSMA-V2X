@@ -1,0 +1,1900 @@
+{
+ "final": "task_drl_newtab_L8_fair_round",
+ "created": "2026-12-24 02:25:24",
+ "accuracy": {
+  "source": "new_v2x_domain",
+  "fallback": false,
+  "note": "All runs trained/evaluated after new table landed; accuracy_source=new_v2x_domain in every eval JSON and train_summary."
+ },
+ "env": {
+  "lambda_tasks_per_slot_per_user": 8.0,
+  "arrival_mean_mbps": 40.0,
+  "T": 20,
+  "slot_ms": 5.0,
+  "deadline_slots": 4,
+  "drop_penalty_eval": 2.0,
+  "backlog_penalty_eval": 0.02,
+  "note": "Final evaluation always uses original env reward (drop_penalty=2.0, backlog=0.02, new-table A). Training-only shaping (vA) recorded separately."
+ },
+ "runs": {
+  "newtab_L8_s0_p3": {
+   "seed": 0,
+   "eval_tag": "newtab_L8_s0_p3",
+   "run_dir": "runs/task_drl_newtab_L8_s0_p3",
+   "ckpt": "runs/task_drl_newtab_L8_s0_p3/ckpt_best.pt",
+   "ckpt_iter": 1100,
+   "val_best_reward": 3.74416355977133,
+   "val_best_iter": 1100,
+   "elapsed_s": 225.46329402923584,
+   "sec_per_iter": 0.7515443134307861,
+   "iter_start": 870,
+   "iter_end": 1170,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": null,
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.477910094668347,
+    "reward_std": 1.435166205142845,
+    "completed_tasks_per_episode": 1069.3333333333333,
+    "completed_total": 12832,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8445994866056736,
+    "pooled_weighted_completion_rate": 0.3287023598173692,
+    "pooled_drop_ratio": 0.03416046863687224,
+    "worst_user_drop_mean": 0.09548697818704029,
+    "worst_user_drop_max": 0.20118343195266272,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.1546875,
+    "mean_level_fracs": [
+     0.8453125000000002,
+     0.1546875,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.257734375,
+    "mean_accuracy_completed_weighted": 0.38918133983052455,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.453768300293761,
+    "reward_std": 1.4665304177006102,
+    "completed_tasks_per_episode": 1068.2083333333333,
+    "completed_total": 25637,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.8420205603179295,
+    "pooled_weighted_completion_rate": 0.32760955461133173,
+    "pooled_drop_ratio": 0.03461753210496929,
+    "worst_user_drop_mean": 0.09056723775430682,
+    "worst_user_drop_max": 0.20125786163522014,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.15182291666666667,
+    "mean_level_fracs": [
+     0.8481770833333334,
+     0.15182291666666667,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25759114583333337,
+    "mean_accuracy_completed_weighted": 0.38907548111133194,
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "newtab_L8_s1_p3": {
+   "seed": 1,
+   "eval_tag": "newtab_L8_s1_p3",
+   "run_dir": "runs/task_drl_newtab_L8_s1_p3",
+   "ckpt": "runs/task_drl_newtab_L8_s1_p3/ckpt_best.pt",
+   "ckpt_iter": 800,
+   "val_best_reward": 3.6124247510411,
+   "val_best_iter": 800,
+   "elapsed_s": 224.4409143924713,
+   "sec_per_iter": 0.7481363813082377,
+   "iter_start": 720,
+   "iter_end": 1020,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": null,
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.138639084750501,
+    "reward_std": 1.4214611198308724,
+    "completed_tasks_per_episode": 1059.1666666666667,
+    "completed_total": 12710,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8365694727835187,
+    "pooled_weighted_completion_rate": 0.32396200994460506,
+    "pooled_drop_ratio": 0.040084249325347196,
+    "worst_user_drop_mean": 0.10769224834836982,
+    "worst_user_drop_max": 0.2087912087912088,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13749999999999998,
+    "mean_level_fracs": [
+     0.8625000000000002,
+     0.13749999999999998,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.256875,
+    "mean_accuracy_completed_weighted": 0.38725057569538823,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.108062155757298,
+    "reward_std": 1.3912879728568806,
+    "completed_tasks_per_episode": 1058.2083333333333,
+    "completed_total": 25397,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.8341380103130029,
+    "pooled_weighted_completion_rate": 0.32263682698601537,
+    "pooled_drop_ratio": 0.040529444608664235,
+    "worst_user_drop_mean": 0.10745780461179151,
+    "worst_user_drop_max": 0.2087912087912088,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13619791666666667,
+    "mean_level_fracs": [
+     0.8638020833333333,
+     0.13619791666666672,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25680989583333336,
+    "mean_accuracy_completed_weighted": 0.38679070249412173,
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "newtab_L8_s2_p3": {
+   "seed": 2,
+   "eval_tag": "newtab_L8_s2_p3",
+   "run_dir": "runs/task_drl_newtab_L8_s2_p3",
+   "ckpt": "runs/task_drl_newtab_L8_s2_p3/ckpt_best.pt",
+   "ckpt_iter": 1050,
+   "val_best_reward": 3.7984602067983544,
+   "val_best_iter": 1050,
+   "elapsed_s": 224.5836398601532,
+   "sec_per_iter": 0.7486121328671773,
+   "iter_start": 780,
+   "iter_end": 1080,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": null,
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.378308966602778,
+    "reward_std": 1.2716587411918787,
+    "completed_tasks_per_episode": 1065.0833333333333,
+    "completed_total": 12781,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8412426775488712,
+    "pooled_weighted_completion_rate": 0.32553157943466954,
+    "pooled_drop_ratio": 0.03481866649114724,
+    "worst_user_drop_mean": 0.09538483448629531,
+    "worst_user_drop_max": 0.1724137931034483,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.134375,
+    "mean_level_fracs": [
+     0.8656250000000002,
+     0.134375,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25671875000000005,
+    "mean_accuracy_completed_weighted": 0.3869651268563441,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.218311759410518,
+    "reward_std": 1.208937149944947,
+    "completed_tasks_per_episode": 1060.6666666666667,
+    "completed_total": 25456,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.8360758038558808,
+    "pooled_weighted_completion_rate": 0.32349942071319193,
+    "pooled_drop_ratio": 0.03816467960718626,
+    "worst_user_drop_mean": 0.1037675843544124,
+    "worst_user_drop_max": 0.18604651162790697,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13515625,
+    "mean_level_fracs": [
+     0.86484375,
+     0.13515625,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.2567578125,
+    "mean_accuracy_completed_weighted": 0.3869259452567,
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "newtab_L8_vA_s0": {
+   "seed": 0,
+   "eval_tag": "newtab_L8_vA_s0",
+   "run_dir": "runs/task_drl_newtab_probe_vA_s0",
+   "ckpt": "runs/task_drl_newtab_probe_vA_s0/ckpt_best.pt",
+   "ckpt_iter": 1340,
+   "val_best_reward": 3.8046084952301293,
+   "val_best_iter": 1340,
+   "elapsed_s": 173.43848943710327,
+   "sec_per_iter": 0.7226603726545969,
+   "iter_start": 1100,
+   "iter_end": 1340,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": {
+    "extra_drop_penalty": -1.0,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.24613286167515,
+    "reward_std": 1.4432086914567521,
+    "completed_tasks_per_episode": 1066.75,
+    "completed_total": 12801,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8425590732574212,
+    "pooled_weighted_completion_rate": 0.3287573249369128,
+    "pooled_drop_ratio": 0.0402817086816297,
+    "worst_user_drop_mean": 0.1367895246976405,
+    "worst_user_drop_max": 0.2222222222222222,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13854166666666665,
+    "mean_level_fracs": [
+     0.8614583333333331,
+     0.13854166666666665,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.2569270833333333,
+    "mean_accuracy_completed_weighted": 0.39018905068092463,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.303469319060521,
+    "reward_std": 1.3898545809227563,
+    "completed_tasks_per_episode": 1066.0833333333333,
+    "completed_total": 25586,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.8403455184418827,
+    "pooled_weighted_completion_rate": 0.3278657626063967,
+    "pooled_drop_ratio": 0.038723026899201894,
+    "worst_user_drop_mean": 0.124698509880325,
+    "worst_user_drop_max": 0.3333333333333333,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13880208333333333,
+    "mean_level_fracs": [
+     0.8611979166666663,
+     0.13880208333333333,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.2569401041666666,
+    "mean_accuracy_completed_weighted": 0.3901559006518002,
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "newtab_L8_vA_s1": {
+   "seed": 1,
+   "eval_tag": "newtab_L8_vA_s1",
+   "run_dir": "runs/task_drl_newtab_probe_vA_s1",
+   "ckpt": "runs/task_drl_newtab_probe_vA_s1/ckpt_best.pt",
+   "ckpt_iter": 800,
+   "val_best_reward": 3.6124247510411,
+   "val_best_iter": 800,
+   "elapsed_s": 173.19533491134644,
+   "sec_per_iter": 0.7216472287972768,
+   "iter_start": 800,
+   "iter_end": 1040,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": {
+    "extra_drop_penalty": -1.0,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.138639084750501,
+    "reward_std": 1.4214611198308724,
+    "completed_tasks_per_episode": 1059.1666666666667,
+    "completed_total": 12710,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8365694727835187,
+    "pooled_weighted_completion_rate": 0.32396200994460506,
+    "pooled_drop_ratio": 0.040084249325347196,
+    "worst_user_drop_mean": 0.10769224834836982,
+    "worst_user_drop_max": 0.2087912087912088,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13749999999999998,
+    "mean_level_fracs": [
+     0.8625000000000002,
+     0.13749999999999998,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.256875,
+    "mean_accuracy_completed_weighted": 0.38725057569538823,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.108062155757298,
+    "reward_std": 1.3912879728568806,
+    "completed_tasks_per_episode": 1058.2083333333333,
+    "completed_total": 25397,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.8341380103130029,
+    "pooled_weighted_completion_rate": 0.32263682698601537,
+    "pooled_drop_ratio": 0.040529444608664235,
+    "worst_user_drop_mean": 0.10745780461179151,
+    "worst_user_drop_max": 0.2087912087912088,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13619791666666667,
+    "mean_level_fracs": [
+     0.8638020833333333,
+     0.13619791666666672,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25680989583333336,
+    "mean_accuracy_completed_weighted": 0.38679070249412173,
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "newtab_L8_vA_s2": {
+   "seed": 2,
+   "eval_tag": "newtab_L8_vA_s2",
+   "run_dir": "runs/task_drl_newtab_probe_vA_s2",
+   "ckpt": "runs/task_drl_newtab_probe_vA_s2/ckpt_best.pt",
+   "ckpt_iter": 1060,
+   "val_best_reward": 3.8380671091052605,
+   "val_best_iter": 1060,
+   "elapsed_s": 185.45440316200256,
+   "sec_per_iter": 0.7727266798416773,
+   "iter_start": 1050,
+   "iter_end": 1290,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": {
+    "extra_drop_penalty": -1.0,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.40850520276022,
+    "reward_std": 1.1242408628395455,
+    "completed_tasks_per_episode": 1065.5833333333333,
+    "completed_total": 12787,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8416375962614362,
+    "pooled_weighted_completion_rate": 0.326054893419328,
+    "pooled_drop_ratio": 0.03435792799315474,
+    "worst_user_drop_mean": 0.09940604772097632,
+    "worst_user_drop_max": 0.14838709677419354,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13593750000000002,
+    "mean_level_fracs": [
+     0.8640625000000001,
+     0.13593750000000002,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25679687500000004,
+    "mean_accuracy_completed_weighted": 0.3874053332071518,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.2447361972060245,
+    "reward_std": 1.1093104225766517,
+    "completed_tasks_per_episode": 1062.0833333333333,
+    "completed_total": 25490,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.837192498439912,
+    "pooled_weighted_completion_rate": 0.3241394816864865,
+    "pooled_drop_ratio": 0.03777055210693993,
+    "worst_user_drop_mean": 0.10406216010394402,
+    "worst_user_drop_max": 0.18604651162790697,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13567708333333334,
+    "mean_level_fracs": [
+     0.8643229166666667,
+     0.13567708333333334,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25678385416666666,
+    "mean_accuracy_completed_weighted": 0.3871743742215949,
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "newtab_L8_s0_p4": {
+   "seed": 0,
+   "eval_tag": "newtab_L8_s0_p4",
+   "run_dir": "runs/task_drl_newtab_L8_s0_p4",
+   "ckpt": "runs/task_drl_newtab_L8_s0_p4/ckpt_best.pt",
+   "ckpt_iter": 1330,
+   "val_best_reward": 3.812075625476384,
+   "val_best_iter": 1330,
+   "elapsed_s": 177.57679152488708,
+   "sec_per_iter": 0.7399032980203628,
+   "iter_start": 1100,
+   "iter_end": 1340,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": {
+    "extra_drop_penalty": 0.0,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.489554499807562,
+    "reward_std": 1.357507940765761,
+    "completed_tasks_per_episode": 1070.8333333333333,
+    "completed_total": 12850,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8457842427433686,
+    "pooled_weighted_completion_rate": 0.32933968642481454,
+    "pooled_drop_ratio": 0.03435792799315474,
+    "worst_user_drop_mean": 0.09581092499834098,
+    "worst_user_drop_max": 0.21935483870967742,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13229166666666667,
+    "mean_level_fracs": [
+     0.8677083333333332,
+     0.13229166666666667,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.2566145833333333,
+    "mean_accuracy_completed_weighted": 0.38938971640873205,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.465465669817397,
+    "reward_std": 1.3167787397035846,
+    "completed_tasks_per_episode": 1068.2083333333333,
+    "completed_total": 25637,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.8420205603179295,
+    "pooled_weighted_completion_rate": 0.3277221160981221,
+    "pooled_drop_ratio": 0.03445331231319999,
+    "worst_user_drop_mean": 0.0953033764190432,
+    "worst_user_drop_max": 0.21935483870967742,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13541666666666666,
+    "mean_level_fracs": [
+     0.8645833333333334,
+     0.13541666666666666,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25677083333333334,
+    "mean_accuracy_completed_weighted": 0.3892091613230691,
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "newtab_L8_s1_p4": {
+   "seed": 1,
+   "eval_tag": "newtab_L8_s1_p4",
+   "run_dir": "runs/task_drl_newtab_L8_s1_p4",
+   "ckpt": "runs/task_drl_newtab_L8_s1_p4/ckpt_best.pt",
+   "ckpt_iter": 800,
+   "val_best_reward": 3.6124247510411,
+   "val_best_iter": 800,
+   "elapsed_s": 178.42289090156555,
+   "sec_per_iter": 0.7434287120898565,
+   "iter_start": 800,
+   "iter_end": 1040,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": {
+    "extra_drop_penalty": 0.0,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.138639084750501,
+    "reward_std": 1.4214611198308724,
+    "completed_tasks_per_episode": 1059.1666666666667,
+    "completed_total": 12710,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8365694727835187,
+    "pooled_weighted_completion_rate": 0.32396200994460506,
+    "pooled_drop_ratio": 0.040084249325347196,
+    "worst_user_drop_mean": 0.10769224834836982,
+    "worst_user_drop_max": 0.2087912087912088,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13749999999999998,
+    "mean_level_fracs": [
+     0.8625000000000002,
+     0.13749999999999998,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.256875,
+    "mean_accuracy_completed_weighted": 0.38725057569538823,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.108062155757298,
+    "reward_std": 1.3912879728568806,
+    "completed_tasks_per_episode": 1058.2083333333333,
+    "completed_total": 25397,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.8341380103130029,
+    "pooled_weighted_completion_rate": 0.32263682698601537,
+    "pooled_drop_ratio": 0.040529444608664235,
+    "worst_user_drop_mean": 0.10745780461179151,
+    "worst_user_drop_max": 0.2087912087912088,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13619791666666667,
+    "mean_level_fracs": [
+     0.8638020833333333,
+     0.13619791666666672,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25680989583333336,
+    "mean_accuracy_completed_weighted": 0.38679070249412173,
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "newtab_L8_s2_p4": {
+   "seed": 2,
+   "eval_tag": "newtab_L8_s2_p4",
+   "run_dir": "runs/task_drl_newtab_L8_s2_p4",
+   "ckpt": "runs/task_drl_newtab_L8_s2_p4/ckpt_best.pt",
+   "ckpt_iter": 1070,
+   "val_best_reward": 3.8040898519848754,
+   "val_best_iter": 1070,
+   "elapsed_s": 177.01138186454773,
+   "sec_per_iter": 0.7375474244356155,
+   "iter_start": 1050,
+   "iter_end": 1290,
+   "accuracy_source": "new_v2x_domain",
+   "eval_dynamics_drop_penalty": 2.0,
+   "reward_shaping": {
+    "extra_drop_penalty": 0.0,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "upper_init": null,
+   "eval_0_11": {
+    "n_episodes": 12,
+    "reward_mean": 4.45428925865453,
+    "reward_std": 1.271338496276511,
+    "completed_tasks_per_episode": 1065.9166666666667,
+    "completed_total": 12791,
+    "arrived_total": 15193,
+    "pooled_completion_rate": 0.8419008754031462,
+    "pooled_weighted_completion_rate": 0.32591681370675174,
+    "pooled_drop_ratio": 0.03317317185545975,
+    "worst_user_drop_mean": 0.09064207786703536,
+    "worst_user_drop_max": 0.1524390243902439,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.12864583333333332,
+    "mean_level_fracs": [
+     0.8713541666666668,
+     0.12864583333333335,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.25643229166666665,
+    "mean_accuracy_completed_weighted": 0.3871201743918911,
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "n_episodes": 24,
+    "reward_mean": 4.2770913020426535,
+    "reward_std": 1.2712249982479513,
+    "completed_tasks_per_episode": 1061.9583333333333,
+    "completed_total": 25487,
+    "arrived_total": 30447,
+    "pooled_completion_rate": 0.8370939665648504,
+    "pooled_weighted_completion_rate": 0.3240822491522159,
+    "pooled_drop_ratio": 0.03701514106480113,
+    "worst_user_drop_mean": 0.09779880467838897,
+    "worst_user_drop_max": 0.18023255813953487,
+    "feasible_rate_mean": 1.0,
+    "mean_pcf": 0.9499999999999996,
+    "mean_level": 0.13046875,
+    "mean_level_fracs": [
+     0.8695312500000001,
+     0.13046875,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_rho": 0.2565234375,
+    "mean_accuracy_completed_weighted": 0.3871515768798806,
+    "accuracy_source": "new_v2x_domain"
+   }
+  }
+ },
+ "families": {
+  "p3_prev": {
+   "eval_0_11": {
+    "reward_mean": {
+     "mean": 4.331619382007209,
+     "std": 0.17438790819592087,
+     "per_seed": [
+      4.477910094668347,
+      4.138639084750501,
+      4.378308966602778
+     ]
+    },
+    "reward_std": {
+     "mean": 1.3760953553885322,
+     "std": 0.0907039807808763,
+     "per_seed": [
+      1.435166205142845,
+      1.4214611198308724,
+      1.2716587411918787
+     ]
+    },
+    "completed_tasks_per_episode": {
+     "mean": 1064.5277777777776,
+     "std": 5.1060512393882656,
+     "per_seed": [
+      1069.3333333333333,
+      1059.1666666666667,
+      1065.0833333333333
+     ]
+    },
+    "completed_total": {
+     "mean": 12774.333333333334,
+     "std": 61.27261487266014,
+     "per_seed": [
+      12832.0,
+      12710.0,
+      12781.0
+     ]
+    },
+    "pooled_completion_rate": {
+     "mean": 0.8408038789793545,
+     "std": 0.004032950363500315,
+     "per_seed": [
+      0.8445994866056736,
+      0.8365694727835187,
+      0.8412426775488712
+     ]
+    },
+    "pooled_weighted_completion_rate": {
+     "mean": 0.3260653163988813,
+     "std": 0.0024148262027065825,
+     "per_seed": [
+      0.3287023598173692,
+      0.32396200994460506,
+      0.32553157943466954
+     ]
+    },
+    "pooled_drop_ratio": {
+     "mean": 0.03635446148445556,
+     "std": 0.0032468129153664484,
+     "per_seed": [
+      0.03416046863687224,
+      0.040084249325347196,
+      0.03481866649114724
+     ]
+    },
+    "worst_user_drop_mean": {
+     "mean": 0.0995213536739018,
+     "std": 0.007076386660566098,
+     "per_seed": [
+      0.09548697818704029,
+      0.10769224834836982,
+      0.09538483448629531
+     ]
+    },
+    "worst_user_drop_max": {
+     "mean": 0.1941294779491066,
+     "std": 0.01918717783685879,
+     "per_seed": [
+      0.20118343195266272,
+      0.2087912087912088,
+      0.1724137931034483
+     ]
+    },
+    "feasible_rate_mean": {
+     "mean": 1.0,
+     "std": 0.0,
+     "per_seed": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "mean_pcf": {
+     "mean": 0.9499999999999996,
+     "std": 0.0,
+     "per_seed": [
+      0.9499999999999996,
+      0.9499999999999996,
+      0.9499999999999996
+     ]
+    },
+    "mean_level": {
+     "mean": 0.1421875,
+     "std": 0.010937500000000008,
+     "per_seed": [
+      0.1546875,
+      0.13749999999999998,
+      0.134375
+     ]
+    },
+    "mean_accuracy_completed_weighted": {
+     "mean": 0.38779901412741896,
+     "std": 0.0012056071176082556,
+     "per_seed": [
+      0.38918133983052455,
+      0.38725057569538823,
+      0.3869651268563441
+     ]
+    },
+    "mean_level_fracs": {
+     "mean": [
+      0.8578125000000002,
+      0.1421875,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "std": [
+      0.010937499999999965,
+      0.010937500000000008,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "per_seed": [
+      [
+       0.8453125000000002,
+       0.1546875,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8625000000000002,
+       0.13749999999999998,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8656250000000002,
+       0.134375,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "reward_mean": {
+     "mean": 4.260047405153859,
+     "std": 0.17659157025967187,
+     "per_seed": [
+      4.453768300293761,
+      4.108062155757298,
+      4.218311759410518
+     ]
+    },
+    "reward_std": {
+     "mean": 1.3555851801674794,
+     "std": 0.13245599251308704,
+     "per_seed": [
+      1.4665304177006102,
+      1.3912879728568806,
+      1.208937149944947
+     ]
+    },
+    "completed_tasks_per_episode": {
+     "mean": 1062.361111111111,
+     "std": 5.210888262233342,
+     "per_seed": [
+      1068.2083333333333,
+      1058.2083333333333,
+      1060.6666666666667
+     ]
+    },
+    "completed_total": {
+     "mean": 25496.666666666668,
+     "std": 125.0613182936008,
+     "per_seed": [
+      25637.0,
+      25397.0,
+      25456.0
+     ]
+    },
+    "pooled_completion_rate": {
+     "mean": 0.837411458162271,
+     "std": 0.004107508729713924,
+     "per_seed": [
+      0.8420205603179295,
+      0.8341380103130029,
+      0.8360758038558808
+     ]
+    },
+    "pooled_weighted_completion_rate": {
+     "mean": 0.32458193410351305,
+     "std": 0.0026572319129245115,
+     "per_seed": [
+      0.32760955461133173,
+      0.32263682698601537,
+      0.32349942071319193
+     ]
+    },
+    "pooled_drop_ratio": {
+     "mean": 0.03777055210693992,
+     "std": 0.0029755973732469207,
+     "per_seed": [
+      0.03461753210496929,
+      0.040529444608664235,
+      0.03816467960718626
+     ]
+    },
+    "worst_user_drop_mean": {
+     "mean": 0.10059754224017024,
+     "std": 0.008880297711582743,
+     "per_seed": [
+      0.09056723775430682,
+      0.10745780461179151,
+      0.1037675843544124
+     ]
+    },
+    "worst_user_drop_max": {
+     "mean": 0.1986985273514453,
+     "std": 0.01158632626179051,
+     "per_seed": [
+      0.20125786163522014,
+      0.2087912087912088,
+      0.18604651162790697
+     ]
+    },
+    "feasible_rate_mean": {
+     "mean": 1.0,
+     "std": 0.0,
+     "per_seed": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "mean_pcf": {
+     "mean": 0.9499999999999996,
+     "std": 0.0,
+     "per_seed": [
+      0.9499999999999996,
+      0.9499999999999996,
+      0.9499999999999996
+     ]
+    },
+    "mean_level": {
+     "mean": 0.1410590277777778,
+     "std": 0.009336340041492188,
+     "per_seed": [
+      0.15182291666666667,
+      0.13619791666666667,
+      0.13515625
+     ]
+    },
+    "mean_accuracy_completed_weighted": {
+     "mean": 0.38759737628738455,
+     "std": 0.0012818611680442853,
+     "per_seed": [
+      0.38907548111133194,
+      0.38679070249412173,
+      0.3869259452567
+     ]
+    },
+    "mean_level_fracs": {
+     "mean": [
+      0.8589409722222222,
+      0.1410590277777778,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "std": [
+      0.009336340041492142,
+      0.009336340041492173,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "per_seed": [
+      [
+       0.8481770833333334,
+       0.15182291666666667,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8638020833333333,
+       0.13619791666666672,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.86484375,
+       0.13515625,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "vA_shaped_drop1": {
+   "eval_0_11": {
+    "reward_mean": {
+     "mean": 4.264425716395291,
+     "std": 0.13585986093312472,
+     "per_seed": [
+      4.24613286167515,
+      4.138639084750501,
+      4.40850520276022
+     ]
+    },
+    "reward_std": {
+     "mean": 1.3296368913757235,
+     "std": 0.17821022872363831,
+     "per_seed": [
+      1.4432086914567521,
+      1.4214611198308724,
+      1.1242408628395455
+     ]
+    },
+    "completed_tasks_per_episode": {
+     "mean": 1063.8333333333333,
+     "std": 4.0833333333332735,
+     "per_seed": [
+      1066.75,
+      1059.1666666666667,
+      1065.5833333333333
+     ]
+    },
+    "completed_total": {
+     "mean": 12766.0,
+     "std": 49.0,
+     "per_seed": [
+      12801.0,
+      12710.0,
+      12787.0
+     ]
+    },
+    "pooled_completion_rate": {
+     "mean": 0.8402553807674588,
+     "std": 0.0032251694859475083,
+     "per_seed": [
+      0.8425590732574212,
+      0.8365694727835187,
+      0.8416375962614362
+     ]
+    },
+    "pooled_weighted_completion_rate": {
+     "mean": 0.32625807610028196,
+     "std": 0.0024041056279295535,
+     "per_seed": [
+      0.3287573249369128,
+      0.32396200994460506,
+      0.326054893419328
+     ]
+    },
+    "pooled_drop_ratio": {
+     "mean": 0.038241295333377216,
+     "std": 0.003364543650136787,
+     "per_seed": [
+      0.0402817086816297,
+      0.040084249325347196,
+      0.03435792799315474
+     ]
+    },
+    "worst_user_drop_mean": {
+     "mean": 0.11462927358899555,
+     "std": 0.019633461923665014,
+     "per_seed": [
+      0.1367895246976405,
+      0.10769224834836982,
+      0.09940604772097632
+     ]
+    },
+    "worst_user_drop_max": {
+     "mean": 0.19313350926254155,
+     "std": 0.03932911266961223,
+     "per_seed": [
+      0.2222222222222222,
+      0.2087912087912088,
+      0.14838709677419354
+     ]
+    },
+    "feasible_rate_mean": {
+     "mean": 1.0,
+     "std": 0.0,
+     "per_seed": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "mean_pcf": {
+     "mean": 0.9499999999999996,
+     "std": 0.0,
+     "per_seed": [
+      0.9499999999999996,
+      0.9499999999999996,
+      0.9499999999999996
+     ]
+    },
+    "mean_level": {
+     "mean": 0.1373263888888889,
+     "std": 0.0013107351450122636,
+     "per_seed": [
+      0.13854166666666665,
+      0.13749999999999998,
+      0.13593750000000002
+     ]
+    },
+    "mean_accuracy_completed_weighted": {
+     "mean": 0.3882816531944882,
+     "std": 0.0016536660334873399,
+     "per_seed": [
+      0.39018905068092463,
+      0.38725057569538823,
+      0.3874053332071518
+     ]
+    },
+    "mean_level_fracs": {
+     "mean": [
+      0.8626736111111111,
+      0.1373263888888889,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "std": [
+      0.0013107351450124143,
+      0.0013107351450122636,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "per_seed": [
+      [
+       0.8614583333333331,
+       0.13854166666666665,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8625000000000002,
+       0.13749999999999998,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8640625000000001,
+       0.13593750000000002,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "reward_mean": {
+     "mean": 4.218755890674615,
+     "std": 0.10026077055934,
+     "per_seed": [
+      4.303469319060521,
+      4.108062155757298,
+      4.2447361972060245
+     ]
+    },
+    "reward_std": {
+     "mean": 1.2968176587854294,
+     "std": 0.16238761152286219,
+     "per_seed": [
+      1.3898545809227563,
+      1.3912879728568806,
+      1.1093104225766517
+     ]
+    },
+    "completed_tasks_per_episode": {
+     "mean": 1062.125,
+     "std": 3.93766534044392,
+     "per_seed": [
+      1066.0833333333333,
+      1058.2083333333333,
+      1062.0833333333333
+     ]
+    },
+    "completed_total": {
+     "mean": 25491.0,
+     "std": 94.50396817065408,
+     "per_seed": [
+      25586.0,
+      25397.0,
+      25490.0
+     ]
+    },
+    "pooled_completion_rate": {
+     "mean": 0.8372253423982658,
+     "std": 0.0031038843948715603,
+     "per_seed": [
+      0.8403455184418827,
+      0.8341380103130029,
+      0.837192498439912
+     ]
+    },
+    "pooled_weighted_completion_rate": {
+     "mean": 0.3248806904262995,
+     "std": 0.0026921152886725786,
+     "per_seed": [
+      0.3278657626063967,
+      0.32263682698601537,
+      0.3241394816864865
+     ]
+    },
+    "pooled_drop_ratio": {
+     "mean": 0.039007674538268686,
+     "std": 0.0014012994568747164,
+     "per_seed": [
+      0.038723026899201894,
+      0.040529444608664235,
+      0.03777055210693993
+     ]
+    },
+    "worst_user_drop_mean": {
+     "mean": 0.11207282486535351,
+     "std": 0.011065195071885336,
+     "per_seed": [
+      0.124698509880325,
+      0.10745780461179151,
+      0.10406216010394402
+     ]
+    },
+    "worst_user_drop_max": {
+     "mean": 0.2427236845841497,
+     "std": 0.07929004759174005,
+     "per_seed": [
+      0.3333333333333333,
+      0.2087912087912088,
+      0.18604651162790697
+     ]
+    },
+    "feasible_rate_mean": {
+     "mean": 1.0,
+     "std": 0.0,
+     "per_seed": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "mean_pcf": {
+     "mean": 0.9499999999999996,
+     "std": 0.0,
+     "per_seed": [
+      0.9499999999999996,
+      0.9499999999999996,
+      0.9499999999999996
+     ]
+    },
+    "mean_level": {
+     "mean": 0.1368923611111111,
+     "std": 0.0016742449237834931,
+     "per_seed": [
+      0.13880208333333333,
+      0.13619791666666667,
+      0.13567708333333334
+     ]
+    },
+    "mean_accuracy_completed_weighted": {
+     "mean": 0.3880403257891723,
+     "std": 0.0018421573624837224,
+     "per_seed": [
+      0.3901559006518002,
+      0.38679070249412173,
+      0.3871743742215949
+     ]
+    },
+    "mean_level_fracs": {
+     "mean": [
+      0.8631076388888888,
+      0.1368923611111111,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "std": [
+      0.0016742449237836974,
+      0.0016742449237834816,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "per_seed": [
+      [
+       0.8611979166666663,
+       0.13880208333333333,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8638020833333333,
+       0.13619791666666672,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8643229166666667,
+       0.13567708333333334,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "accuracy_source": "new_v2x_domain"
+   }
+  },
+  "p4_pure_cont": {
+   "eval_0_11": {
+    "reward_mean": {
+     "mean": 4.360827614404197,
+     "std": 0.19322711078067953,
+     "per_seed": [
+      4.489554499807562,
+      4.138639084750501,
+      4.45428925865453
+     ]
+    },
+    "reward_std": {
+     "mean": 1.350102518957715,
+     "std": 0.07533479096557869,
+     "per_seed": [
+      1.357507940765761,
+      1.4214611198308724,
+      1.271338496276511
+     ]
+    },
+    "completed_tasks_per_episode": {
+     "mean": 1065.3055555555557,
+     "std": 5.857292068043861,
+     "per_seed": [
+      1070.8333333333333,
+      1059.1666666666667,
+      1065.9166666666667
+     ]
+    },
+    "completed_total": {
+     "mean": 12783.666666666666,
+     "std": 70.28750481652719,
+     "per_seed": [
+      12850.0,
+      12710.0,
+      12791.0
+     ]
+    },
+    "pooled_completion_rate": {
+     "mean": 0.8414181969766777,
+     "std": 0.004626308485258162,
+     "per_seed": [
+      0.8457842427433686,
+      0.8365694727835187,
+      0.8419008754031462
+     ]
+    },
+    "pooled_weighted_completion_rate": {
+     "mean": 0.32640617002539046,
+     "std": 0.0027220310957800017,
+     "per_seed": [
+      0.32933968642481454,
+      0.32396200994460506,
+      0.32591681370675174
+     ]
+    },
+    "pooled_drop_ratio": {
+     "mean": 0.03587178305798724,
+     "std": 0.0036958849842339096,
+     "per_seed": [
+      0.03435792799315474,
+      0.040084249325347196,
+      0.03317317185545975
+     ]
+    },
+    "worst_user_drop_mean": {
+     "mean": 0.09804841707124873,
+     "std": 0.008742531466508198,
+     "per_seed": [
+      0.09581092499834098,
+      0.10769224834836982,
+      0.09064207786703536
+     ]
+    },
+    "worst_user_drop_max": {
+     "mean": 0.1935283572970434,
+     "std": 0.03597426202589759,
+     "per_seed": [
+      0.21935483870967742,
+      0.2087912087912088,
+      0.1524390243902439
+     ]
+    },
+    "feasible_rate_mean": {
+     "mean": 1.0,
+     "std": 0.0,
+     "per_seed": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "mean_pcf": {
+     "mean": 0.9499999999999996,
+     "std": 0.0,
+     "per_seed": [
+      0.9499999999999996,
+      0.9499999999999996,
+      0.9499999999999996
+     ]
+    },
+    "mean_level": {
+     "mean": 0.1328125,
+     "std": 0.0044500019506862115,
+     "per_seed": [
+      0.13229166666666667,
+      0.13749999999999998,
+      0.12864583333333332
+     ]
+    },
+    "mean_accuracy_completed_weighted": {
+     "mean": 0.3879201554986704,
+     "std": 0.001274346136759634,
+     "per_seed": [
+      0.38938971640873205,
+      0.38725057569538823,
+      0.3871201743918911
+     ]
+    },
+    "mean_level_fracs": {
+     "mean": [
+      0.8671875,
+      0.1328125,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "std": [
+      0.004450001950686169,
+      0.0044500019506861985,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "per_seed": [
+      [
+       0.8677083333333332,
+       0.13229166666666667,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8625000000000002,
+       0.13749999999999998,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8713541666666668,
+       0.12864583333333335,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "accuracy_source": "new_v2x_domain"
+   },
+   "eval_0_23": {
+    "reward_mean": {
+     "mean": 4.283539709205783,
+     "std": 0.1787889941574508,
+     "per_seed": [
+      4.465465669817397,
+      4.108062155757298,
+      4.2770913020426535
+     ]
+    },
+    "reward_std": {
+     "mean": 1.326430570269472,
+     "std": 0.060610624835424246,
+     "per_seed": [
+      1.3167787397035846,
+      1.3912879728568806,
+      1.2712249982479513
+     ]
+    },
+    "completed_tasks_per_episode": {
+     "mean": 1062.7916666666667,
+     "std": 5.0518148554092255,
+     "per_seed": [
+      1068.2083333333333,
+      1058.2083333333333,
+      1061.9583333333333
+     ]
+    },
+    "completed_total": {
+     "mean": 25507.0,
+     "std": 121.2435565298214,
+     "per_seed": [
+      25637.0,
+      25397.0,
+      25487.0
+     ]
+    },
+    "pooled_completion_rate": {
+     "mean": 0.8377508457319275,
+     "std": 0.003982118321339403,
+     "per_seed": [
+      0.8420205603179295,
+      0.8341380103130029,
+      0.8370939665648504
+     ]
+    },
+    "pooled_weighted_completion_rate": {
+     "mean": 0.3248137307454511,
+     "std": 0.0026203702656989528,
+     "per_seed": [
+      0.3277221160981221,
+      0.32263682698601537,
+      0.3240822491522159
+     ]
+    },
+    "pooled_drop_ratio": {
+     "mean": 0.03733263266222178,
+     "std": 0.0030504830115607013,
+     "per_seed": [
+      0.03445331231319999,
+      0.040529444608664235,
+      0.03701514106480113
+     ]
+    },
+    "worst_user_drop_mean": {
+     "mean": 0.10018666190307457,
+     "std": 0.006419418024033107,
+     "per_seed": [
+      0.0953033764190432,
+      0.10745780461179151,
+      0.09779880467838897
+     ]
+    },
+    "worst_user_drop_max": {
+     "mean": 0.20279286854680703,
+     "std": 0.020239151996018653,
+     "per_seed": [
+      0.21935483870967742,
+      0.2087912087912088,
+      0.18023255813953487
+     ]
+    },
+    "feasible_rate_mean": {
+     "mean": 1.0,
+     "std": 0.0,
+     "per_seed": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "mean_pcf": {
+     "mean": 0.9499999999999996,
+     "std": 0.0,
+     "per_seed": [
+      0.9499999999999996,
+      0.9499999999999996,
+      0.9499999999999996
+     ]
+    },
+    "mean_level": {
+     "mean": 0.13402777777777777,
+     "std": 0.003106862876418974,
+     "per_seed": [
+      0.13541666666666666,
+      0.13619791666666667,
+      0.13046875
+     ]
+    },
+    "mean_accuracy_completed_weighted": {
+     "mean": 0.38771714689902376,
+     "std": 0.0013046600560083072,
+     "per_seed": [
+      0.3892091613230691,
+      0.38679070249412173,
+      0.3871515768798806
+     ]
+    },
+    "mean_level_fracs": {
+     "mean": [
+      0.8659722222222223,
+      0.13402777777777777,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "std": [
+      0.003106862876419025,
+      0.0031068628764189935,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "per_seed": [
+      [
+       0.8645833333333334,
+       0.13541666666666666,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8638020833333333,
+       0.13619791666666672,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.8695312500000001,
+       0.13046875,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     ]
+    },
+    "accuracy_source": "new_v2x_domain"
+   }
+  }
+ },
+ "probes": {
+  "probe_vA_s2": {
+   "desc": "from p3 s2 best; train-only extra_drop_penalty=-1.0 (effective drop penalty 1.0); 240 iters LR 8e-5->8e-6",
+   "run_dir": "runs/task_drl_newtab_probe_vA_s2",
+   "ckpt": "runs/task_drl_newtab_probe_vA_s2/ckpt_best.pt",
+   "ckpt_iter": 1060,
+   "val_best_reward": 3.8380671091052605,
+   "val_final_reward": 3.609925696698068,
+   "reward_shaping": {
+    "extra_drop_penalty": -1.0,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "accuracy_source": "new_v2x_domain",
+   "elapsed_s": 185.45440316200256,
+   "sec_per_iter": 0.7727266798416773
+  },
+  "probe_vB_s2": {
+   "desc": "from p3 s2 best; extra_drop_penalty=-0.5 + extra_served_weight=0.25 (effective drop 1.5, served 1.25x); 240 iters",
+   "run_dir": "runs/task_drl_newtab_probe_vB_s2",
+   "ckpt": "runs/task_drl_newtab_probe_vB_s2/ckpt_best.pt",
+   "ckpt_iter": 1050,
+   "val_best_reward": 3.7984602067983544,
+   "val_final_reward": 3.692713118570218,
+   "reward_shaping": {
+    "extra_drop_penalty": -0.5,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.25
+   },
+   "accuracy_source": "new_v2x_domain",
+   "elapsed_s": 183.7953701019287,
+   "sec_per_iter": 0.7658140420913696
+  },
+  "probe_vC_s2": {
+   "desc": "from p3 s2 best; extra_drop_penalty=-0.5 + ent_coef_upper 0.002->0.0002 over 240; 240 iters",
+   "run_dir": "runs/task_drl_newtab_probe_vC_s2",
+   "ckpt": "runs/task_drl_newtab_probe_vC_s2/ckpt_best.pt",
+   "ckpt_iter": 1120,
+   "val_best_reward": 3.8381821998431427,
+   "val_final_reward": 3.5969257824277876,
+   "reward_shaping": {
+    "extra_drop_penalty": -0.5,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "accuracy_source": "new_v2x_domain",
+   "elapsed_s": 185.3890824317932,
+   "sec_per_iter": 0.7724545101324717
+  },
+  "probe_vT_s2": {
+   "desc": "from p3 s2 best; upper_temperature=3.0 + extra_drop_penalty=-0.5; 240 iters",
+   "run_dir": "runs/task_drl_newtab_probe_vT_s2",
+   "ckpt": "runs/task_drl_newtab_probe_vT_s2/ckpt_best.pt",
+   "ckpt_iter": 1120,
+   "val_best_reward": 3.8000620300934815,
+   "val_final_reward": 3.606722842739618,
+   "reward_shaping": {
+    "extra_drop_penalty": -0.5,
+    "extra_backlog_penalty": 0.0,
+    "extra_expiring_penalty": 0.0,
+    "extra_max_backlog_penalty": 0.0,
+    "extra_served_weight": 0.0
+   },
+   "accuracy_source": "new_v2x_domain",
+   "elapsed_s": 174.5331027507782,
+   "sec_per_iter": 0.7272212614615758
+  }
+ },
+ "baseline": {
+  "urgency_aware_grid_eval_0_11": {
+   "source": "new_v2x_domain",
+   "n_episodes": 12,
+   "reward_mean": 4.325162833596631,
+   "reward_std": 0.8147497808957472,
+   "completed_tasks_total": 12695,
+   "completed_tasks_per_episode": 1057.9166666666667,
+   "pooled_completion_rate": 0.8355821760021063,
+   "pooled_weighted_completion_rate": 0.33877476839348464,
+   "pooled_drop_ratio": 0.04140064503389719,
+   "worst_user_drop_mean": 0.10744428824629754,
+   "worst_user_drop_max": 0.16981132075471697,
+   "mean_accuracy_completed_weighted": 0.40543560899584186
+  }
+ },
+ "comparison_p4_vs_p3_vs_baseline_0_11": {
+  "reward_mean": {
+   "p4_mean": 4.360827614404197,
+   "p4_std": 0.19322711078067953,
+   "p3_mean": 4.331619382007209,
+   "p3_std": 0.17438790819592087,
+   "baseline": 4.325162833596631,
+   "p4_minus_p3": 0.029208232396988443,
+   "p4_minus_baseline": 0.03566478080756674
+  },
+  "completed_tasks_per_episode": {
+   "p4_mean": 1065.3055555555557,
+   "p4_std": 5.857292068043861,
+   "p3_mean": 1064.5277777777776,
+   "p3_std": 5.1060512393882656,
+   "baseline": 1057.9166666666667,
+   "p4_minus_p3": 0.7777777777780557,
+   "p4_minus_baseline": 7.388888888888914
+  },
+  "pooled_completion_rate": {
+   "p4_mean": 0.8414181969766777,
+   "p4_std": 0.004626308485258162,
+   "p3_mean": 0.8408038789793545,
+   "p3_std": 0.004032950363500315,
+   "baseline": 0.8355821760021063,
+   "p4_minus_p3": 0.0006143179973232549,
+   "p4_minus_baseline": 0.005836020974571476
+  },
+  "pooled_weighted_completion_rate": {
+   "p4_mean": 0.32640617002539046,
+   "p4_std": 0.0027220310957800017,
+   "p3_mean": 0.3260653163988813,
+   "p3_std": 0.0024148262027065825,
+   "baseline": 0.33877476839348464,
+   "p4_minus_p3": 0.0003408536265091522,
+   "p4_minus_baseline": -0.012368598368094175
+  },
+  "pooled_drop_ratio": {
+   "p4_mean": 0.03587178305798724,
+   "p4_std": 0.0036958849842339096,
+   "p3_mean": 0.03635446148445556,
+   "p3_std": 0.0032468129153664484,
+   "baseline": 0.04140064503389719,
+   "p4_minus_p3": -0.00048267842646831927,
+   "p4_minus_baseline": -0.005528861975909953
+  },
+  "worst_user_drop_mean": {
+   "p4_mean": 0.09804841707124873,
+   "p4_std": 0.008742531466508198,
+   "p3_mean": 0.0995213536739018,
+   "p3_std": 0.007076386660566098,
+   "baseline": 0.10744428824629754,
+   "p4_minus_p3": -0.0014729366026530744,
+   "p4_minus_baseline": -0.009395871175048809
+  },
+  "worst_user_drop_max": {
+   "p4_mean": 0.1935283572970434,
+   "p4_std": 0.03597426202589759,
+   "p3_mean": 0.1941294779491066,
+   "p3_std": 0.01918717783685879,
+   "baseline": 0.16981132075471697,
+   "p4_minus_p3": -0.0006011206520631918,
+   "p4_minus_baseline": 0.02371703654232643
+  },
+  "mean_accuracy_completed_weighted": {
+   "p4_mean": 0.3879201554986704,
+   "p4_std": 0.001274346136759634,
+   "p3_mean": 0.38779901412741896,
+   "p3_std": 0.0012056071176082556,
+   "baseline": 0.40543560899584186,
+   "p4_minus_p3": 0.00012114137125146529,
+   "p4_minus_baseline": -0.01751545349717143
+  }
+ }
+}

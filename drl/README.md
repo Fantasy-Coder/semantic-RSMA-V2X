@@ -1,4 +1,14 @@
-﻿# DRL：分层双智能体 PPO 求解 RSMA-B 问题
+# DRL：分层双智能体 PPO 求解 RSMA-B 问题
+
+> **2026-12-24 最新结果入口（先读这个，下面旧章节均为历史）**
+>
+> 当前主线已改为 **任务级语义 + 离散压缩档位 + 动态 URLLC**，并已完成 V2X 领域 DeepSC 重训与 DRL 训练：
+> - 最终报告：[`results/task_drl_FINAL_REPORT.md`](results/task_drl_FINAL_REPORT.md)
+> - 新精度面：[`../semantic/README.md`](../semantic/README.md)、`../semantic/results/v2x_domain/bleu_vs_rho_snr.json`
+> - 结果摘要：5 个训练种子、48 个评估 episodes、κ=0 普通 RSMA、λ=8 tasks/slot/user、7 档 ρ、新 V2X 精度表。DRL p4（纯环境奖励、无 SCA 标签）reward 3.914±0.145，urgency 启发式 3.700；DRL 任务丢包 4.46% vs 5.40%、完成 1057.2 vs 1047/ep、最差用户平均丢包 11.4% vs 12.6%（显著更优），但精度加权完成率 0.3206 vs 0.3314、完成平均精度 .3875 vs .4045（显著落后）；reward均值+5.8%但配对 p=0.085 未达显著。**结论是可靠性/完成量有竞争力、精度加权质量仍有差距，不能宣称全面超过启发式或替代SCA。**
+> - 最终汇总：`results/task_drl_final_5seed_48ep_summary.json`（5seed主结果）、`results/task_drl_final_48ep_summary.json`（3seed旧汇总保留）；图：`results/task_final_*.png`。
+>
+> 下面从“一句话”开始的内容是此前静态/连续速率/共享语义阶段的**历史记录**，仅作方法演进与负结果留档，不应作为当前主结论。
 
 > **这是 `project-main` 下的 DRL 扩展实验目录**，与 `code/src/` 的 SCA 主线只读隔离，训练与评估产物均写入 `drl/`。
 > 对 `code/src` 只读复用（零修改）：模型参数（f_PG 三段、η_max 参数化、c_min=5e6、κ/s̄ 口径）、

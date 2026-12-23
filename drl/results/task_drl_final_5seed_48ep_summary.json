@@ -1,0 +1,1315 @@
+{
+ "summary": "task_drl_final_5seed_48ep",
+ "created": "2026-12-24 02:49:02",
+ "eval_episodes": 48,
+ "episode_indices": "0-47",
+ "accuracy_source": "new_v2x_domain",
+ "env": {
+  "lambda_tasks_per_slot_per_user": 8.0,
+  "arrival_mean_mbps": 40.0,
+  "T": 20,
+  "slot_ms": 5.0,
+  "deadline_slots": 4,
+  "eval_reward": "original env reward: drop_penalty=2.0, backlog_penalty=0.02, new-table A; no training-only shaping in p4",
+  "seed_bases": {
+   "eval_env": 7000,
+   "eval_h": 2700000,
+   "eval_arrival": 3700000,
+   "val_env": 9000000,
+   "val_h": 9100000,
+   "val_arrival": 9200000
+  }
+ },
+ "recipe": {
+  "name": "new-table final pure-reward recipe (p4_pure_cont): scratch prior-lower main600 -> LR-restart p2 300 -> p3 300 -> p4 240",
+  "config": "configs/drl_task_train_newtable.yaml",
+  "initialization": "lower engineering prior (p_c=0.8, mix=0, beta/alpha uniform, log_std -1.5/-2.0), zero-init categorical upper; no SCA/heuristic labels",
+  "shaping": "none (all train.reward_shaping coefficients 0)",
+  "selection": "per-seed best ckpt by val reward only (9000000+, 24 eps); eval seeds never used for tuning",
+  "eval": "deterministic: upper argmax level, lower mean; eval seeds 7000+/2700000+/3700000+ 0-47",
+  "stages": {
+   "main": "600 iters fresh; lr_policy 3e-4->3e-5 cosine; critic 1e-3->1e-4",
+   "p2": "+300 iters resume; LR restart 1.2e-4->1.2e-5/300; critic 4e-4->4e-5",
+   "p3": "+300 iters resume; LR restart 8e-5->8e-6/300; critic 2.8e-4->2.8e-5",
+   "p4": "+240 iters resume; LR restart 5e-5->5e-6/240; critic 1.8e-4->1.8e-5"
+  }
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s0_p4\\ckpt_best.pt",
+   "ckpt_iter": 1330,
+   "val_best_reward": 3.812075625476384,
+   "val_best_iter": 1330,
+   "accuracy_source": "new_v2x_domain",
+   "mean_reward": 4.071558443497543,
+   "std_reward_per_episode": 1.41764200640273,
+   "pooled_drop": 0.041962146036093315,
+   "wcr": 0.32273532447179626,
+   "completion": 0.8300484178608108,
+   "worst_user_drop": 0.11321554447025572,
+   "worst_user_drop_max": 0.25949367088607594,
+   "mean_drop_ratio": 0.04175619209085238,
+   "max_drop_ratio": 0.11901081916537867,
+   "mean_completion_rate": 0.8303119220757172,
+   "completed_tasks_per_ep": 1060.75,
+   "mean_accuracy_completed_weighted": 0.388815058889631,
+   "mean_accuracy_per_ep": 0.390113511241794,
+   "feasible_rate": 1.0,
+   "frac_episodes_all_feasible": 1.0,
+   "frac_episodes_drop_le_1pct": 0.08333333333333333,
+   "frac_episodes_worst_user_drop_le_1pct": 0.0,
+   "mean_pcf": 0.9499999999999996,
+   "mean_rho": 0.2566796875,
+   "mean_level": 0.13359374999999998,
+   "level_fracs": [
+    0.8664062500000002,
+    0.13359374999999998,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "eval_dynamics_drop_penalty": 2.0,
+   "eval_dynamics_backlog_penalty": 0.02
+  },
+  {
+   "seed": 1,
+   "ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s1_p4\\ckpt_best.pt",
+   "ckpt_iter": 800,
+   "val_best_reward": 3.6124247510411,
+   "val_best_iter": 800,
+   "accuracy_source": "new_v2x_domain",
+   "mean_reward": 3.708720402728129,
+   "std_reward_per_episode": 1.4941636227580684,
+   "pooled_drop": 0.04848307005102623,
+   "wcr": 0.31820167713569736,
+   "completion": 0.8234622846057287,
+   "worst_user_drop": 0.12346416849399888,
+   "worst_user_drop_max": 0.23417721518987342,
+   "mean_drop_ratio": 0.048243352638398,
+   "max_drop_ratio": 0.12982998454404945,
+   "mean_completion_rate": 0.8237464556226043,
+   "completed_tasks_per_ep": 1052.3333333333333,
+   "mean_accuracy_completed_weighted": 0.3864192484395948,
+   "mean_accuracy_per_ep": 0.3886520262596022,
+   "feasible_rate": 1.0,
+   "frac_episodes_all_feasible": 1.0,
+   "frac_episodes_drop_le_1pct": 0.08333333333333333,
+   "frac_episodes_worst_user_drop_le_1pct": 0.020833333333333332,
+   "mean_pcf": 0.9499999999999996,
+   "mean_rho": 0.2567578125,
+   "mean_level": 0.13515625,
+   "level_fracs": [
+    0.86484375,
+    0.13515625,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "eval_dynamics_drop_penalty": 2.0,
+   "eval_dynamics_backlog_penalty": 0.02
+  },
+  {
+   "seed": 2,
+   "ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s2_p4\\ckpt_best.pt",
+   "ckpt_iter": 1070,
+   "val_best_reward": 3.8040898519848754,
+   "val_best_iter": 1070,
+   "accuracy_source": "new_v2x_domain",
+   "mean_reward": 3.937812104817059,
+   "std_reward_per_episode": 1.2591223606422521,
+   "pooled_drop": 0.04369019090005054,
+   "wcr": 0.3199220551669847,
+   "completion": 0.8268205604734191,
+   "worst_user_drop": 0.11057007266961048,
+   "worst_user_drop_max": 0.2146341463414634,
+   "mean_drop_ratio": 0.04347438411314832,
+   "max_drop_ratio": 0.09659969088098919,
+   "mean_completion_rate": 0.8271030201525092,
+   "completed_tasks_per_ep": 1056.625,
+   "mean_accuracy_completed_weighted": 0.3869304543948501,
+   "mean_accuracy_per_ep": 0.3891276514768382,
+   "feasible_rate": 1.0,
+   "frac_episodes_all_feasible": 1.0,
+   "frac_episodes_drop_le_1pct": 0.08333333333333333,
+   "frac_episodes_worst_user_drop_le_1pct": 0.0,
+   "mean_pcf": 0.9499999999999996,
+   "mean_rho": 0.2565104166666667,
+   "mean_level": 0.13020833333333334,
+   "level_fracs": [
+    0.8697916666666666,
+    0.13020833333333334,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "eval_dynamics_drop_penalty": 2.0,
+   "eval_dynamics_backlog_penalty": 0.02
+  },
+  {
+   "seed": 3,
+   "ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s3_p4\\ckpt_best.pt",
+   "ckpt_iter": 1240,
+   "val_best_reward": 3.95471497864393,
+   "val_best_iter": 1240,
+   "accuracy_source": "new_v2x_domain",
+   "mean_reward": 3.8354114870193996,
+   "std_reward_per_episode": 1.4318144273335087,
+   "pooled_drop": 0.04603772354542639,
+   "wcr": 0.31979530963178937,
+   "completion": 0.8254837710503579,
+   "worst_user_drop": 0.11450838110934473,
+   "worst_user_drop_max": 0.313953488372093,
+   "mean_drop_ratio": 0.04580276524702013,
+   "max_drop_ratio": 0.12364760432766615,
+   "mean_completion_rate": 0.8258349227753433,
+   "completed_tasks_per_ep": 1054.9166666666667,
+   "mean_accuracy_completed_weighted": 0.3874035091263842,
+   "mean_accuracy_per_ep": 0.38900104817282805,
+   "feasible_rate": 1.0,
+   "frac_episodes_all_feasible": 1.0,
+   "frac_episodes_drop_le_1pct": 0.10416666666666667,
+   "frac_episodes_worst_user_drop_le_1pct": 0.0,
+   "mean_pcf": 0.9499999999999996,
+   "mean_rho": 0.25631510416666664,
+   "mean_level": 0.12630208333333334,
+   "level_fracs": [
+    0.8736979166666666,
+    0.12630208333333334,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "eval_dynamics_drop_penalty": 2.0,
+   "eval_dynamics_backlog_penalty": 0.02
+  },
+  {
+   "seed": 4,
+   "ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s4_p4\\ckpt_best.pt",
+   "ckpt_iter": 1080,
+   "val_best_reward": 3.7808340278440475,
+   "val_best_iter": 1080,
+   "accuracy_source": "new_v2x_domain",
+   "mean_reward": 4.0166032612976075,
+   "std_reward_per_episode": 1.3760029583613766,
+   "pooled_drop": 0.042809866158034594,
+   "wcr": 0.32216959649673543,
+   "completion": 0.8306026964020802,
+   "worst_user_drop": 0.10959119424967212,
+   "worst_user_drop_max": 0.26744186046511625,
+   "mean_drop_ratio": 0.04255817314717077,
+   "max_drop_ratio": 0.0985144644253323,
+   "mean_completion_rate": 0.8309420706995478,
+   "completed_tasks_per_ep": 1061.4583333333333,
+   "mean_accuracy_completed_weighted": 0.387874489081575,
+   "mean_accuracy_per_ep": 0.3894253219680776,
+   "feasible_rate": 1.0,
+   "frac_episodes_all_feasible": 1.0,
+   "frac_episodes_drop_le_1pct": 0.125,
+   "frac_episodes_worst_user_drop_le_1pct": 0.020833333333333332,
+   "mean_pcf": 0.9499999999999996,
+   "mean_rho": 0.2566080729166667,
+   "mean_level": 0.13216145833333334,
+   "level_fracs": [
+    0.8678385416666666,
+    0.13216145833333331,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "eval_dynamics_drop_penalty": 2.0,
+   "eval_dynamics_backlog_penalty": 0.02
+  }
+ ],
+ "drl_5seed": {
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "n_episodes_per_seed": 48,
+  "cross_seed_mean_std": {
+   "mean_reward": {
+    "mean": 3.9140211398719473,
+    "std": 0.14511631014140416,
+    "per_seed": [
+     4.071558443497543,
+     3.708720402728129,
+     3.937812104817059,
+     3.8354114870193996,
+     4.0166032612976075
+    ]
+   },
+   "std_reward_per_episode": {
+    "mean": 1.3957490750995871,
+    "std": 0.08735302154658078,
+    "per_seed": [
+     1.41764200640273,
+     1.4941636227580684,
+     1.2591223606422521,
+     1.4318144273335087,
+     1.3760029583613766
+    ]
+   },
+   "pooled_drop": {
+    "mean": 0.044596599338126215,
+    "std": 0.002652160887707571,
+    "per_seed": [
+     0.041962146036093315,
+     0.04848307005102623,
+     0.04369019090005054,
+     0.04603772354542639,
+     0.042809866158034594
+    ]
+   },
+   "mean_drop_ratio": {
+    "mean": 0.04436697344731792,
+    "std": 0.0026444501915182926,
+    "per_seed": [
+     0.04175619209085238,
+     0.048243352638398,
+     0.04347438411314832,
+     0.04580276524702013,
+     0.04255817314717077
+    ]
+   },
+   "max_drop_ratio": {
+    "mean": 0.11352051266868315,
+    "std": 0.015084727521595615,
+    "per_seed": [
+     0.11901081916537867,
+     0.12982998454404945,
+     0.09659969088098919,
+     0.12364760432766615,
+     0.0985144644253323
+    ]
+   },
+   "wcr": {
+    "mean": 0.32056479258060067,
+    "std": 0.0018625341807099974,
+    "per_seed": [
+     0.32273532447179626,
+     0.31820167713569736,
+     0.3199220551669847,
+     0.31979530963178937,
+     0.32216959649673543
+    ]
+   },
+   "completion": {
+    "mean": 0.8272835460784792,
+    "std": 0.003029721930675477,
+    "per_seed": [
+     0.8300484178608108,
+     0.8234622846057287,
+     0.8268205604734191,
+     0.8254837710503579,
+     0.8306026964020802
+    ]
+   },
+   "mean_completion_rate": {
+    "mean": 0.8275876782651445,
+    "std": 0.0030304904564344547,
+    "per_seed": [
+     0.8303119220757172,
+     0.8237464556226043,
+     0.8271030201525092,
+     0.8258349227753433,
+     0.8309420706995478
+    ]
+   },
+   "worst_user_drop": {
+    "mean": 0.11426987219857639,
+    "std": 0.005506408124434224,
+    "per_seed": [
+     0.11321554447025572,
+     0.12346416849399888,
+     0.11057007266961048,
+     0.11450838110934473,
+     0.10959119424967212
+    ]
+   },
+   "worst_user_drop_max": {
+    "mean": 0.2579400762509244,
+    "std": 0.03765062093820393,
+    "per_seed": [
+     0.25949367088607594,
+     0.23417721518987342,
+     0.2146341463414634,
+     0.313953488372093,
+     0.26744186046511625
+    ]
+   },
+   "completed_tasks_per_ep": {
+    "mean": 1057.2166666666667,
+    "std": 3.8717952697826172,
+    "per_seed": [
+     1060.75,
+     1052.3333333333333,
+     1056.625,
+     1054.9166666666667,
+     1061.4583333333333
+    ]
+   },
+   "mean_accuracy_completed_weighted": {
+    "mean": 0.387488551986407,
+    "std": 0.0009179710358578002,
+    "per_seed": [
+     0.388815058889631,
+     0.3864192484395948,
+     0.3869304543948501,
+     0.3874035091263842,
+     0.387874489081575
+    ]
+   },
+   "mean_accuracy_per_ep": {
+    "mean": 0.389263911823828,
+    "std": 0.0005499864840524626,
+    "per_seed": [
+     0.390113511241794,
+     0.3886520262596022,
+     0.3891276514768382,
+     0.38900104817282805,
+     0.3894253219680776
+    ]
+   },
+   "feasible_rate": {
+    "mean": 1.0,
+    "std": 0.0,
+    "per_seed": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mean_pcf": {
+    "mean": 0.9499999999999996,
+    "std": 0.0,
+    "per_seed": [
+     0.9499999999999996,
+     0.9499999999999996,
+     0.9499999999999996,
+     0.9499999999999996,
+     0.9499999999999996
+    ]
+   },
+   "mean_rho": {
+    "mean": 0.25657421875,
+    "std": 0.00017116329922037493,
+    "per_seed": [
+     0.2566796875,
+     0.2567578125,
+     0.2565104166666667,
+     0.25631510416666664,
+     0.2566080729166667
+    ]
+   },
+   "mean_level": {
+    "mean": 0.13148437500000001,
+    "std": 0.003423265984407283,
+    "per_seed": [
+     0.13359374999999998,
+     0.13515625,
+     0.13020833333333334,
+     0.12630208333333334,
+     0.13216145833333334
+    ]
+   },
+   "frac_episodes_drop_le_1pct": {
+    "mean": 0.09583333333333334,
+    "std": 0.01863389981249825,
+    "per_seed": [
+     0.08333333333333333,
+     0.08333333333333333,
+     0.08333333333333333,
+     0.10416666666666667,
+     0.125
+    ]
+   },
+   "frac_episodes_worst_user_drop_le_1pct": {
+    "mean": 0.008333333333333333,
+    "std": 0.01141088661469096,
+    "per_seed": [
+     0.0,
+     0.020833333333333332,
+     0.0,
+     0.0,
+     0.020833333333333332
+    ]
+   },
+   "level_fracs": {
+    "mean": [
+     0.868515625,
+     0.13148437500000001,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "std": [
+     0.0034232659844072428,
+     0.003423265984407282,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "per_seed": [
+     [
+      0.8664062500000002,
+      0.13359374999999998,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.86484375,
+      0.13515625,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.8697916666666666,
+      0.13020833333333334,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.8736979166666666,
+      0.12630208333333334,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.8678385416666666,
+      0.13216145833333331,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  },
+  "mean_reward_across_seeds": 3.9140211398719473,
+  "std_reward_across_seeds": 0.14511631014140416,
+  "mean_reward_per_ep_seedavg": 3.9140211398719473,
+  "mean_drop": 0.044596599338126215,
+  "std_drop": 0.002652160887707571,
+  "mean_wcr": 0.32056479258060067,
+  "std_wcr": 0.0018625341807099974,
+  "mean_completion": 0.8272835460784792,
+  "std_completion": 0.003029721930675477,
+  "mean_worst_user_drop": 0.11426987219857639,
+  "std_worst_user_drop": 0.005506408124434224,
+  "mean_worst_user_drop_max": 0.2579400762509244,
+  "std_worst_user_drop_max": 0.03765062093820393,
+  "mean_completed_tasks_per_ep": 1057.2166666666667,
+  "std_completed_tasks_per_ep": 3.8717952697826172,
+  "mean_accuracy_completed_weighted": 0.387488551986407,
+  "std_accuracy_completed_weighted": 0.0009179710358578002,
+  "mean_pcf": 0.9499999999999996,
+  "mean_level": 0.13148437500000001,
+  "std_mean_level": 0.003423265984407283,
+  "mean_level_fracs": [
+   0.868515625,
+   0.13148437500000001,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "std_level_fracs": [
+   0.0034232659844072428,
+   0.003423265984407282,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "frac_episodes_all_feasible": 1.0
+ },
+ "urgency_48ep": {
+  "name": "urgency_aware_grid",
+  "accuracy_source": "new_v2x_domain",
+  "n_episodes": 48,
+  "summary": {
+   "n_episodes": 48,
+   "total_arrived_tasks": 61341,
+   "total_completed_tasks": 50256,
+   "total_dropped_tasks": 3310,
+   "total_weighted_completed": 20327.98169407213,
+   "pooled_completion_rate": 0.8192888932361716,
+   "pooled_drop_ratio": 0.05396064622356988,
+   "pooled_accuracy_weighted_completion_rate": 0.3313930600099791,
+   "mean_weighted_completed_per_episode": 423.4996186265027,
+   "mean_reward_per_episode": 3.69988336395577,
+   "std_reward_per_episode": 1.2386908225325426,
+   "mean_drop_ratio": 0.053643055766286106,
+   "max_drop_ratio": 0.10973724884080371,
+   "mean_worst_user_drop_ratio": 0.12624801541756767,
+   "max_worst_user_drop_ratio": 0.25555555555555554,
+   "mean_completion_rate": 0.8196132530339525,
+   "mean_accuracy_weighted_completion_rate": 0.3315227487587013,
+   "frac_episodes_drop_le_1pct": 0.020833333333333332,
+   "frac_episodes_worst_user_drop_le_1pct": 0.0,
+   "frac_episodes_drop_zero": 0.0,
+   "mean_accuracy_completed_weighted": 0.40448865198328815
+  },
+  "note": "from results/task_baseline_recommended_48ep.json final.policies.urgency_aware_grid.summary; per-episode from final.urgency_aware_grid_per_episode"
+ },
+ "fixed_pc080_mrt_rho025_48ep": {
+  "n_episodes": 48,
+  "total_arrived_tasks": 61341,
+  "total_completed_tasks": 41386,
+  "total_dropped_tasks": 11350,
+  "total_weighted_completed": 15687.398938447324,
+  "pooled_completion_rate": 0.6746874032050342,
+  "pooled_drop_ratio": 0.18503121892372149,
+  "pooled_accuracy_weighted_completion_rate": 0.25574084117388574,
+  "mean_weighted_completed_per_episode": 326.8208112176526,
+  "mean_reward_per_episode": -3.178900085140844,
+  "std_reward_per_episode": 1.203764109488973,
+  "mean_drop_ratio": 0.1847623951507947,
+  "max_drop_ratio": 0.2403400309119011,
+  "mean_worst_user_drop_ratio": 0.297811573731845,
+  "max_worst_user_drop_ratio": 0.4,
+  "mean_completion_rate": 0.674931434301851,
+  "mean_accuracy_weighted_completion_rate": 0.2558318393291176,
+  "frac_episodes_drop_le_1pct": 0.0,
+  "frac_episodes_worst_user_drop_le_1pct": 0.0,
+  "frac_episodes_drop_zero": 0.0,
+  "mean_accuracy_completed_weighted": 0.3790508611232621
+ },
+ "paired_definition": "diff = urgency - DRL(per-episode average over seeds 0..4); two-sided paired t-test (scipy.stats.ttest_rel) across the 48 matched episodes (same env/h/arrival seed); first_wins = episodes where urgency value > DRL value, second_wins = DRL > urgency.",
+ "paired_reward_urgency_minus_drl": {
+  "diff_mean": -0.21413777591617766,
+  "diff_std": 0.8430523260243521,
+  "t": -1.7597840430887095,
+  "p": 0.08495192519604601,
+  "first_wins": 20,
+  "second_wins": 28,
+  "ties": 0
+ },
+ "paired_fields_urgency_minus_drl": {
+  "drop_ratio": {
+   "diff_mean": 0.009276082318968183,
+   "diff_std": 0.015067584911037667,
+   "t": 4.265221259148094,
+   "p": 9.56993986467401e-05,
+   "first_wins": 33,
+   "second_wins": 15,
+   "ties": 0,
+   "interpretation": "positive diff = urgency has higher drop (worse)"
+  },
+  "accuracy_weighted_completion_rate": {
+   "diff_mean": 0.010835304939400566,
+   "diff_std": 0.01169509568089076,
+   "t": 6.418861096180234,
+   "p": 6.235090497746649e-08,
+   "first_wins": 39,
+   "second_wins": 9,
+   "ties": 0,
+   "interpretation": "positive diff = urgency higher wcr (better)"
+  },
+  "worst_user_drop_ratio": {
+   "diff_mean": 0.0119781432189913,
+   "diff_std": 0.03770685627481626,
+   "t": 2.200846709088919,
+   "p": 0.03269501484233351,
+   "first_wins": 34,
+   "second_wins": 14,
+   "ties": 0,
+   "interpretation": "positive diff = urgency higher worst-user drop (worse)"
+  },
+  "completed_tasks": {
+   "diff_mean": -10.216666666666663,
+   "diff_std": 26.320959477219255,
+   "t": -2.68923110739602,
+   "p": 0.0098797470818967,
+   "first_wins": 16,
+   "second_wins": 32,
+   "ties": 0,
+   "interpretation": "positive diff = urgency completes more tasks (better)"
+  },
+  "completion_rate": {
+   "diff_mean": -0.007974425231191918,
+   "diff_std": 0.02068335293145619,
+   "t": -2.671154857214181,
+   "p": 0.01035215793949351,
+   "first_wins": 16,
+   "second_wins": 32,
+   "ties": 0,
+   "interpretation": "positive diff = urgency higher completion (better)"
+  },
+  "mean_accuracy_completed": {
+   "diff_mean": 0.016933216190988767,
+   "diff_std": 0.006700156060128404,
+   "t": 17.509556801444656,
+   "p": 3.1471012377165117e-22,
+   "first_wins": 48,
+   "second_wins": 0,
+   "ties": 0,
+   "interpretation": "positive diff = urgency higher mean accuracy of completed (better)"
+  },
+  "mean_user_drop_ratio": {
+   "diff_mean": 0.010138637210243261,
+   "diff_std": 0.015050229878678191,
+   "t": 4.6672070550970215,
+   "p": 2.5665551505907554e-05,
+   "first_wins": 33,
+   "second_wins": 15,
+   "ties": 0,
+   "interpretation": "positive diff = urgency higher mean-user drop (worse)"
+  }
+ },
+ "paired_reward_urgency_minus_each_seed": {
+  "0": {
+   "diff_mean": -0.3716750795417729,
+   "diff_std": 0.9430097089505355,
+   "t": -2.7306616912353436,
+   "p": 0.008870829196810067,
+   "first_wins": 17,
+   "second_wins": 31,
+   "ties": 0,
+   "seed_mean_reward": 4.071558443497543,
+   "urgency_mean_reward": 3.69988336395577
+  },
+  "1": {
+   "diff_mean": -0.00883703877235916,
+   "diff_std": 1.005955785388399,
+   "t": -0.06086231766646661,
+   "p": 0.9517269326530132,
+   "first_wins": 24,
+   "second_wins": 24,
+   "ties": 0,
+   "seed_mean_reward": 3.708720402728129,
+   "urgency_mean_reward": 3.69988336395577
+  },
+  "2": {
+   "diff_mean": -0.23792874086128935,
+   "diff_std": 0.9539320479668807,
+   "t": -1.7280252555974513,
+   "p": 0.090549661842975,
+   "first_wins": 19,
+   "second_wins": 29,
+   "ties": 0,
+   "seed_mean_reward": 3.937812104817059,
+   "urgency_mean_reward": 3.69988336395577
+  },
+  "3": {
+   "diff_mean": -0.13552812306362963,
+   "diff_std": 0.9824275843055058,
+   "t": -0.9557614169255908,
+   "p": 0.34408316602653566,
+   "first_wins": 21,
+   "second_wins": 27,
+   "ties": 0,
+   "seed_mean_reward": 3.8354114870193996,
+   "urgency_mean_reward": 3.69988336395577
+  },
+  "4": {
+   "diff_mean": -0.3167198973418378,
+   "diff_std": 0.9654396082618555,
+   "t": -2.2728504166167274,
+   "p": 0.0276497566635187,
+   "first_wins": 21,
+   "second_wins": 27,
+   "ties": 0,
+   "seed_mean_reward": 4.0166032612976075,
+   "urgency_mean_reward": 3.69988336395577
+  }
+ },
+ "paired_wcr_urgency_minus_each_seed": {
+  "0": {
+   "diff_mean": 0.008681281259744896,
+   "diff_std": 0.013527851456743406,
+   "t": 4.446063076536314,
+   "p": 5.319360436731584e-05,
+   "first_wins": 35,
+   "second_wins": 13,
+   "ties": 0
+  },
+  "1": {
+   "diff_mean": 0.013204042368686377,
+   "diff_std": 0.012771832097858309,
+   "t": 7.162659851030131,
+   "p": 4.633558633619625e-09,
+   "first_wins": 42,
+   "second_wins": 6,
+   "ties": 0
+  },
+  "2": {
+   "diff_mean": 0.011490892486773029,
+   "diff_std": 0.012184704179279141,
+   "t": 6.533703016031643,
+   "p": 4.172604626345467e-08,
+   "first_wins": 40,
+   "second_wins": 8,
+   "ties": 0
+  },
+  "3": {
+   "diff_mean": 0.011584348351781383,
+   "diff_std": 0.01252795803044273,
+   "t": 6.40636881736203,
+   "p": 6.513493668771096e-08,
+   "first_wins": 36,
+   "second_wins": 12,
+   "ties": 0
+  },
+  "4": {
+   "diff_mean": 0.009215960230017145,
+   "diff_std": 0.012119967135104682,
+   "t": 5.268169849302478,
+   "p": 3.378682077769317e-06,
+   "first_wins": 39,
+   "second_wins": 9,
+   "ties": 0
+  }
+ },
+ "seed_runs": {
+  "0": {
+   "p4_final_ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s0_p4\\ckpt_best.pt",
+   "p4_ckpt_iter": 1330,
+   "p4_val_best_reward": 3.812075625476384,
+   "p4_val_best_iter": 1330,
+   "stages": {
+    "main": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s0",
+     "iter_start": 0,
+     "iter_end": 600,
+     "iters_run": 600,
+     "best_iter": 570,
+     "best_val_reward": 3.216571368623464,
+     "best_val_score": 3.216571368623464,
+     "val_final_reward": 3.084629027232664,
+     "elapsed_s": 455.56488251686096,
+     "sec_per_iter": 0.7592748041947682,
+     "accuracy_source": "new_v2x_domain",
+     "init": "fresh prior-lower + zero-init categorical upper",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p2": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s0_p2",
+     "iter_start": 570,
+     "iter_end": 870,
+     "iters_run": 300,
+     "best_iter": 870,
+     "best_val_reward": 3.6025095214006932,
+     "best_val_score": 3.6025095214006932,
+     "val_final_reward": 3.6025095214006932,
+     "elapsed_s": 221.02075910568237,
+     "sec_per_iter": 0.736735863685608,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p3": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s0_p3",
+     "iter_start": 870,
+     "iter_end": 1170,
+     "iters_run": 300,
+     "best_iter": 1100,
+     "best_val_reward": 3.74416355977133,
+     "best_val_score": 3.74416355977133,
+     "val_final_reward": 3.6611806109144034,
+     "elapsed_s": 225.46329402923584,
+     "sec_per_iter": 0.7515443134307861,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p4": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s0_p4",
+     "iter_start": 1100,
+     "iter_end": 1340,
+     "iters_run": 240,
+     "best_iter": 1330,
+     "best_val_reward": 3.812075625476384,
+     "best_val_score": 3.812075625476384,
+     "val_final_reward": 3.74227063264088,
+     "elapsed_s": 177.57679152488708,
+     "sec_per_iter": 0.7399032980203628,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    }
+   }
+  },
+  "1": {
+   "p4_final_ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s1_p4\\ckpt_best.pt",
+   "p4_ckpt_iter": 800,
+   "p4_val_best_reward": 3.6124247510411,
+   "p4_val_best_iter": 800,
+   "stages": {
+    "main": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s1",
+     "iter_start": 0,
+     "iter_end": 600,
+     "iters_run": 600,
+     "best_iter": 580,
+     "best_val_reward": 3.257882699707874,
+     "best_val_score": 3.257882699707874,
+     "val_final_reward": 3.146066253048506,
+     "elapsed_s": 456.56089878082275,
+     "sec_per_iter": 0.7609348313013713,
+     "accuracy_source": "new_v2x_domain",
+     "init": "fresh prior-lower + zero-init categorical upper",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p2": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s1_p2",
+     "iter_start": 580,
+     "iter_end": 880,
+     "iters_run": 300,
+     "best_iter": 720,
+     "best_val_reward": 3.526648600490899,
+     "best_val_score": 3.526648600490899,
+     "val_final_reward": 3.438136675740861,
+     "elapsed_s": 221.5971610546112,
+     "sec_per_iter": 0.7386572035153707,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p3": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s1_p3",
+     "iter_start": 720,
+     "iter_end": 1020,
+     "iters_run": 300,
+     "best_iter": 800,
+     "best_val_reward": 3.6124247510411,
+     "best_val_score": 3.6124247510411,
+     "val_final_reward": 3.5604879423937095,
+     "elapsed_s": 224.4409143924713,
+     "sec_per_iter": 0.7481363813082377,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p4": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s1_p4",
+     "iter_start": 800,
+     "iter_end": 1040,
+     "iters_run": 240,
+     "best_iter": 800,
+     "best_val_reward": 3.6124247510411,
+     "best_val_score": 3.6124247510411,
+     "val_final_reward": 3.508042750745839,
+     "elapsed_s": 178.42289090156555,
+     "sec_per_iter": 0.7434287120898565,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    }
+   }
+  },
+  "2": {
+   "p4_final_ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s2_p4\\ckpt_best.pt",
+   "p4_ckpt_iter": 1070,
+   "p4_val_best_reward": 3.8040898519848754,
+   "p4_val_best_iter": 1070,
+   "stages": {
+    "main": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s2",
+     "iter_start": 0,
+     "iter_end": 600,
+     "iters_run": 600,
+     "best_iter": 600,
+     "best_val_reward": 3.3462704440376148,
+     "best_val_score": 3.3462704440376148,
+     "val_final_reward": 3.3462704440376148,
+     "elapsed_s": 457.76078033447266,
+     "sec_per_iter": 0.7629346338907878,
+     "accuracy_source": "new_v2x_domain",
+     "init": "fresh prior-lower + zero-init categorical upper",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p2": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s2_p2",
+     "iter_start": 600,
+     "iter_end": 900,
+     "iters_run": 300,
+     "best_iter": 780,
+     "best_val_reward": 3.7893402850052773,
+     "best_val_score": 3.7893402850052773,
+     "val_final_reward": 3.7386818789410836,
+     "elapsed_s": 222.44762992858887,
+     "sec_per_iter": 0.7414920997619628,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p3": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s2_p3",
+     "iter_start": 780,
+     "iter_end": 1080,
+     "iters_run": 300,
+     "best_iter": 1050,
+     "best_val_reward": 3.7984602067983544,
+     "best_val_score": 3.7984602067983544,
+     "val_final_reward": 3.692115366951525,
+     "elapsed_s": 224.5836398601532,
+     "sec_per_iter": 0.7486121328671773,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": null,
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p4": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s2_p4",
+     "iter_start": 1050,
+     "iter_end": 1290,
+     "iters_run": 240,
+     "best_iter": 1070,
+     "best_val_reward": 3.8040898519848754,
+     "best_val_score": 3.8040898519848754,
+     "val_final_reward": 3.7183083317025534,
+     "elapsed_s": 177.01138186454773,
+     "sec_per_iter": 0.7375474244356155,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    }
+   }
+  },
+  "3": {
+   "p4_final_ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s3_p4\\ckpt_best.pt",
+   "p4_ckpt_iter": 1240,
+   "p4_val_best_reward": 3.95471497864393,
+   "p4_val_best_iter": 1240,
+   "stages": {
+    "main": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s3",
+     "iter_start": 0,
+     "iter_end": 600,
+     "iters_run": 600,
+     "best_iter": 600,
+     "best_val_reward": 3.35075684952376,
+     "best_val_score": 3.35075684952376,
+     "val_final_reward": 3.35075684952376,
+     "elapsed_s": 425.49568700790405,
+     "sec_per_iter": 0.7091594783465067,
+     "accuracy_source": "new_v2x_domain",
+     "init": "fresh prior-lower + zero-init categorical upper",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p2": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s3_p2",
+     "iter_start": 600,
+     "iter_end": 900,
+     "iters_run": 300,
+     "best_iter": 880,
+     "best_val_reward": 3.6901183371061372,
+     "best_val_score": 3.6901183371061372,
+     "val_final_reward": 3.5441924170040657,
+     "elapsed_s": 227.8865773677826,
+     "sec_per_iter": 0.7596219245592754,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p3": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s3_p3",
+     "iter_start": 880,
+     "iter_end": 1180,
+     "iters_run": 300,
+     "best_iter": 1150,
+     "best_val_reward": 3.8807621969204966,
+     "best_val_score": 3.8807621969204966,
+     "val_final_reward": 3.7778872368054692,
+     "elapsed_s": 211.09438920021057,
+     "sec_per_iter": 0.703647964000702,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p4": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s3_p4",
+     "iter_start": 1150,
+     "iter_end": 1390,
+     "iters_run": 240,
+     "best_iter": 1240,
+     "best_val_reward": 3.95471497864393,
+     "best_val_score": 3.95471497864393,
+     "val_final_reward": 3.8419399827586127,
+     "elapsed_s": 170.9492723941803,
+     "sec_per_iter": 0.7122886349757512,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    }
+   }
+  },
+  "4": {
+   "p4_final_ckpt": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_newtab_L8_s4_p4\\ckpt_best.pt",
+   "p4_ckpt_iter": 1080,
+   "p4_val_best_reward": 3.7808340278440475,
+   "p4_val_best_iter": 1080,
+   "stages": {
+    "main": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s4",
+     "iter_start": 0,
+     "iter_end": 600,
+     "iters_run": 600,
+     "best_iter": 520,
+     "best_val_reward": 3.369403387346163,
+     "best_val_score": 3.369403387346163,
+     "val_final_reward": 3.283374298276057,
+     "elapsed_s": 423.8708462715149,
+     "sec_per_iter": 0.7064514104525248,
+     "accuracy_source": "new_v2x_domain",
+     "init": "fresh prior-lower + zero-init categorical upper",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p2": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s4_p2",
+     "iter_start": 520,
+     "iter_end": 820,
+     "iters_run": 300,
+     "best_iter": 820,
+     "best_val_reward": 3.5294743666675608,
+     "best_val_score": 3.5294743666675608,
+     "val_final_reward": 3.5294743666675608,
+     "elapsed_s": 226.6633939743042,
+     "sec_per_iter": 0.755544646581014,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p3": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s4_p3",
+     "iter_start": 820,
+     "iter_end": 1120,
+     "iters_run": 300,
+     "best_iter": 1080,
+     "best_val_reward": 3.7808340278440475,
+     "best_val_score": 3.7808340278440475,
+     "val_final_reward": 3.673403283093371,
+     "elapsed_s": 211.28832340240479,
+     "sec_per_iter": 0.7042944113413493,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    },
+    "_p4": {
+     "available": true,
+     "tag": "task_drl_newtab_L8_s4_p4",
+     "iter_start": 1080,
+     "iter_end": 1320,
+     "iters_run": 240,
+     "best_iter": 1080,
+     "best_val_reward": 3.7808340278440475,
+     "best_val_score": 3.7808340278440475,
+     "val_final_reward": 3.589702002950536,
+     "elapsed_s": 172.11219358444214,
+     "sec_per_iter": 0.7171341399351756,
+     "accuracy_source": "new_v2x_domain",
+     "init": "resume from previous stage ckpt_best (LR restart)",
+     "reward_shaping": {
+      "extra_drop_penalty": 0.0,
+      "extra_backlog_penalty": 0.0,
+      "extra_expiring_penalty": 0.0,
+      "extra_max_backlog_penalty": 0.0,
+      "extra_served_weight": 0.0
+     },
+     "upper_init": null,
+     "model_init": null,
+     "warmstart": null
+    }
+   }
+  }
+ },
+ "three_seed_reference": {
+  "file": "results/task_drl_final_48ep_summary.json",
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "mean_reward_across_seeds": 3.9060303170142436,
+  "std_reward_across_seeds": 0.18349502032563209,
+  "mean_wcr": 0.32028635225815943,
+  "mean_drop": 0.044711802329056693,
+  "note": "existing 3-seed summary (NOT overwritten); recomputed first-3-seed reward mean in this file matches: True"
+ },
+ "comparison_vs_urgency_48ep": {
+  "reward_diff_5seed_mean_minus_urgency": 0.2141377759161771,
+  "wcr_diff_5seed_mean_minus_urgency": -0.010828267429378424,
+  "drop_diff_5seed_mean_minus_urgency": -0.009364046885443664,
+  "completion_diff_5seed_mean_minus_urgency": 0.007994652842307604,
+  "worst_user_drop_diff_5seed_mean_minus_urgency": -0.01197814321899128,
+  "mean_accuracy_completed_diff_5seed_mean_minus_urgency": -0.017000099996881124
+ }
+}
