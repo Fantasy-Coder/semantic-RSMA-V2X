@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """hdrl.env —— v2问题（方案 B 口径）的分层双智能体环境。
 
 一个 episode = 一个信道实现（静态、单步、无时序状态转移；v2的每个 seed
@@ -213,7 +213,7 @@ class HybridRSMAEnv:
         r = float(ev["sum_c_mbps"]) / float(rc["scale_mbps"])
         if not ev["feasible"]:
             # 诊断性罚项：公共容量预算缺口 + QoS 缺口（Mbps）
-            budget = float(ev["r_0c"]) - float(ev["rc0"])
+            budget = float(ev["r_0c"]) - float(ev.get("rc0", 0.0))
             a_sum = float(np.sum(np.maximum(np.asarray(ev["a"]), 0.0)))
             short_a = max(0.0, a_sum - budget) / 1e6
             short_c = (

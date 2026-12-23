@@ -59,16 +59,72 @@ drl/
 - 仅保留在本地：`runs/*/*.pt` 检查点、`logs/` 原始运行日志；这些文件不进入 Git，但可在本地直接用于继续训练或评估。
 - 评估所需的专家缓存与评估 JSON 已保存在 `results/`；训练配置与随机种子在 `configs/` 及 `hdrl/common.py` 中固定。
 
-## 普通 RSMA 高负载版本（2026-12-23 起，当前方向）
+## 普通 RSMA 高负载动态版本（2026-12-23，当前方向）
 
-根据讨论，中期使用的 κ 共享/私有语义源分解不再用于 DRL 补充建模。新的主配置 `configs/drl_urllc_ordinary_hi.yaml` 使用标准 PSCom-RSMA（κ=0）：
+按讨论意见，DRL 补充已完全切回普通 PSCom-RSMA（κ=0）：$c_k=(a_k+r_k^p)/\rho_k$，公共流只做干扰管理与公共速率分配，无共享语义、无 $R_{c,0}$。旧 κ=0.5 共享语义结果全部归档，见下一节。
 
-- $c_k=(a_k+r_k^p)/\rho_k$，公共流只用于干扰管理与公共速率分配；
-- 无 $u_{\rm sh}$、无共享内容预留 $R_{c,0}$、无共享计算；SDMA/NOMA 基线同样回到普通定义；
-- 动态环境新增逐用户到达/丢弃统计，以及可选的 `deadline_buckets` 状态（每用户按剩余可等待时隙分桶的积压量）。`ordinary_hi` 中 `deadline_buckets=4`，状态维度 45→77；
-- 高负载校准：κ=0 的静态 SCA 单种子专家容量约 1727.7 Mbps；`ordinary_hi` 取每用户平均到达 160 Mbps（总 1280 Mbps，约为该容量的 0.74 倍，并叠加时隙截止期与信道波动），不再使用此前 50 Mbps/user 的轻载设置；
-- 单 episode 试探（seed 7000，`results/ordinary_hi_probe.json`）：短视 SCA（3 起点）served 1043.5 Mbps、drop 10.35%、reward −6.18、可行率 100%；urgency-aware 启发式 served 326 Mbps、drop 62%；说明在该负载下截止期约束已经成为真实压力。DRL 的 ordinary_hi 配置已跑通 3-iter 冒烟（状态 77、无静态 warm-start），但尚未完成重训，不能把旧的 κ>0 结果移植过来。
-- **旧 `dynamic_v1`/`dynamic_v2*` 结果均基于 κ=0.5 共享语义模型，只保留作历史归档；不再作为普通 RSMA 主结果。**
+### 负载校准（`results/ordinary_capacity.json`、`ordinary_load_calibration.json`）
+
+24 个静态 seed（3000–3023）上 κ=0 的容量：
+- E1 多起点 SCA：**1634.04 ± 138.96 Mbps**（1.634 Gbps；median 1601.6）；
+- E2 原始 MRT/RZF 12 起点：231.06 Mbps。
+
+在动态环境（T=20、slot 0.5 ms、AR(1) 0.8、deadline 4 slots）上扫描每用户平均到达（n=3，episodes0–2）：
+
+| arrival/user (total) | myopic SCA served / drop / reward | urgency-aware served / drop |
+|---|---:|---:|
+| 90 (720) | 631.0 / 6.09% / +3.81 | 304.2 / 40.87% |
+| 110 (880) | 785.2 / 5.89% / +5.09 | 319.5 / 47.13% |
+| **130 (1040)** | **898.3 / 7.18% / +2.73** | 317.7 / 54.19% |
+| 160 (1280) | 1076.7 / 8.58% / −0.91 | 318.6 / 62.76% |
+
+**选定主负载 130 Mbps/user（总 1.04 Gbps，约 0.636×静态 E1）**：SCA 已有非零但有界的截止期压力，reward 仍为正；4-episode 复核 SCA served 900.6±20.2 Mbps、drop 6.86%±1.77pp、reward 3.50±4.10、可行率 100%。正式配置：`configs/drl_urllc_ordinary_m130.yaml`；`configs/drl_urllc_ordinary_hi.yaml`（160/user）保留为压力上界探索。注意 SCA 丢包随负载不严格单调（逐 episode 波动大、总样本小）；且 SCA 是短视 sum-rate，不看队列/截止期，因此即使 90 Mbps 也有约 6% 丢包。
+
+### 普通 κ=0 静态 DRL 训练（`ordinary-static-drl`）
+
+- 修复共享 `HybridRSMAEnv.step_ctx` 在 κ=0 不可行分支读取不存在 `ev["rc0"]` 的 KeyError（改为 `.get("rc0", 0.0)`）。
+- 配置 `configs/drl_ordinary_static.yaml`、训练/评估脚本 `scripts/train_ordinary_static*.py`；从 `main_v3` actor 迁移（warm）与从零（scratch）各训练 600 iter（约 7.5 min 并行）。
+- **24-seed 确定性 raw（无 SCA）**：
+
+| run | raw served Mbps | 可行率 | raw/E1 | pcf | rho |
+|---|---:|---:|---:|---:|---:|
+| scratch（选定 `runs/ordinary_static/ckpt_best.pt`） | **530.44** | 24/24 | 0.325 | 0.645（内点） | 0.250 |
+| warm | 514.41 | 24/24 | 0.317 | 0.950（饱和） | 0.250 |
+
+- raw 动作仍卡在 MRT/RZF 混合子空间：β/α 饱和为 one-hot、ρ 全部贴 0.25；粗网格启发式最好也只有 ~466 Mbps。DRL raw 已是 E2 的 2.3×，但只有 E1 的 32.5%。
+- 诊断：warm 的 raw 输出经 SCA 单起点精修可得 1601.3 Mbps（0.981×E1），scratch 0.933×E1；raw 排序 ≠ 精修排序。
+
+### 普通 κ=0 完整波束监督预训练探索（`ordinary-fullbeam`）
+
+- 代码 `hdrl/fullbeam_policy_ordinary.py`、`scripts/pretrain_fullbeam_ordinary.py`、`scripts/eval_fullbeam_ordinary.py`；报告 `results/ordinary_fullbeam_REPORT.md`。
+- Teacher（2-start SCA）均值约 1590.8 Mbps；训练集 300（equiv_v1）/2000（topk_v2）。
+- 最佳可用 `equiv_v1`：held-out raw **572.1 Mbps（0.351×E1）**、100% 可行；动态 24ep 仅 served 398.7 Mbps、drop 57.11%、reward −139.1。
+- `topk_v2` raw 639.3 Mbps 但仅 62.5% 可行（15/24）；扩大数据到2000样本没有解决泛化/可行性边界。
+- 结论：完整复波束监督学习提升了 raw（相对 MRT/RZF DRL 530），但远未接近 SCA；动态仍不可用。不值得继续加大 MLP/样本量，需结构化可行投影/更好参数化。
+
+### 普通 κ=0 动态 DRL 训练（`ordinary-dynamic-drl`）
+
+- 新增 `scripts/train_ordinary_dynamic.py`；v2 warm-start 形状验证通过，但静态 lower head 饱和（预-sigmoid ~13、β/α one-hot），官方配置直训 181 iter 仅 ~185 Mbps、drop 0.67 → 早停；改为 warm-start 后重置饱和 lower head/log_std 再 PPO。
+- 最佳 run `runs/ordinary_dynamic_v1_heur_pc080`（seed0，220 iter，180s；lower head 以 p_c=0.80、mix≈0、β/α uniform 的结构先验初始化，推理纯 DRL 无 SCA）。
+- **24 独立 eval episodes（env7000+、h2700000+、arrival3700000+）**：served **266.2 Mbps**，drop_ratio_mean **59.23%**，reward **−118.37**，feasible 1.000，episodes≤1% **0/24**，worst-user pooled drop **79.98%**。
+- 同 episodes0–3 公平对照：
+
+| 方法 | served Mbps | drop ratio | reward | feasible |
+|---|---:|---:|---:|---:|
+| myopic SCA 3-start | 900.6 | 6.86% | +3.50 | 100% |
+| urgency-aware grid | 321.6 | 53.67% | −105.69 | 100% |
+| ordinary dynamic DRL | 271.8 | 58.38% | −116.46 | 100% |
+| frozen static initialization | 186.3 | 67.23% | — | — |
+
+- 其它初始化/学习率变体同样 175–256 Mbps、drop 60–68%。诊断：结构化动作族 `(p_c,β,α,mix)→MRT/RZF` 固定启发式在360组网格中最好仅238.8 Mbps，而 urgency-aware 321.6；**当前动作参数化可能根本无法表达 SCA 所需的逐用户波束方向**，这是 DRL 上不去的结构性原因，不是简单训练不足。
+- 详细结果：`results/ordinary_dynamic_eval.json`、`runs/ordinary_dynamic_eval_scripts/notes.md`。
+
+### 当前结论（诚实）
+
+1. 换回普通 κ=0 + 高负载后，DRL 的短处完全暴露：静态/动态 raw 都只有 SCA 的 ~0.2–0.35×，高负载动态丢包 ~59%，远不能替代数学方法。
+2. 现有分层策略限制在 MRT/RZF 混合子空间，且 β/α/ρ 饱和到角点；关键瓶颈是**动作空间表达力 + 可行性约束**，不是简单增加训练时间。
+3. 完整复波束监督预训练有过提升（572 Mbps vs 530），但可行性泛化差且仍远低于 SCA（1634）；暂不值得沿纯 MLP 继续加码。
+4. 下一步若要做“替代”，需要结构化设计：SCA 活跃集/可行性投影作为动作层、可微分层/展开优化、或更强有约束的 actor；在未达到前应保留“学习辅助/快速近似”的定位，不能宣称替代。
 
 ## 已归档：κ=0.5 共享语义动态版本（2026-12-23，不再作为普通 RSMA 主结果）
 

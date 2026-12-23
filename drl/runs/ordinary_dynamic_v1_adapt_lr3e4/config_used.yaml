@@ -1,0 +1,76 @@
+tag: ordinary_m130
+cell:
+  K: 8
+  M: 4
+  eta: 0.6
+  kappa: 0.0
+  s_bar: 50000000.0
+  rho_c: 0.25
+dynamics:
+  T: 20
+  slot_ms: 0.5
+  channel_rho: 0.8
+  arrival_mean_mbps: 130.0
+  arrival_granularity_mbit: 0.001
+  deadline_slots: 4
+  deadline_buckets: 4
+  queue_cap_mbit: 2.0
+  queue_scale_mbit: 0.25
+  served_scale_mbps: 1000.0
+  drop_penalty: 10.0
+  infeasible_penalty: 0.75
+  backlog_penalty: 0.02
+  terminal_backlog_penalty: 0.05
+  comp_penalty: 0.0
+ppo:
+  rollout: 48
+  iters: 350
+  epochs: 6
+  batch: 256
+  lr_policy: 0.0003
+  lr_critic: 0.001
+  lr_policy_final: 3.0e-05
+  lr_critic_final: 0.0001
+  lr_decay_iters: 400
+  lr_schedule: cosine
+  clip: 0.2
+  ent_coef: 0.0002
+  gamma: 0.95
+  gae_lambda: 0.95
+  hidden: 128
+  arch: mlp
+  log_std_init: -0.7
+  max_grad_norm: 0.5
+  target_kl: 0.05
+  val_every: 5
+  val_episodes: 24
+  early_stop_patience: 0
+  early_stop_min_iters: 300
+  save_every: 25
+constraint:
+  enabled: false
+  target_drop_ratio: 0.01
+  lambda_init: 0.0
+  lambda_lr: 5.0
+  lambda_max: 120.0
+  ema_beta: 0.9
+  extra_infeasible_penalty: 0.0
+curriculum:
+  enabled: false
+  start_arrival_mbps: 32.0
+  ramp_iters: 200
+select:
+  metric: constrained
+  drop_target: 0.015
+  drop_penalty: 200.0
+train:
+  speed_kmh: 50.0
+  obs_mode: v1
+  beam_residual_scale: 0.0
+  env_seed_base: 20000
+  h_seed_base: 2100000
+  arrival_seed_base: 3000000
+  val_env_seed_base: 9000000
+  val_h_seed_base: 9100000
+  val_arrival_seed_base: 9200000
+  init_from_static: runs/ordinary_static/ckpt_best.pt

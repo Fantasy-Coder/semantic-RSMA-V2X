@@ -1,0 +1,108 @@
+{
+ "tag": "ordinary_fullbeam_topk_v1",
+ "spec": {
+  "K": 8,
+  "M": 4,
+  "eta": 0.6,
+  "kappa": 0.0,
+  "s_bar": 50000000.0,
+  "rho_c": 0.25
+ },
+ "cell_tag": "K8M4eta0.6k0s50M",
+ "arch": "equiv_topk",
+ "param": "share",
+ "hidden": [
+  64,
+  64
+ ],
+ "dropout": 0.0,
+ "sup_loss": "rate",
+ "topk": 4,
+ "pc_min": 0.05,
+ "pc_max": 0.6,
+ "n_params": 42004,
+ "seed": 0,
+ "target": "best",
+ "n_train": 300,
+ "n_val": 48,
+ "teacher_train_mean_mbps": 1609.5761743598011,
+ "teacher_val_mean_mbps": 1590.604089788877,
+ "teacher_val_median_mbps": 1627.2169480276198,
+ "teacher_val_min_mbps": 970.8101286606252,
+ "teacher_val_max_mbps": 2030.617513417707,
+ "sup": {
+  "best_epoch": 85,
+  "val": {
+   "sum_c_mbps_mean": 495.4422302246094,
+   "short_mbps_mean": 1.4525669813156128,
+   "slack_mbps_mean": 0.32875093817710876,
+   "margin_pen_mean": 1.46256685256958,
+   "feasible_frac": 0.5,
+   "imitation_loss": 1.0963929891586304,
+   "loss_w": 1.0963929891586304,
+   "loss_rho": 0.0
+  },
+  "select_score": 342.8726978302002
+ },
+ "ft": {
+  "best_epoch": 90,
+  "val": {
+   "sum_c_mbps_mean": 492.7922668457031,
+   "short_mbps_mean": 1.3752737045288086,
+   "slack_mbps_mean": 0.6637279987335205,
+   "margin_pen_mean": 1.385273814201355,
+   "feasible_frac": 0.5,
+   "imitation_loss": 1.1023125648498535,
+   "loss_w": 1.1023125648498535,
+   "loss_rho": 0.0
+  }
+ },
+ "final_phase": "ft",
+ "best_epoch": 90,
+ "final_val": {
+  "sum_c_mbps_mean": 492.7922668457031,
+  "short_mbps_mean": 1.3752737045288086,
+  "slack_mbps_mean": 0.6637279987335205,
+  "margin_pen_mean": 1.385273814201355,
+  "feasible_frac": 0.5,
+  "imitation_loss": 1.1023125648498535,
+  "loss_w": 1.1023125648498535,
+  "loss_rho": 0.0
+ },
+ "val_raw_mean_mbps": 492.7922668457031,
+ "val_feasible_frac": 0.5,
+ "val_imitation_loss": 1.1023125648498535,
+ "elapsed_s": 24.3,
+ "elapsed_sup_s": 16.3,
+ "elapsed_ft_s": 8.0,
+ "run_dir": "E:\\Graduation_project\\project-main\\drl\\runs\\ordinary_fullbeam_topk_v1",
+ "ckpt_best": "E:\\Graduation_project\\project-main\\drl\\runs\\ordinary_fullbeam_topk_v1\\ckpt_best.pt",
+ "data": {
+  "train": "results\\ordinary_fullbeam_dataset_train.npz",
+  "val": "results\\ordinary_fullbeam_dataset_val.npz"
+ },
+ "train_final": {
+  "sup_val": {
+   "sum_c_mbps_mean": 495.4422302246094,
+   "short_mbps_mean": 1.4525669813156128,
+   "slack_mbps_mean": 0.32875093817710876,
+   "margin_pen_mean": 1.46256685256958,
+   "feasible_frac": 0.5,
+   "imitation_loss": 1.0963929891586304,
+   "loss_w": 1.0963929891586304,
+   "loss_rho": 0.0
+  },
+  "ft_val": {
+   "sum_c_mbps_mean": 492.7922668457031,
+   "short_mbps_mean": 1.3752737045288086,
+   "slack_mbps_mean": 0.6637279987335205,
+   "margin_pen_mean": 1.385273814201355,
+   "feasible_frac": 0.5,
+   "imitation_loss": 1.1023125648498535,
+   "loss_w": 1.1023125648498535,
+   "loss_rho": 0.0
+  },
+  "teacher_val_mean": 1590.604089788877,
+  "teacher_train_mean": 1609.5761743598011
+ }
+}

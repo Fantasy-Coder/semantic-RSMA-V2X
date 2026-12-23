@@ -1,0 +1,67 @@
+# =====================================================================
+#  drl/configs/drl_ordinary_static.yaml —— κ=0 普通 PSCom-RSMA 静态单时隙 DRL
+#
+#  任务：K=8, M=4, η=0.6, κ=0.0（无共享语义预留）, s̄=50 Mbps, ρ_c=0.25。
+#  目标：max sum_k c_k（sum semantic rate，evaluate_rsma_b 在 κ=0 退化为
+#        evaluate_rsma），作为后续高负载动态 URLLC 任务的静态初始化/动作基础。
+#  与旧 main_v3 的区别：main_v3 为 κ=0.5 共享语义目标；两者 K/M、v1 观测、
+#  动作空间、MLP 结构完全相同（state_dim=29, upper=8, lower=25），故可迁移
+#  main_v3 的 actor 权重做 warm start，但必须用 κ=0 奖励重新训练并在 κ=0 上评估。
+#  ppo/train 结构沿用 configs/drl_default.yaml；仅按静态单步任务调整：
+#    - rollout 256（1024→256，单步任务 + CPU 时间预算），iters 600，早停；
+#    - lr_policy 1e-3 / epochs 10 / ent_coef 0.001 / target_kl 0.15：
+#      短程试跑（runs/ordinary_static_smoke_warm、runs/ordinary_static_trial_*）显示
+#      默认 3e-4+6 epochs 时 val 早期停在 ~300 Mbps；1e-3+10 epochs 时 warm/scratch
+#      均在 100-250 iter 内突破到 ~500 Mbps（val 集，未用 eval seeds 选参）；
+#    - select_by: raw（按固定验证集上确定性策略的原始奖励选 ckpt_best；
+#      静态任务目标是 raw 策略本身，不做 SCA 精修选模，避免 6×lineage 的验证开销）；
+#    - eval seeds 3000-3023（24 seeds，与 E1/E2 专家同口径）。
+# =====================================================================
+tag: ordinary_static
+cell:
+  K: 8
+  M: 4
+  eta: 0.6
+  kappa: 0.0
+  s_bar: 5.0e+7      # 50 Mbps
+  rho_c: 0.25        # κ=0 时共享流压缩比不参与目标（保持与专家同 CellSpec）
+ppo:
+  rollout: 256
+  iters: 600
+  epochs: 10
+  batch: 256
+  lr_policy: 1.0e-3
+  lr_critic: 1.0e-3
+  clip: 0.2
+  ent_coef: 0.001
+  gamma: 0.99
+  gae_lambda: 0.95
+  hidden: 128
+  arch: mlp
+  attn_d_model: 64
+  attn_heads: 4
+  log_std_init: -0.7
+  max_grad_norm: 0.5
+  target_kl: 0.15
+  val_every: 10
+  val_episodes: 64
+  select_by: raw          # 按 val 原始奖励选 ckpt_best（不跑 SCA refine）
+  val_refine_episodes: 6  # 未使用（select_by=raw）
+  early_stop_patience: 25 # 连续 25 次 val 未刷新（val_every=10 → 250 iters）早停
+  early_stop_min_iters: 250
+train:
+  speed_kmh: 50.0
+  obs_mode: v1              # v1=旧观测（与 main_v3 同构，可迁移权重）
+  beam_residual_scale: 0.0  # 0=旧动作空间（MRT/RZF 混合 + 功率分配）
+  env_seed_base: 5000
+  h_seed_base: 710000
+  val_env_seed_base: 9000000
+  val_h_seed_base: 9100000
+reward:
+  scale_mbps: 1000.0
+  infeasible_penalty: 0.5
+  violation_coef: 0.02
+  violation_cap: 50.0
+eval:
+  seed_start: 3000
+  seed_end: 3024

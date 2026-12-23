@@ -1,0 +1,28 @@
+{
+ "tag": "ordinary_dynamic_v1_adapt_lr3e4",
+ "seed": 0,
+ "iters": 350,
+ "rollout": 48,
+ "cfg_path": "E:\\Graduation_project\\project-main\\drl\\configs\\drl_urllc_ordinary_m130.yaml",
+ "overrides": [
+  "ppo.val_episodes=24",
+  "ppo.val_every=5",
+  "ppo.save_every=25",
+  "ppo.early_stop_patience=0"
+ ],
+ "threads": 1,
+ "torch": "2.14.1+cpu",
+ "trainer": "scripts/train_ordinary_dynamic.OrdinaryDynamicTrainer",
+ "parent": "hdrl.dynamic_ppo_v2.DynamicPPOTrainerV2 (unmodified)",
+ "init_mode": "reset_lower_head_logstd",
+ "adaptation": {
+  "lower_head_before_absmax": 0.3782186210155487,
+  "upper_log_std_before_mean": -0.9483112096786499,
+  "lower_log_std_before_mean": -0.7770670056343079,
+  "init_mode": "reset_lower_head_logstd",
+  "lower_head_reset": true,
+  "upper_log_std_reset": true,
+  "log_std_after": -0.7,
+  "note": "hdrl.dynamic_ppo_v2 untouched; only post-warmstart lower head / log_std reset"
+ }
+}
