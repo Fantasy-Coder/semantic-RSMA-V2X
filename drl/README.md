@@ -1,4 +1,4 @@
-# DRL：分层双智能体 PPO 求解 RSMA-B 问题
+﻿# DRL：分层双智能体 PPO 求解 RSMA-B 问题
 
 > **这是 `project-main` 下的 DRL 扩展实验目录**，与 `code/src/` 的 SCA 主线只读隔离，训练与评估产物均写入 `drl/`。
 > 对 `code/src` 只读复用（零修改）：模型参数（f_PG 三段、η_max 参数化、c_min=5e6、κ/s̄ 口径）、
@@ -59,7 +59,18 @@ drl/
 - 仅保留在本地：`runs/*/*.pt` 检查点、`logs/` 原始运行日志；这些文件不进入 Git，但可在本地直接用于继续训练或评估。
 - 评估所需的专家缓存与评估 JSON 已保存在 `results/`；训练配置与随机种子在 `configs/` 及 `hdrl/common.py` 中固定。
 
-## 多时隙 URLLC 动态版本（2026-12-23）
+## 普通 RSMA 高负载版本（2026-12-23 起，当前方向）
+
+根据讨论，中期使用的 κ 共享/私有语义源分解不再用于 DRL 补充建模。新的主配置 `configs/drl_urllc_ordinary_hi.yaml` 使用标准 PSCom-RSMA（κ=0）：
+
+- $c_k=(a_k+r_k^p)/\rho_k$，公共流只用于干扰管理与公共速率分配；
+- 无 $u_{\rm sh}$、无共享内容预留 $R_{c,0}$、无共享计算；SDMA/NOMA 基线同样回到普通定义；
+- 动态环境新增逐用户到达/丢弃统计，以及可选的 `deadline_buckets` 状态（每用户按剩余可等待时隙分桶的积压量）。`ordinary_hi` 中 `deadline_buckets=4`，状态维度 45→77；
+- 高负载校准：κ=0 的静态 SCA 单种子专家容量约 1727.7 Mbps；`ordinary_hi` 取每用户平均到达 160 Mbps（总 1280 Mbps，约为该容量的 0.74 倍，并叠加时隙截止期与信道波动），不再使用此前 50 Mbps/user 的轻载设置；
+- 单 episode 试探（seed 7000，`results/ordinary_hi_probe.json`）：短视 SCA（3 起点）served 1043.5 Mbps、drop 10.35%、reward −6.18、可行率 100%；urgency-aware 启发式 served 326 Mbps、drop 62%；说明在该负载下截止期约束已经成为真实压力。DRL 的 ordinary_hi 配置已跑通 3-iter 冒烟（状态 77、无静态 warm-start），但尚未完成重训，不能把旧的 κ>0 结果移植过来。
+- **旧 `dynamic_v1`/`dynamic_v2*` 结果均基于 κ=0.5 共享语义模型，只保留作历史归档；不再作为普通 RSMA 主结果。**
+
+## 已归档：κ=0.5 共享语义动态版本（2026-12-23，不再作为普通 RSMA 主结果）
 
 静态单步 PPO 只能冻结在 p_c≈0.95、ρ≈0.25 的边界，无法体现序贯决策优势。为此新增最小动态 URLLC 版本，**推理阶段不调用 SCA**：
 
