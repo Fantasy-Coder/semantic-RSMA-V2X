@@ -1,0 +1,49 @@
+# 第三 cell：轻载 (K=4, M=8)、κ=0.25、s̄=50 Mbps——v2的轻载臂（RSMA≈SDMA 区）
+tag: light48
+cell:
+  K: 4
+  M: 8
+  eta: 0.6
+  kappa: 0.25
+  s_bar: 5.0e+7
+  rho_c: 0.25
+ppo:
+  rollout: 1024
+  iters: 1500
+  epochs: 6
+  batch: 256
+  lr_policy: 3.0e-4
+  lr_critic: 1.0e-3
+  clip: 0.2
+  ent_coef: 0.005
+  gamma: 0.99
+  gae_lambda: 0.95
+  hidden: 128
+  arch: mlp
+  attn_d_model: 64
+  attn_heads: 4
+  log_std_init: -0.7
+  max_grad_norm: 0.5
+  target_kl: 0.06
+  val_every: 10
+  val_episodes: 64
+  select_by: refine
+  val_refine_episodes: 6
+  early_stop_patience: 0
+  early_stop_min_iters: 0
+train:
+  speed_kmh: 50.0
+  obs_mode: v1
+  beam_residual_scale: 0.0
+  env_seed_base: 5400
+  h_seed_base: 730000
+  val_env_seed_base: 9040000
+  val_h_seed_base: 9120000
+reward:
+  scale_mbps: 1000.0
+  infeasible_penalty: 0.5
+  violation_coef: 0.02
+  violation_cap: 50.0
+eval:
+  seed_start: 3000
+  seed_end: 3024
