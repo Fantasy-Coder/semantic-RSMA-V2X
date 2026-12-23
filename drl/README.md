@@ -59,6 +59,31 @@ drl/
 - 仅保留在本地：`runs/*/*.pt` 检查点、`logs/` 原始运行日志；这些文件不进入 Git，但可在本地直接用于继续训练或评估。
 - 评估所需的专家缓存与评估 JSON 已保存在 `results/`；训练配置与随机种子在 `configs/` 及 `hdrl/common.py` 中固定。
 
+## 多时隙 URLLC 动态版本（2026-12-23，进行中）
+
+静态单步 PPO 只能冻结在 p_c≈0.95、ρ≈0.25 的边界，无法体现序贯决策优势。为此新增最小动态 URLLC 版本，直接输出完整动作、推理阶段不使用 SCA：
+
+- `hdrl/dynamic_env.py`：T=20 时隙（0.5 ms/时隙），信道方向按 AR(1)（ρ=0.8）演化；每用户按 50 Mbps 平均到达（0.5 ms 内 Poisson 粒度 1 kbit），有限队列、FIFO 服务，超过 4 个时隙未送完的部分记截止期丢包；奖励=已服务语义速率/1000 − 10×丢包速率/1000 − 不可行/队列积压惩罚。
+- `hdrl/dynamic_ppo.py`：多步 GAE 的 CTDE PPO，MLP 分层策略；可从 `runs/main_v3/ckpt_best.pt` 的 MLP 权重迁移初始化（新增的队列/等待特征列置零）。
+- `configs/drl_urllc_dynamic.yaml`：主 cell 为 $(8,4)$、η=0.6、κ=0.5、s̄=50 Mbps。
+- `scripts/train_dynamic.py`、`scripts/evaluate_dynamic.py`：训练与独立评估；`evaluate_dynamic.py --with-sca --sca-episodes 4` 同时跑单起点短视 SCA 基线（仅每时隙最大化当前和速率，不看队列）。
+
+初步结果（`runs/dynamic_v1`、`results/dynamic_eval.json`）：
+
+| 方法 | 评估 episode | served (Mbps) | drop ratio | ≤1% 的 episode | reward |
+|---|---:|---:|---:|---:|---:|
+| DRL 动态（直接输出，无 SCA） | 24 | 367.6 | 1.27% | 19/24 | 4.51 |
+| 固定静态初始化（同一 MLP，未动态训练） | 24 | 343.0 | 4.44% | 3/24 | 1.42 |
+| 常数边界动作 p_c=0.95, ρ=0.25 | 24 | 324.0 | 5.62% | 3/24 | 0.50 |
+| 短视 SCA（单起点） | 4 | 381.9 | 0.97% | 3/4 | 5.30 |
+| DRL 动态（同一 4 episode） | 4 | 373.5 | 0.00% | 4/4 | 6.49 |
+
+诚实结论（初版）：
+1. 动态训练确实让策略从“固定边界”转向更均衡的调度：相对冻结初始化，served +7.2%，drop ratio 4.44%→1.27%，满足 ≤1% 的 episode 从 3/24 提升到 19/24；奖励也显著提高。**这部分是动态 PPO 的真实增益，不是 SCA 精修带来的。**
+2. 但 24 个 episode 平均丢包率 1.27% 仍高于 1% 的 URLLC 示例目标；需要更强约束/更长训练。
+3. 与单起点短视 SCA 的 4-episode 小样本相比：DRL 丢包更低（0 vs 0.97%）、奖励更高（6.49 vs 5.30），但 served 反而略低（373.5 vs 381.9）。样本仅 4 个，不能据此宣称 DRL 已超过数学优化；且短视 SCA 本身不是多起点 E1，未来需补更大样本与更强启发式基线。
+4. 目前动作仍为 MRT/RZF 混合子空间（`beam_residual_scale=0`），输出维度 25；尚未覆盖任意复波束，也未完成完整 URLLC 约束/可靠性证明。下一步应扩大训练、增加约束拉格朗日与完整波束动作后再判断是否具备替代 SCA 的能力。
+
 ## 运行（在 drl/ 目录下）
 
 ```powershell
@@ -124,6 +149,8 @@ drl/
 4. 所有结论限定于：主线的静态单步问题设定、MRT/RZF 功率子空间、三 cell
    参数、24+24 seeds、本求解设置；不称普适成立。
 
+> **重要更正（2026-12-23）**：原 `AttentionGaussianPolicy._encode` 对 lower 输入按 `[逐用户状态, ρ, 全局5]` 解读，而 `env.lower_obs` 实际返回 `[逐用户状态, 全局5, ρ]`，两者错位。已修复 `hdrl/agents.py` 的布局解析。因此历史 `runs/main_attn`、`runs/main_rich` 及其 `eval_*attn*`、`eval_*rich*` 结果均由有缺陷的注意力输入产生，**仅保留作历史记录，不再作为 Attention 或增强动作的结论依据**；需重新训练后再评估。MLP 系列结果（main_v3/early-stop 等）不受影响，本文动态 URLLC 实验使用 MLP。
+
 ## 增量优化（2026-12-22 下午）：早停 + 注意力策略（不改任何假设）
 
 按用户要求只改 DRL 侧训练/表征，**不改动作空间、不改观测特征、不改 PC_MAX=0.95、
@@ -142,6 +169,8 @@ drl/
 - 冒烟测试扩展到 **12/12 PASS**（新增注意力前向/反传、早停逻辑、信道观测与复数波束残差动作）。
 
 ### 结果（同主 cell、同训练种子、同评估 seeds 3000-3023 / holdout 4000-4023）
+
+> 注意：Attention 行（`main_attn`）及后续 `main_rich` 受上述输入布局缺陷影响，结果作废；MLP 行（`main_v3`、`main_es`）仍有效。
 
 | 实验 | 架构 | 早停 | best / 实际停止 iter | 训练耗时 | n=1 / E1 | n=3 / E1 | holdout n=3 / E1 |
 |---|---|---|---|---|---|---|---|
@@ -168,7 +197,7 @@ drl/
 `eval_main_es_compare.png`、`eval_main_attn_compare.png`、
 `eval_main_attn_n3_compare.png`、`eval_main_attn_holdout_compare.png`。
 
-## 增量实验：增强观测与复数波束残差动作
+## 已作废实验：增强观测与复数波束残差动作（受注意力输入布局缺陷影响）
 
 配置 `configs/drl_rich_main.yaml` 在 `main_v3` 的 PPO 设置上进一步加入：
 - `obs_mode=channel`：在原观测（每用户 3 特征 + 全局 5 特征）基础上追加归一化复信道方向的实部与虚部（共 $2M$ 维）；

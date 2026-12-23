@@ -160,12 +160,15 @@ class AttentionGaussianPolicy(nn.Module):
         K = self.K
         ud = self.user_dim
         user = x[:, : K * ud].reshape(-1, K, ud)
+        glob = x[:, K * ud : K * ud + 5]
         if self.mode == "upper":
-            glob = x[:, K * ud : K * ud + 5]
+            pass
         else:
-            rho = x[:, K * ud : K * ud + K].unsqueeze(-1)
+            # env.lower_obs returns [state, rho] = [per-user state, global5, rho(K)].
+            # The earlier code assumed [per-user state, rho, global5], which
+            # misaligned the attention input; this is the corrected layout.
+            rho = x[:, K * ud + 5 : K * ud + 5 + K].unsqueeze(-1)
             user = torch.cat([user, rho], dim=-1)
-            glob = x[:, K * ud + K : K * ud + K + 5]
         return self.encoder(user, glob)
 
     def forward(self, x):
