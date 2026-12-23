@@ -1,32 +1,29 @@
-# 面向 RSMA-V2X 网络的语义通信策略研究
+# 面向 RSMA-V2X 网络的语义通信研究
 
-> 本科毕业设计（王江涛，山西大学计算机与信息技术学院，2026 届）。
-> 以 Zhao 2025 (IEEE TCOM, PSCom-RSMA) 的模型为起点（式 (2)–(12)、Algorithm 1–3、SCA (43)），
-> 在 V2X highway-LOS 场景做**受控的建模与实验**。
+本科毕业设计（王江涛，山西大学计算机与信息技术学院，2026 届）的后续研究代码仓库。
 
-## 当前状态（2026-12-21，v2-final 最终交付）
+本仓库只保留可继续开发的研究代码、实验入口与结果数据。中期提交包（论文、图集、答辩文档与旧版绘图脚本）已单独归档于 `../mid-term-final`，不再在本仓库重复保存。
 
-- **唯一论文主稿**：`paper/论文-v2.md`
-- **最终图集**：`paper/figures/`（`main/` 4 张 Zhao 风格四曲线主图、`supplementary/` 13 张、`exploratory/` 10 张 + `figure_data_audit.txt` + `README.md`）
-- **模型**：Zhao 2025 问题 (12) + `f_PG(ρ)`（概率图推导版） + 无量纲 `η_max` + `c_min=5e6`
-- **主线**：方案 B（κ-参数化语义源分解）为核心；方案 A（逐用户精度门槛）与方案 D（联合 vs 两段式 ablation）为补充/消融
-- **数据**：`code/results/`（24-seed 主表 + 独立 holdout 4000–4023 + 三批加密补点）；全部图点可溯源到 `paper/figures/figure_data_audit.txt`
+## 目录
+
+- `code/src/`：系统模型、信道、RSMA/SDMA 求解器、语义源分解与基线实现。
+- `code/scripts/`：κ、用户数、最大功率与零相关基线等实验入口。
+- `code/results/`：实验汇总结果（`baseline.json`、`kappa.json`、`k_sweep.json`、`pmax.json`）。
+- `code/configs/v2x_los.yaml`：V2X highway-LOS 主场景配置。
+- `drl/`：独立探索的深度强化学习子项目，说明见 `drl/README.md`。
+- `envs/`：本地 Python 环境（由 `.gitignore` 排除，不入库）。
 
 ## 快速开始
 
+在 `code/` 下运行（具体入口与参数见 `code/README.md`）：
+
 ```powershell
-cd E:\Graduation_project\mid-term-v2\code
-..\envs\rsma_sem\python.exe scripts\make_figures_paper.py     # 重新生成全部图 + 审计（约 30 秒）
+cd E:\Graduation_project\project-main\code
+..\envs\rsma_sem\python.exe scripts\run_kappa.py --grid 0.5:50e6 --seeds 3000 --arms 8_4 --eta 0.6 --out results/reruns/smoke.json
 ```
 
-其他入口：
+## 说明
 
-- `code/src/`：模型与求解器（`zhao.py` / `zhao_sca.py` / `zhao_alg3.py` / `zhao_sca_b.py` / `zhao_acc.py` / `zhao_beam.py` / `zhao_baselines.py` / `zhao_env.py` / `channel.py` / `config.py`）
-- `code/scripts/`：实验/复核/验证/绘图脚本
-- `code/results/`：各实验的 `summary.json` / `rows.csv` / `run.log`（原始逐 seed 数据在 `summary.json` 的 `results` 中）
-- `docs/README.md`：当前保留的权威参考/审计/验证文档索引；历史过程记录在 Git 历史中查阅
-- `paper/figures/README.md`：图集清单、Zhao 实测风格参数、数据来源与防捏造审计
-
-## 诚实性声明
-
-所有结论均为**条件性数值结论**：SCA + 多起点的启发式解，不宣称全局最优；统计单元为 seed（24 seeds + 独立 holdout 24）；κ=0 基线与 v2 的逐位退化验证、已知局限（NonSem/NOMA 基线收敛瑕疵、A_min 与 s̄ 为自设扫描参数等）均如实写入论文 §6.2 与审计文档。
+- 研究结论均以实验数据为准；SCA 与多起点求解得到的是局部最优意义下的可行数值结果。
+- 最终论文与正式图集以 `../mid-term-final` 为准；本仓库用于后续模型扩展与算法研究。
+- 历史中期版本可从 Git 历史或 `v2-final` 标签查看。
