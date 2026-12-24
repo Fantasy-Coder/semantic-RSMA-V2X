@@ -11,5 +11,6 @@
     "rho_level": 0,
     "p_c": 0.2
   },
-  "note": "rho level adapts to backlog: qmax>=30->lv0, >=12->lv1, else lv3; set still top-4 by queue; p_c fixed 0.2"
+  "note": "rho level adapts to backlog: qmax>=30->lv0, >=12->lv1, else lv3; set still top-4 by queue; p_c fixed 0.2",
+  "audit": "Superseded: reproduced at lambda=2.8, not 16. See ppo_match16.json queue_0."
 }
