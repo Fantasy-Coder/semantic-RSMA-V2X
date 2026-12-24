@@ -40,7 +40,16 @@ def main():
         assert all(torch.isfinite(g).all() for g in grads) and any(g.abs().sum()>0 for g in grads)
     for a,b in zip(actor.sample(x,True),actor.sample(x,True)):
         torch.testing.assert_close(a,b)
-    print('conditional PPO checks passed')
+    service_cfg = yaml.safe_load(Path('configs/service_zf.yaml').read_text())['ppo']
+    torch.manual_seed(0)
+    service = ConditionalPolicy(env, service_cfg)
+    for a,b in zip(actor.sample(x,True),service.sample(x,True)):
+        torch.testing.assert_close(a,b)
+    torch.testing.assert_close(service.joint_log_prob(x,indices,levels,raw),lp)
+    (-service.joint_log_prob(x,indices,levels,raw).mean()).backward()
+    grad = service.service_weights.grad
+    assert torch.isfinite(grad).all() and grad.abs().sum() > 0
+    print('conditional and service PPO checks passed')
 
 
 if __name__ == '__main__':

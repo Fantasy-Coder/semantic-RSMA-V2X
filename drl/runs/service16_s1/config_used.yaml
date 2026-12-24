@@ -1,0 +1,85 @@
+tag: task_drl_zf
+cell:
+  K: 8
+  M: 4
+  eta: 0.6
+  kappa: 0.0
+  s_bar: 50000000.0
+  rho_c: 0.25
+dynamics:
+  T: 20
+  slot_ms: 5.0
+  channel_rho: 0.8
+  task_sem_mbit: 0.025
+  deadline_slots: 4
+  deadline_buckets: 4
+  queue_cap_tasks: 40
+  queue_scale_tasks: 8.0
+  arrival_mean_mbps: 80.0
+  arrival_tasks_per_slot: null
+  drop_penalty: 2.0
+  backlog_penalty: 0.02
+  terminal_backlog_penalty: 0.0
+  infeasible_penalty: 0.0
+  comp_penalty: 0.0
+  gamma_mode: private
+  accuracy_path: null
+  archive_accuracy_path: null
+  allow_archive_fallback: true
+  zf:
+    active_set_size: 4
+    waterfill: true
+ppo:
+  conditional: true
+  learn_service: true
+  center_by_slot: true
+  rollout: 16
+  iters: 80
+  epochs: 6
+  batch: 256
+  lr_policy: 0.003
+  lr_policy_final: 3.0e-05
+  lr_critic: 0.001
+  lr_critic_final: 0.0001
+  lr_schedule: cosine
+  lr_decay_iters: 80
+  lr_schedule_start_iter: 0
+  clip: 0.2
+  ent_coef_set: 0.003
+  ent_coef_set_final: 0.0003
+  ent_coef_rho: 0.001
+  ent_coef_rho_final: 0.0001
+  ent_coef_pc: 0.0
+  ent_coef_pc_final: 0.0
+  ent_anneal_iters: 200
+  ent_anneal_start_iter: 0
+  vloss_coef: 0.5
+  gamma: 0.95
+  gae_lambda: 0.95
+  hidden: 128
+  pc_log_std_init: -1.5
+  set_temperature: 1.0
+  rho_temperature: 1.0
+  max_grad_norm: 0.5
+  target_kl: 0.05
+  val_every: 20
+  val_episodes: 12
+  save_every: 10
+  print_every: 5
+  early_stop_patience: 0
+  early_stop_min_iters: 200
+select:
+  metric: reward
+  drop_target: 0.015
+  drop_penalty: 200.0
+train:
+  speed_kmh: 50.0
+  obs_mode: v1
+  env_seed_base: 20000
+  h_seed_base: 2100000
+  arrival_seed_base: 3000000
+  val_env_seed_base: 9000000
+  val_h_seed_base: 9100000
+  val_arrival_seed_base: 9200000
+  auto_reload_accuracy: true
+  init_pc_prior: 0.1

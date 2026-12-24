@@ -33,6 +33,11 @@ class ConditionalPolicy(nn.Module):
         self.K = env.K
         self.register_buffer('groups', torch.tensor(env.ACTIVE_SETS, dtype=torch.long))
         self.register_buffer('rho', torch.tensor(RHO_LEVELS, dtype=torch.float32))
+        # Zero coefficients preserve the old deterministic prior at iteration zero.
+        if cfg.get('learn_service', False):
+            self.service_weights = nn.Parameter(torch.zeros(3))
+            self.register_buffer('quality', torch.tensor(
+                env.accuracy_table.accuracy(np.asarray(RHO_LEVELS), 20.), dtype=torch.float32))
         self.rank = nn.Sequential(nn.Linear(5, 16), nn.Tanh(), nn.Linear(16, 1))
         self.compress = nn.Sequential(nn.Linear(6, 32), nn.Tanh(), nn.Linear(32, 7))
         for head in (self.rank, self.compress):
@@ -50,6 +55,13 @@ class ConditionalPolicy(nn.Module):
         features = torch.stack((backlog/20, cap/20, ratio.clamp_max(2),
                                 fit/3, shortage/10), dim=-1)
         logits = (backlog*.45 + self.rank(features).squeeze(-1)).sum(-1)
+        if hasattr(self, 'service_weights'):
+            # Estimate service under the same equal-power approximation as the actor.
+            served = torch.minimum(backlog, (cap / self.rho[fit]).floor())
+            quality_gain = served * (self.quality[fit] - self.quality[0])
+            missed = backlog - served
+            slope, quality, loss = self.service_weights.unbind()
+            logits = logits + (slope*backlog + 8*quality*quality_gain - 4*loss*missed).sum(-1)
         return Categorical(logits=logits), q, cap
 
     def compression(self, q, cap, idx):

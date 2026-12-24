@@ -513,6 +513,11 @@ class TaskZFTrainer:
             last = delta + gamma * gae_lam * nonterm * last
             adv[t] = last
         ret = adv + vals
+        if self.pcfg.get("center_by_slot", False):
+            # Remove the shared finite-horizon trend with a leave-one-out baseline.
+            if n < 2:
+                raise ValueError("center_by_slot requires at least two episodes")
+            adv = (adv - adv.mean(axis=1, keepdims=True)) * (n / (n-1))
         roll = {
             "S": S.cpu().numpy(),
             "set_idx": SET.cpu().numpy(),

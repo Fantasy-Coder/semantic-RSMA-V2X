@@ -15,8 +15,8 @@ from hdrl.task_ppo_zf import pc_of_raw_np, pc_raw_of_target
 from hdrl.task_env import finalize_episode
 
 
-def policy(env, load, seed):
-    path = Path(f'runs/conditional{load}_s{seed or 0}')
+def policy(env, load, seed, variant="conditional"):
+    path = Path(f'runs/{variant}{load}_s{seed or 0}')
     meta = json.loads((path / 'train_summary.json').read_text(encoding='utf8'))
     ck = torch.load(path / 'ckpt_best.pt', map_location='cpu', weights_only=False)
     cfg = ck['cfg']
@@ -39,9 +39,9 @@ def policy(env, load, seed):
     return act
 
 
-def evaluate(env, act, start):
+def evaluate(env, act, start, count=48):
     elapsed, rows = [], []
-    for i in range(start, start+48):
+    for i in range(start, start+count):
         ctx = env.make_episode(i)
         steps, total = [], 0.
         while True:

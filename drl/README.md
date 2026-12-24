@@ -7,7 +7,8 @@
 1. [语义精度表](../semantic/README.md) 给出 DeepSC 在不同压缩档和信噪比下的文本重构表现。系统仿真用简化 BLEU-1 查表，不能直接解释为驾驶安全概率。
 2. [任务环境](hdrl/task_env.py) 负责 Poisson 到达、FIFO、超时、溢出和奖励。[ZF 物理层](hdrl/task_env_zf.py) 负责实际注水与传输。
 3. [条件 PPO](hdrl/conditional_zf.py) 依次决定活跃集、各用户压缩档和公共流功率。训练和验证沿用 [原 PPO 框架](hdrl/task_ppo_zf.py)。
-4. [实验结果和结论边界](results/conditional_zf.md) 汇总两档负载、训练前后对照与原有强基线。[逐轮数据](results/conditional_zf.json) 可用于作图。
+4. [改进条件 PPO 与训练增益](results/service_zf.md) 是本阶段主要结果，含新样本配对评估和论文用图。
+5. [上一版条件 PPO](results/conditional_zf.md) 汇总两档负载、训练前后对照与原有强基线。[逐轮数据](results/conditional_zf.json) 可用于作图。
 
 ## 复现
 
@@ -22,6 +23,18 @@ foreach ($load in 16,18) {
     }
 }
 & $python -B scripts/compare_conditional.py
+~~~
+
+上方步骤复现上一版并生成对照模型。以下命令使用相同训练预算跑改进版。已有相应权重、日志和上一版评估数据时可直接运行比较与绘图脚本。
+
+~~~powershell
+foreach ($load in 16,18) {
+    foreach ($seed in 0,1,2) {
+        & $python -B scripts/train_task_zf.py --cfg configs/service_zf.yaml --out "service${load}_s${seed}" --seed $seed --set "dynamics.arrival_mean_mbps=$($load * 5).0"
+    }
+}
+& $python -B scripts/compare_service.py
+& $python -B scripts/plot_service.py
 ~~~
 
 ## 历史实验索引
