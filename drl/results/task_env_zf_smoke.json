@@ -1,0 +1,3211 @@
+{
+  "meta": {
+    "script": "scripts/smoke_task_env_zf.py",
+    "timestamp": "2026-12-24 11:41:40",
+    "elapsed_s": 0.52,
+    "python": "3.10.22",
+    "numpy": "2.2.6",
+    "drl_root": "E:\\Graduation_project\\project-main\\drl",
+    "seed_convention": {
+      "eval_env": 7000,
+      "eval_h": 2700000,
+      "eval_arrival": 3700000,
+      "train_env": 20000,
+      "train_h": 2100000,
+      "train_arrival": 3000000,
+      "capacity_channels": "hdrl.common.eval_channel(3000+i) (exp_kappa 口径)"
+    },
+    "spec": {
+      "K": 8,
+      "M": 4,
+      "eta": 0.6,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "rho_c": 0.25,
+      "tag": "K8M4eta0.6k0s50M"
+    },
+    "env_description": {
+      "K": 8,
+      "M": 4,
+      "kappa": 0.0,
+      "s_bar": 50000000.0,
+      "eta": 0.6,
+      "p0": 0.03218884258321213,
+      "P_max": 1.0,
+      "B_hz": 10000000.0,
+      "c_min_effective": 0.0,
+      "c_min_original": 5000000.0,
+      "base_user_dim": 3,
+      "deadline_buckets": 4,
+      "user_dim": 9,
+      "state_dim": 77,
+      "upper_dim": 8,
+      "lower_in_dim": 85,
+      "lower_dim": 25,
+      "n_res_dims": 0,
+      "beam_residual_scale": 0.0,
+      "rho_levels_asc": [
+        0.25,
+        0.3,
+        0.4,
+        0.55,
+        0.7,
+        0.85,
+        1.0
+      ],
+      "rho_action": "int level index 0..6 per user (0=.25 ... 6=1.0) or float rho (snapped to nearest level)",
+      "lower_action": "closed-form ZF active set: set_idx (0..n_active_sets-1) + p_c in [0.05, 0.95]; rho shared with TaskDynamicEnv (int level 0..6 or continuous snapped), applied to all K users",
+      "gamma_mode": "private",
+      "lam_tasks_per_slot_per_user": 2.8000000000000003,
+      "expected_arrivals_tasks_per_slot": 22.400000000000002,
+      "reward_norm_tasks": 22.400000000000002,
+      "env_seed_base": 7000,
+      "h_seed_base": 2700000,
+      "arrival_seed_base": 3700000,
+      "accuracy_meta": {
+        "source": "new_v2x_domain",
+        "fallback": false,
+        "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+        "mtime": "2026-12-24 01:40:51",
+        "mtime_ns": 1798047651866440500,
+        "size_bytes": 1562,
+        "n_entries": 35,
+        "n_rho": 7,
+        "n_snr": 5,
+        "value_name": "BLEU-1",
+        "rho_levels_asc": [
+          0.25,
+          0.3,
+          0.4,
+          0.55,
+          0.7,
+          0.85,
+          1.0
+        ],
+        "snr_grid_db": [
+          0.0,
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+        "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+        "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+        "new_table_exists": true,
+        "allow_fallback": true,
+        "note": "Using retrained v2x_domain accuracy table."
+      },
+      "config": {
+        "T": 20,
+        "slot_ms": 5.0,
+        "channel_rho": 0.8,
+        "task_sem_mbit": 0.025,
+        "deadline_slots": 4,
+        "deadline_buckets": 4,
+        "queue_cap_tasks": 40,
+        "queue_scale_tasks": 8.0,
+        "arrival_mean_mbps": 14.0,
+        "arrival_tasks_per_slot": null,
+        "drop_penalty": 2.0,
+        "backlog_penalty": 0.02,
+        "terminal_backlog_penalty": 0.0,
+        "infeasible_penalty": 0.0,
+        "comp_penalty": 0.0,
+        "arrival_norm_tasks": null,
+        "warmup_slots": 0,
+        "gamma_mode": "private",
+        "accuracy_path": null,
+        "archive_accuracy_path": null,
+        "allow_archive_fallback": true,
+        "zf": {
+          "active_set_size": 4,
+          "waterfill": true
+        }
+      },
+      "env_type": "TaskZFEnv",
+      "n_active_sets": 70,
+      "active_set_size": 4,
+      "waterfill": true,
+      "p_c_range": [
+        0.05,
+        0.95
+      ],
+      "active_sets": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          4
+        ],
+        [
+          0,
+          1,
+          2,
+          5
+        ],
+        [
+          0,
+          1,
+          2,
+          6
+        ],
+        [
+          0,
+          1,
+          2,
+          7
+        ],
+        [
+          0,
+          1,
+          3,
+          4
+        ],
+        [
+          0,
+          1,
+          3,
+          5
+        ],
+        [
+          0,
+          1,
+          3,
+          6
+        ],
+        [
+          0,
+          1,
+          3,
+          7
+        ],
+        [
+          0,
+          1,
+          4,
+          5
+        ],
+        [
+          0,
+          1,
+          4,
+          6
+        ],
+        [
+          0,
+          1,
+          4,
+          7
+        ],
+        [
+          0,
+          1,
+          5,
+          6
+        ],
+        [
+          0,
+          1,
+          5,
+          7
+        ],
+        [
+          0,
+          1,
+          6,
+          7
+        ],
+        [
+          0,
+          2,
+          3,
+          4
+        ],
+        [
+          0,
+          2,
+          3,
+          5
+        ],
+        [
+          0,
+          2,
+          3,
+          6
+        ],
+        [
+          0,
+          2,
+          3,
+          7
+        ],
+        [
+          0,
+          2,
+          4,
+          5
+        ],
+        [
+          0,
+          2,
+          4,
+          6
+        ],
+        [
+          0,
+          2,
+          4,
+          7
+        ],
+        [
+          0,
+          2,
+          5,
+          6
+        ],
+        [
+          0,
+          2,
+          5,
+          7
+        ],
+        [
+          0,
+          2,
+          6,
+          7
+        ],
+        [
+          0,
+          3,
+          4,
+          5
+        ],
+        [
+          0,
+          3,
+          4,
+          6
+        ],
+        [
+          0,
+          3,
+          4,
+          7
+        ],
+        [
+          0,
+          3,
+          5,
+          6
+        ],
+        [
+          0,
+          3,
+          5,
+          7
+        ],
+        [
+          0,
+          3,
+          6,
+          7
+        ],
+        [
+          0,
+          4,
+          5,
+          6
+        ],
+        [
+          0,
+          4,
+          5,
+          7
+        ],
+        [
+          0,
+          4,
+          6,
+          7
+        ],
+        [
+          0,
+          5,
+          6,
+          7
+        ],
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          5
+        ],
+        [
+          1,
+          2,
+          3,
+          6
+        ],
+        [
+          1,
+          2,
+          3,
+          7
+        ],
+        [
+          1,
+          2,
+          4,
+          5
+        ],
+        [
+          1,
+          2,
+          4,
+          6
+        ],
+        [
+          1,
+          2,
+          4,
+          7
+        ],
+        [
+          1,
+          2,
+          5,
+          6
+        ],
+        [
+          1,
+          2,
+          5,
+          7
+        ],
+        [
+          1,
+          2,
+          6,
+          7
+        ],
+        [
+          1,
+          3,
+          4,
+          5
+        ],
+        [
+          1,
+          3,
+          4,
+          6
+        ],
+        [
+          1,
+          3,
+          4,
+          7
+        ],
+        [
+          1,
+          3,
+          5,
+          6
+        ],
+        [
+          1,
+          3,
+          5,
+          7
+        ],
+        [
+          1,
+          3,
+          6,
+          7
+        ],
+        [
+          1,
+          4,
+          5,
+          6
+        ],
+        [
+          1,
+          4,
+          5,
+          7
+        ],
+        [
+          1,
+          4,
+          6,
+          7
+        ],
+        [
+          1,
+          5,
+          6,
+          7
+        ],
+        [
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          2,
+          3,
+          4,
+          6
+        ],
+        [
+          2,
+          3,
+          4,
+          7
+        ],
+        [
+          2,
+          3,
+          5,
+          6
+        ],
+        [
+          2,
+          3,
+          5,
+          7
+        ],
+        [
+          2,
+          3,
+          6,
+          7
+        ],
+        [
+          2,
+          4,
+          5,
+          6
+        ],
+        [
+          2,
+          4,
+          5,
+          7
+        ],
+        [
+          2,
+          4,
+          6,
+          7
+        ],
+        [
+          2,
+          5,
+          6,
+          7
+        ],
+        [
+          3,
+          4,
+          5,
+          6
+        ],
+        [
+          3,
+          4,
+          5,
+          7
+        ],
+        [
+          3,
+          4,
+          6,
+          7
+        ],
+        [
+          3,
+          5,
+          6,
+          7
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ]
+    },
+    "accuracy_meta": {
+      "source": "new_v2x_domain",
+      "fallback": false,
+      "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+      "mtime": "2026-12-24 01:40:51",
+      "mtime_ns": 1798047651866440500,
+      "size_bytes": 1562,
+      "n_entries": 35,
+      "n_rho": 7,
+      "n_snr": 5,
+      "value_name": "BLEU-1",
+      "rho_levels_asc": [
+        0.25,
+        0.3,
+        0.4,
+        0.55,
+        0.7,
+        0.85,
+        1.0
+      ],
+      "snr_grid_db": [
+        0.0,
+        5.0,
+        10.0,
+        15.0,
+        20.0
+      ],
+      "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+      "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+      "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+      "new_table_exists": true,
+      "allow_fallback": true,
+      "note": "Using retrained v2x_domain accuracy table."
+    },
+    "accuracy_table": {
+      "rho_levels_asc": [
+        0.25,
+        0.3,
+        0.4,
+        0.55,
+        0.7,
+        0.85,
+        1.0
+      ],
+      "snr_grid_db": [
+        0.0,
+        5.0,
+        10.0,
+        15.0,
+        20.0
+      ],
+      "values_bleu1": [
+        [
+          0.3764851322026294,
+          0.5195912335655686,
+          0.5796213605926982,
+          0.6007548310105447,
+          0.6104227925190833
+        ],
+        [
+          0.4270244422951429,
+          0.5792708980166829,
+          0.642428770492652,
+          0.6579787222893255,
+          0.6575701810574422
+        ],
+        [
+          0.5079280470372639,
+          0.6483229254613668,
+          0.6950986196892902,
+          0.7081175613238184,
+          0.7137558799595143
+        ],
+        [
+          0.5469142684466777,
+          0.6668465769898891,
+          0.7061454444144591,
+          0.7136841139585612,
+          0.7192036611238559
+        ],
+        [
+          0.5940096965396703,
+          0.6931501776396869,
+          0.7260821009472189,
+          0.7306869021865275,
+          0.7349083048211935
+        ],
+        [
+          0.6154228798552515,
+          0.7050483978575024,
+          0.7233485371046255,
+          0.7302094751757545,
+          0.7317364490968838
+        ],
+        [
+          0.6355219017068025,
+          0.7142309162466526,
+          0.733588367629207,
+          0.7400835204094852,
+          0.7431472489668444
+        ]
+      ],
+      "meta": {
+        "source": "new_v2x_domain",
+        "fallback": false,
+        "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+        "mtime": "2026-12-24 01:40:51",
+        "mtime_ns": 1798047651866440500,
+        "size_bytes": 1562,
+        "n_entries": 35,
+        "n_rho": 7,
+        "n_snr": 5,
+        "value_name": "BLEU-1",
+        "rho_levels_asc": [
+          0.25,
+          0.3,
+          0.4,
+          0.55,
+          0.7,
+          0.85,
+          1.0
+        ],
+        "snr_grid_db": [
+          0.0,
+          5.0,
+          10.0,
+          15.0,
+          20.0
+        ],
+        "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+        "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+        "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+        "new_table_exists": true,
+        "allow_fallback": true,
+        "note": "Using retrained v2x_domain accuracy table."
+      }
+    },
+    "p_note": "容量/γ 评估统一用任务级 p 副本（p.c_min=0，与 TaskDynamicEnv 同口径），评估器零修改",
+    "policies": {
+      "zf_gamma_policy": "per-slot strongest-g0-4 active set, rho level (all K users), p_c=0.2",
+      "zf_queue_policy": "per-slot queue-top-4 active set (coverage rotation), rho level, p_c=0.2",
+      "mrtrz_reference": "TaskDynamicEnv fixed action u_raw=0 → p_c=0.20, beta=alpha=uniform(1/8), mix=0.5"
+    }
+  },
+  "checks": [
+    {
+      "name": "env_type",
+      "passed": true,
+      "detail": "TaskZFEnv"
+    },
+    {
+      "name": "dims",
+      "passed": true,
+      "detail": "K=8 M=4 state_dim=77"
+    },
+    {
+      "name": "n_active_sets_70",
+      "passed": true,
+      "detail": "70"
+    },
+    {
+      "name": "active_set_size_eq_M",
+      "passed": true,
+      "detail": "4"
+    },
+    {
+      "name": "waterfill_default_true",
+      "passed": true,
+      "detail": "True"
+    },
+    {
+      "name": "p_c_range",
+      "passed": true,
+      "detail": "[0.05, 0.95]"
+    },
+    {
+      "name": "config_nested_zf",
+      "passed": true,
+      "detail": "{'active_set_size': 4, 'waterfill': True}"
+    },
+    {
+      "name": "active_sets_table",
+      "passed": true,
+      "detail": "first=(0, 1, 2, 3) last=(4, 5, 6, 7) n=70"
+    },
+    {
+      "name": "active_sets_order",
+      "passed": true,
+      "detail": "(0, 1, 2, 3) .. (4, 5, 6, 7)"
+    },
+    {
+      "name": "set_index_roundtrip_70",
+      "passed": true,
+      "detail": "all 70 sets map to their index"
+    },
+    {
+      "name": "set_index_sorts_input",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "set_index_last",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "set_of_roundtrip",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "set_index_dup_raises",
+      "passed": true,
+      "detail": "(0,0,1,2)"
+    },
+    {
+      "name": "set_index_size_raises",
+      "passed": true,
+      "detail": "len 3"
+    },
+    {
+      "name": "set_index_range_raises",
+      "passed": true,
+      "detail": "user 8"
+    },
+    {
+      "name": "set_idx_oob_raises",
+      "passed": true,
+      "detail": "70 out of 0..69"
+    },
+    {
+      "name": "set_idx_negative_raises",
+      "passed": true,
+      "detail": "-1"
+    },
+    {
+      "name": "set_idx_fractional_raises",
+      "passed": true,
+      "detail": "3.5"
+    },
+    {
+      "name": "active_size_must_eq_M",
+      "passed": true,
+      "detail": "M=3 vs active_set_size=4"
+    },
+    {
+      "name": "zf_size_must_eq_M",
+      "passed": true,
+      "detail": "zf.active_set_size=3 with M=4"
+    },
+    {
+      "name": "plain_config_wrapped",
+      "passed": true,
+      "detail": "TaskZFConfig"
+    },
+    {
+      "name": "zf_zero_interference_20trials",
+      "passed": true,
+      "detail": "max ratio 1.459e-30"
+    },
+    {
+      "name": "zf_power_identity",
+      "passed": true,
+      "detail": "max rel err 4.163e-16"
+    },
+    {
+      "name": "capacity_zf_gt_mrtrz",
+      "passed": true,
+      "detail": "1670.2 vs 276.1"
+    },
+    {
+      "name": "capacity_zf_at_least_2x",
+      "passed": true,
+      "detail": "ratio 6.05x"
+    },
+    {
+      "name": "gamma_lift_lv0",
+      "passed": true,
+      "detail": "ZF 0.988 vs MRT/RZF 0.025"
+    },
+    {
+      "name": "A_lift_lv0",
+      "passed": true,
+      "detail": "ZF 0.6051 vs MRT/RZF 0.3772"
+    },
+    {
+      "name": "queue_aware_wcr_beats_mrtrz_lv0",
+      "passed": true,
+      "detail": "ZF queue-top4 wcr 0.5917 vs MRT/RZF 0.3639"
+    },
+    {
+      "name": "gamma_lift_lv3",
+      "passed": true,
+      "detail": "ZF 0.994 vs MRT/RZF 0.025"
+    },
+    {
+      "name": "A_lift_lv3",
+      "passed": true,
+      "detail": "ZF 0.7159 vs MRT/RZF 0.5475"
+    },
+    {
+      "name": "queue_aware_wcr_beats_mrtrz_lv3",
+      "passed": true,
+      "detail": "ZF queue-top4 wcr 0.7019 vs MRT/RZF 0.2564"
+    },
+    {
+      "name": "conservation_gap_zero",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "reward_recompute_lt_1e-9",
+      "passed": true,
+      "detail": "max row err 0.000e+00, sum err 0.000e+00"
+    },
+    {
+      "name": "determinism_bitwise",
+      "passed": true,
+      "detail": "rewards -11.504332596948824 / -11.504332596948824 / -11.504332596948824"
+    },
+    {
+      "name": "set_idx_69_valid",
+      "passed": true,
+      "detail": "(4, 5, 6, 7)"
+    },
+    {
+      "name": "tuple_set_normalized",
+      "passed": true,
+      "detail": "(0, 1, 2, 3)"
+    },
+    {
+      "name": "step_oob_raises",
+      "passed": true,
+      "detail": "set_idx=70 raises ValueError"
+    },
+    {
+      "name": "rho_all_users_P_comp",
+      "passed": true,
+      "detail": "lv6 P_comp=0.257511 vs lv0 0.6 (p0*8*load(1)=0.257511)"
+    },
+    {
+      "name": "p_c_clipped",
+      "passed": true,
+      "detail": "p_c 0.05/0.5/0.95, pcf 0.0500/0.9500"
+    },
+    {
+      "name": "p_c_nan_raises",
+      "passed": true,
+      "detail": "NaN p_c raises ValueError"
+    },
+    {
+      "name": "rho_int_continuous_equivalence",
+      "passed": true,
+      "detail": "int lv3 -10.495882034487844 vs rho .56 -10.495882034487844 vs .54 -10.495882034487844"
+    },
+    {
+      "name": "step_ctx_set_matches",
+      "passed": true,
+      "detail": "set-api reward 0.30703387498192597 vs zf-api 0.30703387498192597"
+    },
+    {
+      "name": "act_dict_api",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "act_rejects_nondict",
+      "passed": true,
+      "detail": "act(set_action=str) raises TypeError"
+    },
+    {
+      "name": "old_mrt_rzf_api_disabled",
+      "passed": true,
+      "detail": "step_ctx/step_ctx_levels raise NotImplementedError"
+    },
+    {
+      "name": "waterfill_false_uniform",
+      "passed": true,
+      "detail": "[0.07, 0.07, 0.07, 0.07]"
+    },
+    {
+      "name": "waterfill_false_still_zf",
+      "passed": true,
+      "detail": "1.994e-32"
+    },
+    {
+      "name": "speed_zf_build_lt_5ms",
+      "passed": true,
+      "detail": "0.266 ms/call"
+    },
+    {
+      "name": "speed_episode_lt_0p15s",
+      "passed": true,
+      "detail": "max 0.0175s, mean 0.0165s"
+    }
+  ],
+  "zero_interference": {
+    "n_trials": 20,
+    "threshold": 1e-06,
+    "max_cross_ratio": 1.4585024344042247e-30,
+    "max_power_or_waterfill_rel_err": 4.1633363423443355e-16,
+    "trials": [
+      {
+        "seed": 3000,
+        "set": [
+          0,
+          1,
+          3,
+          5
+        ],
+        "max_cross_ratio": 8.904900586533393e-32,
+        "power_sum_rel_err": 2.7755575615628904e-16,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          21858.4,
+          5811.3,
+          25337.1,
+          32338.5
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3001,
+        "set": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "max_cross_ratio": 1.1012522185603409e-31,
+        "power_sum_rel_err": 1.3877787807814452e-16,
+        "waterfill_sum_rel_err": 1.9825411154020646e-16,
+        "gains": [
+          3038.7,
+          3581.7,
+          5129.2,
+          8247.5
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3002,
+        "set": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "max_cross_ratio": 8.867932034540327e-31,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          203656.2,
+          2456.8,
+          13807.2,
+          3381.9
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3003,
+        "set": [
+          1,
+          2,
+          5,
+          7
+        ],
+        "max_cross_ratio": 3.828077186088962e-32,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          6296.5,
+          8747.5,
+          5605.2,
+          5148.3
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3004,
+        "set": [
+          1,
+          3,
+          4,
+          7
+        ],
+        "max_cross_ratio": 1.1706926991226618e-31,
+        "power_sum_rel_err": 1.3877787807814452e-16,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          4312.6,
+          4066.3,
+          81604.3,
+          30260.5
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3005,
+        "set": [
+          1,
+          2,
+          3,
+          6
+        ],
+        "max_cross_ratio": 4.427671247097985e-31,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          304.8,
+          222.7,
+          832.0,
+          1648.3
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3006,
+        "set": [
+          0,
+          4,
+          5,
+          7
+        ],
+        "max_cross_ratio": 5.183953273041403e-32,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          630983.8,
+          36866.7,
+          5128.3,
+          3920.6
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3007,
+        "set": [
+          0,
+          1,
+          2,
+          7
+        ],
+        "max_cross_ratio": 1.4874520581916256e-31,
+        "power_sum_rel_err": 1.3877787807814452e-16,
+        "waterfill_sum_rel_err": 1.9825411154020646e-16,
+        "gains": [
+          339.4,
+          673.8,
+          2228.7,
+          50702.4
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3008,
+        "set": [
+          2,
+          4,
+          6,
+          7
+        ],
+        "max_cross_ratio": 1.538695914215439e-31,
+        "power_sum_rel_err": 4.1633363423443355e-16,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          4019.4,
+          25609.9,
+          1814.2,
+          5638.2
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3009,
+        "set": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "max_cross_ratio": 7.192097734344781e-31,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          87.7,
+          400.8,
+          80.1,
+          288.1
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3010,
+        "set": [
+          0,
+          1,
+          4,
+          6
+        ],
+        "max_cross_ratio": 2.1636776436659727e-31,
+        "power_sum_rel_err": 1.3877787807814452e-16,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          38527.5,
+          73128.0,
+          5833.5,
+          9742.6
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3011,
+        "set": [
+          1,
+          3,
+          4,
+          7
+        ],
+        "max_cross_ratio": 7.307258616833481e-32,
+        "power_sum_rel_err": 1.3877787807814452e-16,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          8821.4,
+          8112.3,
+          7540.3,
+          1554.6
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3012,
+        "set": [
+          1,
+          3,
+          6,
+          7
+        ],
+        "max_cross_ratio": 1.116748196759138e-31,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          10616.7,
+          6062.9,
+          15388.2,
+          17292.5
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3013,
+        "set": [
+          0,
+          2,
+          4,
+          7
+        ],
+        "max_cross_ratio": 1.0954156119003784e-30,
+        "power_sum_rel_err": 1.3877787807814452e-16,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          12950.7,
+          9012.7,
+          1281.9,
+          6053.4
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3014,
+        "set": [
+          0,
+          1,
+          4,
+          7
+        ],
+        "max_cross_ratio": 3.9389896155816644e-32,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 1.9825411154020646e-16,
+        "gains": [
+          7337.9,
+          185850.4,
+          140312.9,
+          3375.3
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3015,
+        "set": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "max_cross_ratio": 6.221815005303978e-32,
+        "power_sum_rel_err": 2.7755575615628904e-16,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          21723.7,
+          8168.5,
+          1064.8,
+          2183.9
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3016,
+        "set": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "max_cross_ratio": 5.886029187069941e-31,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          185.6,
+          10328.2,
+          1464.5,
+          292.3
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3017,
+        "set": [
+          2,
+          4,
+          6,
+          7
+        ],
+        "max_cross_ratio": 5.304165733641987e-32,
+        "power_sum_rel_err": 1.3877787807814452e-16,
+        "waterfill_sum_rel_err": 1.9825411154020646e-16,
+        "gains": [
+          9797.8,
+          5056.6,
+          12243.3,
+          3944.5
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3018,
+        "set": [
+          1,
+          3,
+          4,
+          6
+        ],
+        "max_cross_ratio": 1.4585024344042247e-30,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          160.1,
+          614.3,
+          403.5,
+          5021.8
+        ],
+        "inactive_rows_zero": true
+      },
+      {
+        "seed": 3019,
+        "set": [
+          0,
+          3,
+          6,
+          7
+        ],
+        "max_cross_ratio": 1.3971948632496394e-30,
+        "power_sum_rel_err": 0.0,
+        "waterfill_sum_rel_err": 0.0,
+        "gains": [
+          7278.7,
+          484.2,
+          219.1,
+          1135.6
+        ],
+        "inactive_rows_zero": true
+      }
+    ],
+    "note": "活跃集内 |h_j^H w_k|^2/|h_k^H w_k|^2 (j≠k)，来自 inv(h_S.conj()).T 逐行归一后的单位 ZF 方向"
+  },
+  "capacity_compare": {
+    "seeds": [
+      3000,
+      3001,
+      3002
+    ],
+    "rho": 0.25,
+    "p_c_grid": [
+      0.2,
+      0.5,
+      0.8
+    ],
+    "mix_grid": [
+      0.0,
+      0.5,
+      1.0
+    ],
+    "zf_set": "strongest-g0 4 users",
+    "per_seed": [
+      {
+        "seed": 3000,
+        "strongest_g0_set": [
+          0,
+          3,
+          5,
+          6
+        ],
+        "Ptx_w": 0.40000000000000013,
+        "zf_grid": [
+          {
+            "p_c": 0.2,
+            "sum_c_mbps": 1756.0174019435692,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "sum_c_mbps": 1651.9065809327437,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "sum_c_mbps": 1455.2627246728814,
+            "feasible": true
+          }
+        ],
+        "zf_best": {
+          "p_c": 0.2,
+          "sum_c_mbps": 1756.0174019435692,
+          "feasible": true
+        },
+        "mrtrz_grid": [
+          {
+            "p_c": 0.2,
+            "mix": 0.0,
+            "sum_c_mbps": 266.81407295839136,
+            "feasible": true
+          },
+          {
+            "p_c": 0.2,
+            "mix": 0.5,
+            "sum_c_mbps": 126.62801379777709,
+            "feasible": true
+          },
+          {
+            "p_c": 0.2,
+            "mix": 1.0,
+            "sum_c_mbps": 114.3957086601781,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 0.0,
+            "sum_c_mbps": 272.93540672795734,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 0.5,
+            "sum_c_mbps": 133.01260847884205,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 1.0,
+            "sum_c_mbps": 120.1257556793331,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 0.0,
+            "sum_c_mbps": 292.28394404701913,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 0.5,
+            "sum_c_mbps": 153.1185485908593,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 1.0,
+            "sum_c_mbps": 138.56546238820795,
+            "feasible": true
+          }
+        ],
+        "mrtrz_best": {
+          "p_c": 0.8,
+          "mix": 0.0,
+          "sum_c_mbps": 292.28394404701913,
+          "feasible": true
+        }
+      },
+      {
+        "seed": 3001,
+        "strongest_g0_set": [
+          2,
+          4,
+          6,
+          7
+        ],
+        "Ptx_w": 0.40000000000000013,
+        "zf_grid": [
+          {
+            "p_c": 0.2,
+            "sum_c_mbps": 1734.4374253190388,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "sum_c_mbps": 1631.4770873423404,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "sum_c_mbps": 1438.0398364407104,
+            "feasible": true
+          }
+        ],
+        "zf_best": {
+          "p_c": 0.2,
+          "sum_c_mbps": 1734.4374253190388,
+          "feasible": true
+        },
+        "mrtrz_grid": [
+          {
+            "p_c": 0.2,
+            "mix": 0.0,
+            "sum_c_mbps": 262.46263597346655,
+            "feasible": true
+          },
+          {
+            "p_c": 0.2,
+            "mix": 0.5,
+            "sum_c_mbps": 180.79381026312637,
+            "feasible": true
+          },
+          {
+            "p_c": 0.2,
+            "mix": 1.0,
+            "sum_c_mbps": 117.66063620124059,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 0.0,
+            "sum_c_mbps": 265.8753506444868,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 0.5,
+            "sum_c_mbps": 183.778798185161,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 1.0,
+            "sum_c_mbps": 120.83301783636016,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 0.0,
+            "sum_c_mbps": 277.6196540008911,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 0.5,
+            "sum_c_mbps": 194.2538683894906,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 1.0,
+            "sum_c_mbps": 131.9554142528183,
+            "feasible": true
+          }
+        ],
+        "mrtrz_best": {
+          "p_c": 0.8,
+          "mix": 0.0,
+          "sum_c_mbps": 277.6196540008911,
+          "feasible": true
+        }
+      },
+      {
+        "seed": 3002,
+        "strongest_g0_set": [
+          0,
+          2,
+          4,
+          7
+        ],
+        "Ptx_w": 0.40000000000000013,
+        "zf_grid": [
+          {
+            "p_c": 0.2,
+            "sum_c_mbps": 1520.2776707178864,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "sum_c_mbps": 1418.7447438287254,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "sum_c_mbps": 1229.285182887412,
+            "feasible": true
+          }
+        ],
+        "zf_best": {
+          "p_c": 0.2,
+          "sum_c_mbps": 1520.2776707178864,
+          "feasible": true
+        },
+        "mrtrz_grid": [
+          {
+            "p_c": 0.2,
+            "mix": 0.0,
+            "sum_c_mbps": 229.89122066977865,
+            "feasible": true
+          },
+          {
+            "p_c": 0.2,
+            "mix": 0.5,
+            "sum_c_mbps": 121.5959955287664,
+            "feasible": true
+          },
+          {
+            "p_c": 0.2,
+            "mix": 1.0,
+            "sum_c_mbps": 69.18549430747014,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 0.0,
+            "sum_c_mbps": 236.90253435929586,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 0.5,
+            "sum_c_mbps": 130.13758924794334,
+            "feasible": true
+          },
+          {
+            "p_c": 0.5,
+            "mix": 1.0,
+            "sum_c_mbps": 77.18574143259615,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 0.0,
+            "sum_c_mbps": 258.4171187809284,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 0.5,
+            "sum_c_mbps": 155.2364969906349,
+            "feasible": true
+          },
+          {
+            "p_c": 0.8,
+            "mix": 1.0,
+            "sum_c_mbps": 101.09564867518594,
+            "feasible": true
+          }
+        ],
+        "mrtrz_best": {
+          "p_c": 0.8,
+          "mix": 0.0,
+          "sum_c_mbps": 258.4171187809284,
+          "feasible": true
+        }
+      }
+    ],
+    "mean_best_sum_c_mbps": {
+      "zf": 1670.2441659934982,
+      "mrtrz": 276.10690560961285
+    },
+    "ratio_zf_over_mrtrz": 6.049266179365517,
+    "historical_reference": "ZF≈1500+, MRT/RZF≈530 (sanity only, no exact alignment)"
+  },
+  "gamma_accuracy_compare": {
+    "levels": [
+      {
+        "rho_level": 0,
+        "rho": 0.25,
+        "episodes": [
+          0,
+          1
+        ],
+        "zf_strongest_set_policy": {
+          "frac_gamma_gt_0dB_active": 0.9875,
+          "frac_gamma_gt_5dB_active": 0.98125,
+          "frac_gamma_gt_20dB_active": 0.85625,
+          "gamma_active_db_mean": 25.91296419111532,
+          "A_mean_active": 0.6051213351626628,
+          "A_mean_all_users": 0.4908032336826462,
+          "wcr": 0.30794283665098265,
+          "completion_rate": 0.5116822429906542,
+          "completed_tasks": 438,
+          "dropped_tasks": 344,
+          "arrived_tasks": 856,
+          "user_completed": [
+            53,
+            0,
+            62,
+            116,
+            0,
+            0,
+            102,
+            105
+          ]
+        },
+        "mrtrz_fixed_action": {
+          "frac_gamma_gt_0dB_all": 0.025,
+          "frac_gamma_gt_5dB_all": 0.0,
+          "frac_gamma_gt_0dB_top4_by_gamma": 0.05,
+          "gamma_db_mean_all": -4.489743243033746,
+          "A_mean_all_users": 0.37718048317408454,
+          "wcr": 0.3638868491691314,
+          "completion_rate": 0.9637850467289719,
+          "completed_tasks": 825,
+          "dropped_tasks": 10,
+          "arrived_tasks": 856
+        },
+        "zf_episodes": [
+          {
+            "reward": -11.504332596948824,
+            "reward_measured": -11.504332596948824,
+            "arrived_tasks": 419,
+            "completed_tasks": 201,
+            "dropped_tasks": 181,
+            "deadline_dropped_tasks": 181,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 37,
+            "conservation_gap": 0,
+            "completion_rate": 0.4797136038186158,
+            "delivered_ratio": 0.4797136038186158,
+            "drop_ratio": 0.431980906921241,
+            "accuracy_weighted_completion_rate": 0.2883125294232608,
+            "mean_accuracy_completed": 0.6010097006385386,
+            "worst_user_drop_ratio": 0.9074074074074074,
+            "mean_user_drop_ratio": 0.4171881359381359,
+            "worst_user_completion_rate": 0.0,
+            "weighted_completed": 120.80294982834627,
+            "user_arrived_tasks": [
+              46.0,
+              52.0,
+              49.0,
+              57.0,
+              54.0,
+              63.0,
+              51.0,
+              47.0
+            ],
+            "user_completed_tasks": [
+              46.0,
+              0.0,
+              0.0,
+              57.0,
+              0.0,
+              0.0,
+              51.0,
+              47.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              43.0,
+              42.0,
+              0.0,
+              49.0,
+              47.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              27.336364870999134,
+              0.0,
+              0.0,
+              34.678658610906716,
+              0.0,
+              0.0,
+              30.215512909296347,
+              28.572413437144075
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.8269230769230769,
+              0.8571428571428571,
+              0.0,
+              0.9074074074074074,
+              0.746031746031746,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.5942688015434594,
+              0.0,
+              0.0,
+              0.6083975194895915,
+              0.0,
+              0.0,
+              0.5924610374371833,
+              0.6079236901520015
+            ],
+            "mean_queue_tasks": 41.25,
+            "max_queue_tasks": 51,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999999,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          },
+          {
+            "reward": -8.862673288174335,
+            "reward_measured": -8.862673288174335,
+            "arrived_tasks": 437,
+            "completed_tasks": 237,
+            "dropped_tasks": 163,
+            "deadline_dropped_tasks": 163,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 37,
+            "conservation_gap": 0,
+            "completion_rate": 0.5423340961098398,
+            "delivered_ratio": 0.5423340961098398,
+            "drop_ratio": 0.37299771167048057,
+            "accuracy_weighted_completion_rate": 0.32676457287161303,
+            "mean_accuracy_completed": 0.6025152672780375,
+            "worst_user_drop_ratio": 0.8823529411764706,
+            "mean_user_drop_ratio": 0.39554738562091507,
+            "worst_user_completion_rate": 0.0,
+            "weighted_completed": 142.7961183448949,
+            "user_arrived_tasks": [
+              60.0,
+              51.0,
+              62.0,
+              59.0,
+              45.0,
+              51.0,
+              51.0,
+              58.0
+            ],
+            "user_completed_tasks": [
+              7.0,
+              0.0,
+              62.0,
+              59.0,
+              0.0,
+              0.0,
+              51.0,
+              58.0
+            ],
+            "user_dropped_tasks": [
+              41.0,
+              45.0,
+              0.0,
+              0.0,
+              34.0,
+              43.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              2.635395925418406,
+              0.0,
+              37.83208715214682,
+              35.79255088274958,
+              0.0,
+              0.0,
+              31.13156241847325,
+              35.40452196610684
+            ],
+            "user_drop_ratio": [
+              0.6833333333333333,
+              0.8823529411764706,
+              0.0,
+              0.0,
+              0.7555555555555555,
+              0.8431372549019608,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              0.11666666666666667,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.0439232654236401,
+              0.0,
+              0.6101949540668842,
+              0.6066534047923657,
+              0.0,
+              0.0,
+              0.6104227925190834,
+              0.6104227925190835
+            ],
+            "mean_queue_tasks": 38.3,
+            "max_queue_tasks": 52,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999999,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          }
+        ],
+        "mrtrz_episodes": [
+          {
+            "reward": 6.1601023337220555,
+            "reward_measured": 6.1601023337220555,
+            "arrived_tasks": 419,
+            "completed_tasks": 399,
+            "dropped_tasks": 3,
+            "deadline_dropped_tasks": 3,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 17,
+            "conservation_gap": 0,
+            "completion_rate": 0.9522673031026253,
+            "delivered_ratio": 0.9522673031026253,
+            "drop_ratio": 0.007159904534606206,
+            "accuracy_weighted_completion_rate": 0.3590603634257138,
+            "mean_accuracy_completed": 0.37705837663001024,
+            "worst_user_drop_ratio": 0.05555555555555555,
+            "mean_user_drop_ratio": 0.006944444444444444,
+            "worst_user_completion_rate": 0.8421052631578947,
+            "weighted_completed": 150.44629227537408,
+            "user_arrived_tasks": [
+              46.0,
+              52.0,
+              49.0,
+              57.0,
+              54.0,
+              63.0,
+              51.0,
+              47.0
+            ],
+            "user_completed_tasks": [
+              46.0,
+              52.0,
+              47.0,
+              48.0,
+              51.0,
+              57.0,
+              51.0,
+              47.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              3.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              17.318316081320955,
+              19.577226874536727,
+              17.69480121352358,
+              18.071286345726207,
+              19.200741742334095,
+              21.48221431579865,
+              19.35251043830111,
+              17.74919526383275
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.05555555555555555,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              1.0,
+              1.0,
+              0.9591836734693877,
+              0.8421052631578947,
+              0.9444444444444444,
+              0.9047619047619048,
+              1.0,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.37648513220262947,
+              0.37648513220262936,
+              0.3611183921127261,
+              0.31704011132852994,
+              0.35556929152470546,
+              0.3409875288222008,
+              0.37946098898629627,
+              0.3776424524219734
+            ],
+            "mean_queue_tasks": 16.15,
+            "max_queue_tasks": 30,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999999,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          },
+          {
+            "reward": 6.289323688098317,
+            "reward_measured": 6.289323688098317,
+            "arrived_tasks": 437,
+            "completed_tasks": 426,
+            "dropped_tasks": 7,
+            "deadline_dropped_tasks": 7,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 4,
+            "conservation_gap": 0,
+            "completion_rate": 0.9748283752860412,
+            "delivered_ratio": 0.9748283752860412,
+            "drop_ratio": 0.016018306636155607,
+            "accuracy_weighted_completion_rate": 0.3685145322961153,
+            "mean_accuracy_completed": 0.37803016575916054,
+            "worst_user_drop_ratio": 0.11290322580645161,
+            "mean_user_drop_ratio": 0.014112903225806451,
+            "worst_user_completion_rate": 0.8870967741935484,
+            "weighted_completed": 161.0408506134024,
+            "user_arrived_tasks": [
+              60.0,
+              51.0,
+              62.0,
+              59.0,
+              45.0,
+              51.0,
+              51.0,
+              58.0
+            ],
+            "user_completed_tasks": [
+              60.0,
+              51.0,
+              55.0,
+              58.0,
+              44.0,
+              51.0,
+              49.0,
+              58.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              7.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              22.604594319667523,
+              19.200741742334095,
+              21.13680439637868,
+              21.8361376677525,
+              16.56534581691569,
+              19.2007417423341,
+              18.57981289022688,
+              21.91667203779289
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.11290322580645161,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              1.0,
+              1.0,
+              0.8870967741935484,
+              0.9830508474576272,
+              0.9777777777777777,
+              1.0,
+              0.9607843137254902,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.3767432386611254,
+              0.3764851322026293,
+              0.3409161999415916,
+              0.3701040282669915,
+              0.3681187959314598,
+              0.3764851322026294,
+              0.36431005667111527,
+              0.37787365582401533
+            ],
+            "mean_queue_tasks": 15.4,
+            "max_queue_tasks": 24,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999999,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          }
+        ],
+        "zf_queue_top4_policy": {
+          "frac_gamma_gt_0dB_active": 1.0,
+          "frac_gamma_gt_5dB_active": 0.975,
+          "A_mean_active": 0.6050714319993452,
+          "wcr": 0.5916874454740009,
+          "completion_rate": 0.9824766355140186,
+          "drop_ratio": 0.0011682242990654205,
+          "mean_worst_user_drop_ratio": 0.00980392156862745,
+          "mean_reward_per_episode": 11.119295833163944
+        },
+        "zf_queue_top4_episodes": [
+          {
+            "reward": 10.888939362088088,
+            "reward_measured": 10.888939362088088,
+            "arrived_tasks": 419,
+            "completed_tasks": 414,
+            "dropped_tasks": 0,
+            "deadline_dropped_tasks": 0,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 5,
+            "conservation_gap": 0,
+            "completion_rate": 0.9880668257756563,
+            "delivered_ratio": 0.9880668257756563,
+            "drop_ratio": 0.0,
+            "accuracy_weighted_completion_rate": 0.5892893596915828,
+            "mean_accuracy_completed": 0.5964063809438965,
+            "worst_user_drop_ratio": 0.0,
+            "mean_user_drop_ratio": 0.0,
+            "worst_user_completion_rate": 0.9607843137254902,
+            "weighted_completed": 246.91224171077317,
+            "user_arrived_tasks": [
+              46.0,
+              52.0,
+              49.0,
+              57.0,
+              54.0,
+              63.0,
+              51.0,
+              47.0
+            ],
+            "user_completed_tasks": [
+              45.0,
+              52.0,
+              49.0,
+              55.0,
+              54.0,
+              63.0,
+              49.0,
+              47.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              26.06539970146002,
+              30.877437602130456,
+              29.72856842886387,
+              32.36321531254224,
+              32.77244323919152,
+              37.03131673200741,
+              29.87445500647595,
+              28.1994056881017
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              0.9782608695652174,
+              1.0,
+              1.0,
+              0.9649122807017544,
+              1.0,
+              1.0,
+              0.9607843137254902,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.566639123944783,
+              0.5937968769640473,
+              0.606705478140079,
+              0.5677757072375831,
+              0.6068970970220652,
+              0.5877986782858319,
+              0.5857736275779598,
+              0.5999873550659935
+            ],
+            "mean_queue_tasks": 7.5,
+            "max_queue_tasks": 12,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999999,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          },
+          {
+            "reward": 11.3496523042398,
+            "reward_measured": 11.3496523042398,
+            "arrived_tasks": 437,
+            "completed_tasks": 427,
+            "dropped_tasks": 1,
+            "deadline_dropped_tasks": 1,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 9,
+            "conservation_gap": 0,
+            "completion_rate": 0.977116704805492,
+            "delivered_ratio": 0.977116704805492,
+            "drop_ratio": 0.002288329519450801,
+            "accuracy_weighted_completion_rate": 0.5939867542676694,
+            "mean_accuracy_completed": 0.6078974510889263,
+            "worst_user_drop_ratio": 0.0196078431372549,
+            "mean_user_drop_ratio": 0.0024509803921568627,
+            "worst_user_completion_rate": 0.9215686274509803,
+            "weighted_completed": 259.57221161497154,
+            "user_arrived_tasks": [
+              60.0,
+              51.0,
+              62.0,
+              59.0,
+              45.0,
+              51.0,
+              51.0,
+              58.0
+            ],
+            "user_completed_tasks": [
+              58.0,
+              51.0,
+              62.0,
+              57.0,
+              43.0,
+              51.0,
+              47.0,
+              58.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              34.613975441740735,
+              30.997715209448483,
+              37.84621313618315,
+              34.74124957706853,
+              26.19276989293922,
+              31.085895143087676,
+              28.689871248396912,
+              35.40452196610683
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0196078431372549,
+              0.0
+            ],
+            "user_completion_rate": [
+              0.9666666666666667,
+              1.0,
+              1.0,
+              0.9661016949152542,
+              0.9555555555555556,
+              1.0,
+              0.9215686274509803,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.5768995906956789,
+              0.6077983374401663,
+              0.6104227925190832,
+              0.5888347385943818,
+              0.5820615531764272,
+              0.6095273557468172,
+              0.5625464950666061,
+              0.6104227925190833
+            ],
+            "mean_queue_tasks": 8.35,
+            "max_queue_tasks": 14,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.5999999999999999,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          }
+        ]
+      },
+      {
+        "rho_level": 3,
+        "rho": 0.55,
+        "episodes": [
+          0,
+          1
+        ],
+        "zf_strongest_set_policy": {
+          "frac_gamma_gt_0dB_active": 0.99375,
+          "frac_gamma_gt_5dB_active": 0.98125,
+          "frac_gamma_gt_20dB_active": 0.8875,
+          "gamma_active_db_mean": 26.49742333267207,
+          "A_mean_active": 0.7159014278845497,
+          "A_mean_all_users": 0.6314078481656138,
+          "wcr": 0.3619247158996792,
+          "completion_rate": 0.5058411214953271,
+          "completed_tasks": 433,
+          "dropped_tasks": 349,
+          "arrived_tasks": 856,
+          "user_completed": [
+            48,
+            0,
+            62,
+            116,
+            0,
+            0,
+            102,
+            105
+          ]
+        },
+        "mrtrz_fixed_action": {
+          "frac_gamma_gt_0dB_all": 0.025,
+          "frac_gamma_gt_5dB_all": 0.0,
+          "frac_gamma_gt_0dB_top4_by_gamma": 0.05,
+          "gamma_db_mean_all": -4.489188464100215,
+          "A_mean_all_users": 0.5474975420468083,
+          "wcr": 0.2563519280550212,
+          "completion_rate": 0.4672897196261682,
+          "completed_tasks": 400,
+          "dropped_tasks": 331,
+          "arrived_tasks": 856
+        },
+        "zf_episodes": [
+          {
+            "reward": -10.495882034487844,
+            "reward_measured": -10.495882034487844,
+            "arrived_tasks": 419,
+            "completed_tasks": 201,
+            "dropped_tasks": 181,
+            "deadline_dropped_tasks": 181,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 37,
+            "conservation_gap": 0,
+            "completion_rate": 0.4797136038186158,
+            "delivered_ratio": 0.4797136038186158,
+            "drop_ratio": 0.431980906921241,
+            "accuracy_weighted_completion_rate": 0.3422249222612705,
+            "mean_accuracy_completed": 0.7133942409326981,
+            "worst_user_drop_ratio": 0.9074074074074074,
+            "mean_user_drop_ratio": 0.4171881359381359,
+            "worst_user_completion_rate": 0.0,
+            "weighted_completed": 143.39224242747233,
+            "user_arrived_tasks": [
+              46.0,
+              52.0,
+              49.0,
+              57.0,
+              54.0,
+              63.0,
+              51.0,
+              47.0
+            ],
+            "user_completed_tasks": [
+              46.0,
+              0.0,
+              0.0,
+              57.0,
+              0.0,
+              0.0,
+              51.0,
+              47.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              43.0,
+              42.0,
+              0.0,
+              49.0,
+              47.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              32.583959041750695,
+              0.0,
+              0.0,
+              40.94796226928059,
+              0.0,
+              0.0,
+              36.106849837222796,
+              33.753471279218225
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.8269230769230769,
+              0.8571428571428571,
+              0.0,
+              0.9074074074074074,
+              0.746031746031746,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.7083469356902325,
+              0.0,
+              0.0,
+              0.7183853029698348,
+              0.0,
+              0.0,
+              0.7079774477886823,
+              0.7181589633876218
+            ],
+            "mean_queue_tasks": 41.25,
+            "max_queue_tasks": 51,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.542060083350218,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          },
+          {
+            "reward": -8.262709179345844,
+            "reward_measured": -8.262709179345844,
+            "arrived_tasks": 437,
+            "completed_tasks": 232,
+            "dropped_tasks": 168,
+            "deadline_dropped_tasks": 168,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 37,
+            "conservation_gap": 0,
+            "completion_rate": 0.5308924485125858,
+            "delivered_ratio": 0.5308924485125858,
+            "drop_ratio": 0.38443935926773454,
+            "accuracy_weighted_completion_rate": 0.38081307639051043,
+            "mean_accuracy_completed": 0.7173073895804012,
+            "worst_user_drop_ratio": 0.8823529411764706,
+            "mean_user_drop_ratio": 0.4059640522875817,
+            "worst_user_completion_rate": 0.0,
+            "weighted_completed": 166.41531438265307,
+            "user_arrived_tasks": [
+              60.0,
+              51.0,
+              62.0,
+              59.0,
+              45.0,
+              51.0,
+              51.0,
+              58.0
+            ],
+            "user_completed_tasks": [
+              2.0,
+              0.0,
+              62.0,
+              59.0,
+              0.0,
+              0.0,
+              51.0,
+              58.0
+            ],
+            "user_dropped_tasks": [
+              46.0,
+              45.0,
+              0.0,
+              0.0,
+              34.0,
+              43.0,
+              0.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              1.0938285368933554,
+              0.0,
+              44.583842747414735,
+              42.34444403584467,
+              0.0,
+              0.0,
+              36.67938671731666,
+              41.713812345183655
+            ],
+            "user_drop_ratio": [
+              0.7666666666666667,
+              0.8823529411764706,
+              0.0,
+              0.0,
+              0.7555555555555555,
+              0.8431372549019608,
+              0.0,
+              0.0
+            ],
+            "user_completion_rate": [
+              0.03333333333333333,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.018230475614889257,
+              0.0,
+              0.719094237861528,
+              0.7177024412855029,
+              0.0,
+              0.0,
+              0.719203661123856,
+              0.7192036611238561
+            ],
+            "mean_queue_tasks": 38.75,
+            "max_queue_tasks": 52,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.542060083350218,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          }
+        ],
+        "mrtrz_episodes": [
+          {
+            "reward": -10.050356516781012,
+            "reward_measured": -10.050356516781012,
+            "arrived_tasks": 419,
+            "completed_tasks": 200,
+            "dropped_tasks": 155,
+            "deadline_dropped_tasks": 155,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 64,
+            "conservation_gap": 0,
+            "completion_rate": 0.477326968973747,
+            "delivered_ratio": 0.477326968973747,
+            "drop_ratio": 0.36992840095465396,
+            "accuracy_weighted_completion_rate": 0.2619379809644519,
+            "mean_accuracy_completed": 0.5487600701205267,
+            "worst_user_drop_ratio": 0.5185185185185185,
+            "mean_user_drop_ratio": 0.3657770412582354,
+            "worst_user_completion_rate": 0.2807017543859649,
+            "weighted_completed": 109.75201402410535,
+            "user_arrived_tasks": [
+              46.0,
+              52.0,
+              49.0,
+              57.0,
+              54.0,
+              63.0,
+              51.0,
+              47.0
+            ],
+            "user_completed_tasks": [
+              29.0,
+              23.0,
+              23.0,
+              16.0,
+              23.0,
+              28.0,
+              28.0,
+              30.0
+            ],
+            "user_dropped_tasks": [
+              12.0,
+              23.0,
+              20.0,
+              26.0,
+              28.0,
+              21.0,
+              15.0,
+              10.0
+            ],
+            "user_weighted_completed": [
+              15.860513784953648,
+              12.579028174273583,
+              12.579028174273583,
+              8.750628295146841,
+              12.579028174273583,
+              15.332586749758834,
+              15.483230416308384,
+              16.587970255116865
+            ],
+            "user_drop_ratio": [
+              0.2608695652173913,
+              0.4423076923076923,
+              0.40816326530612246,
+              0.45614035087719296,
+              0.5185185185185185,
+              0.3333333333333333,
+              0.29411764705882354,
+              0.2127659574468085
+            ],
+            "user_completion_rate": [
+              0.6304347826086957,
+              0.4423076923076923,
+              0.46938775510204084,
+              0.2807017543859649,
+              0.42592592592592593,
+              0.4444444444444444,
+              0.5490196078431373,
+              0.6382978723404256
+            ],
+            "user_weighted_completion_rate": [
+              0.34479377793377497,
+              0.24190438796679967,
+              0.25671486069946087,
+              0.15351979465169896,
+              0.23294496619025154,
+              0.24337439285331483,
+              0.3035927532609487,
+              0.352935537342912
+            ],
+            "mean_queue_tasks": 62.2,
+            "max_queue_tasks": 84,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.542060083350218,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          },
+          {
+            "reward": -11.985480518259248,
+            "reward_measured": -11.985480518259248,
+            "arrived_tasks": 437,
+            "completed_tasks": 200,
+            "dropped_tasks": 176,
+            "deadline_dropped_tasks": 176,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 61,
+            "conservation_gap": 0,
+            "completion_rate": 0.4576659038901602,
+            "delivered_ratio": 0.4576659038901602,
+            "drop_ratio": 0.40274599542334094,
+            "accuracy_weighted_completion_rate": 0.2509959642814481,
+            "mean_accuracy_completed": 0.5484261819549642,
+            "worst_user_drop_ratio": 0.5483870967741935,
+            "mean_user_drop_ratio": 0.3988706148579352,
+            "worst_user_completion_rate": 0.3548387096774194,
+            "weighted_completed": 109.68523639099283,
+            "user_arrived_tasks": [
+              60.0,
+              51.0,
+              62.0,
+              59.0,
+              45.0,
+              51.0,
+              51.0,
+              58.0
+            ],
+            "user_completed_tasks": [
+              29.0,
+              24.0,
+              22.0,
+              28.0,
+              20.0,
+              21.0,
+              33.0,
+              23.0
+            ],
+            "user_dropped_tasks": [
+              21.0,
+              23.0,
+              34.0,
+              20.0,
+              16.0,
+              23.0,
+              10.0,
+              29.0
+            ],
+            "user_weighted_completed": [
+              15.873599744414339,
+              13.12594244272026,
+              12.192358666690868,
+              15.31359951650697,
+              10.93828536893355,
+              11.485199637380228,
+              18.136714338778287,
+              12.619536675568284
+            ],
+            "user_drop_ratio": [
+              0.35,
+              0.45098039215686275,
+              0.5483870967741935,
+              0.3389830508474576,
+              0.35555555555555557,
+              0.45098039215686275,
+              0.19607843137254902,
+              0.5
+            ],
+            "user_completion_rate": [
+              0.48333333333333334,
+              0.47058823529411764,
+              0.3548387096774194,
+              0.4745762711864407,
+              0.4444444444444444,
+              0.4117647058823529,
+              0.6470588235294118,
+              0.39655172413793105
+            ],
+            "user_weighted_completion_rate": [
+              0.264559995740239,
+              0.2573714204454953,
+              0.19665094623694948,
+              0.25955253417808427,
+              0.24307300819852334,
+              0.2251999928898084,
+              0.3556218497799664,
+              0.21757821854428075
+            ],
+            "mean_queue_tasks": 65.4,
+            "max_queue_tasks": 89,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.542060083350218,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          }
+        ],
+        "zf_queue_top4_policy": {
+          "frac_gamma_gt_0dB_active": 1.0,
+          "frac_gamma_gt_5dB_active": 0.98125,
+          "A_mean_active": 0.7164719317334908,
+          "wcr": 0.70192915979231,
+          "completion_rate": 0.9801401869158879,
+          "drop_ratio": 0.002336448598130841,
+          "mean_worst_user_drop_ratio": 0.020442219440967878,
+          "mean_reward_per_episode": 13.171235731745917
+        },
+        "zf_queue_top4_episodes": [
+          {
+            "reward": 12.893250948710978,
+            "reward_measured": 12.893250948710978,
+            "arrived_tasks": 419,
+            "completed_tasks": 412,
+            "dropped_tasks": 1,
+            "deadline_dropped_tasks": 1,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 6,
+            "conservation_gap": 0,
+            "completion_rate": 0.9832935560859188,
+            "delivered_ratio": 0.9832935560859188,
+            "drop_ratio": 0.002386634844868735,
+            "accuracy_weighted_completion_rate": 0.7016916974967209,
+            "mean_accuracy_completed": 0.7136136438134127,
+            "worst_user_drop_ratio": 0.02127659574468085,
+            "mean_user_drop_ratio": 0.0026595744680851063,
+            "worst_user_completion_rate": 0.9565217391304348,
+            "weighted_completed": 294.00882125112605,
+            "user_arrived_tasks": [
+              46.0,
+              52.0,
+              49.0,
+              57.0,
+              54.0,
+              63.0,
+              51.0,
+              47.0
+            ],
+            "user_completed_tasks": [
+              44.0,
+              52.0,
+              49.0,
+              55.0,
+              54.0,
+              63.0,
+              49.0,
+              46.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "user_weighted_completed": [
+              31.47267169677248,
+              37.00303129683699,
+              35.16136648114175,
+              38.94608236529167,
+              38.75558484222748,
+              44.603477627354344,
+              35.223923623813064,
+              32.84268331768824
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.02127659574468085
+            ],
+            "user_completion_rate": [
+              0.9565217391304348,
+              1.0,
+              1.0,
+              0.9649122807017544,
+              1.0,
+              1.0,
+              0.9607843137254902,
+              0.9787234042553191
+            ],
+            "user_weighted_completion_rate": [
+              0.6841885151472278,
+              0.7115967557084036,
+              0.717578907778403,
+              0.6832646028998539,
+              0.7176960155968052,
+              0.7079917083707039,
+              0.6906651690943738,
+              0.6987804961210264
+            ],
+            "mean_queue_tasks": 8.0,
+            "max_queue_tasks": 15,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.542060083350218,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          },
+          {
+            "reward": 13.449220514780857,
+            "reward_measured": 13.449220514780857,
+            "arrived_tasks": 437,
+            "completed_tasks": 427,
+            "dropped_tasks": 1,
+            "deadline_dropped_tasks": 1,
+            "overflow_dropped_tasks": 0,
+            "pending_tasks_end": 9,
+            "conservation_gap": 0,
+            "completion_rate": 0.977116704805492,
+            "delivered_ratio": 0.977116704805492,
+            "drop_ratio": 0.002288329519450801,
+            "accuracy_weighted_completion_rate": 0.7021568410322454,
+            "mean_accuracy_completed": 0.7186007951547804,
+            "worst_user_drop_ratio": 0.0196078431372549,
+            "mean_user_drop_ratio": 0.0024509803921568627,
+            "worst_user_completion_rate": 0.9215686274509803,
+            "weighted_completed": 306.84253953109123,
+            "user_arrived_tasks": [
+              60.0,
+              51.0,
+              62.0,
+              59.0,
+              45.0,
+              51.0,
+              51.0,
+              58.0
+            ],
+            "user_completed_tasks": [
+              58.0,
+              51.0,
+              62.0,
+              57.0,
+              43.0,
+              51.0,
+              47.0,
+              58.0
+            ],
+            "user_dropped_tasks": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "user_weighted_completed": [
+              41.517683199310916,
+              36.65669147250491,
+              44.59062698967907,
+              40.966711832455864,
+              30.916583280649125,
+              36.67785833848645,
+              33.80257207282123,
+              41.71381234518365
+            ],
+            "user_drop_ratio": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0196078431372549,
+              0.0
+            ],
+            "user_completion_rate": [
+              0.9666666666666667,
+              1.0,
+              1.0,
+              0.9661016949152542,
+              0.9555555555555556,
+              1.0,
+              0.9215686274509803,
+              1.0
+            ],
+            "user_weighted_completion_rate": [
+              0.6919613866551819,
+              0.7187586563236257,
+              0.719203661123856,
+              0.6943510480077265,
+              0.687035184014425,
+              0.719173692911499,
+              0.6627955308396319,
+              0.719203661123856
+            ],
+            "mean_queue_tasks": 8.95,
+            "max_queue_tasks": 14,
+            "steps": 20,
+            "steps_measured": 20,
+            "T": 20,
+            "feasible_steps": 20,
+            "infeasible_steps": 0,
+            "power_infeasible_steps": 0,
+            "mean_P_comp_w": 0.542060083350218,
+            "beam_residual_scale": 0.0,
+            "accuracy_source": "new_v2x_domain",
+            "gamma_mode": "private"
+          }
+        ]
+      }
+    ],
+    "note": "两个 ZF 启发式（不学习）：strongest-g0-4（静态贪心，展示 γ/A 机理）与 queue-top-4（覆盖型轮换，展示 wcr 端到端收益）；对照 MRT/RZF 固定动作。机理核心：活跃用户 γ 抬到 0dB 以上 → A 在 γ 维度上涨；静态贪心集合会饿死 非活跃用户（覆盖问题，留给 DRL 学集合调度）。"
+  },
+  "conservation_reward": {
+    "episode": {
+      "reward": -11.504332596948824,
+      "reward_measured": -11.504332596948824,
+      "arrived_tasks": 419,
+      "completed_tasks": 201,
+      "dropped_tasks": 181,
+      "deadline_dropped_tasks": 181,
+      "overflow_dropped_tasks": 0,
+      "pending_tasks_end": 37,
+      "conservation_gap": 0,
+      "completion_rate": 0.4797136038186158,
+      "delivered_ratio": 0.4797136038186158,
+      "drop_ratio": 0.431980906921241,
+      "accuracy_weighted_completion_rate": 0.2883125294232608,
+      "mean_accuracy_completed": 0.6010097006385386,
+      "worst_user_drop_ratio": 0.9074074074074074,
+      "mean_user_drop_ratio": 0.4171881359381359,
+      "worst_user_completion_rate": 0.0,
+      "weighted_completed": 120.80294982834627,
+      "user_arrived_tasks": [
+        46.0,
+        52.0,
+        49.0,
+        57.0,
+        54.0,
+        63.0,
+        51.0,
+        47.0
+      ],
+      "user_completed_tasks": [
+        46.0,
+        0.0,
+        0.0,
+        57.0,
+        0.0,
+        0.0,
+        51.0,
+        47.0
+      ],
+      "user_dropped_tasks": [
+        0.0,
+        43.0,
+        42.0,
+        0.0,
+        49.0,
+        47.0,
+        0.0,
+        0.0
+      ],
+      "user_weighted_completed": [
+        27.336364870999134,
+        0.0,
+        0.0,
+        34.678658610906716,
+        0.0,
+        0.0,
+        30.215512909296347,
+        28.572413437144075
+      ],
+      "user_drop_ratio": [
+        0.0,
+        0.8269230769230769,
+        0.8571428571428571,
+        0.0,
+        0.9074074074074074,
+        0.746031746031746,
+        0.0,
+        0.0
+      ],
+      "user_completion_rate": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "user_weighted_completion_rate": [
+        0.5942688015434594,
+        0.0,
+        0.0,
+        0.6083975194895915,
+        0.0,
+        0.0,
+        0.5924610374371833,
+        0.6079236901520015
+      ],
+      "mean_queue_tasks": 41.25,
+      "max_queue_tasks": 51,
+      "steps": 20,
+      "steps_measured": 20,
+      "T": 20,
+      "feasible_steps": 20,
+      "infeasible_steps": 0,
+      "power_infeasible_steps": 0,
+      "mean_P_comp_w": 0.5999999999999999,
+      "beam_residual_scale": 0.0,
+      "accuracy_source": "new_v2x_domain",
+      "gamma_mode": "private"
+    },
+    "norm_tasks": 22.400000000000002,
+    "max_row_recompute_err": 0.0,
+    "row_rewards": [
+      0.2890469070406212,
+      0.2774397641834784,
+      0.18675814018538686,
+      0.25704123078606766,
+      -0.7355648584749713,
+      -0.9055959501022358,
+      -0.7203847169574702,
+      -0.893599002671756,
+      -1.0212398247682661,
+      -1.0726966266211033,
+      -0.8034204312431845,
+      -0.29891839619683785,
+      -1.4203847169574702,
+      -0.5670666734048219,
+      -0.7207745215308072,
+      0.10469078170665176,
+      -0.7685542276552572,
+      -0.828967084048794,
+      -1.3047408422914395,
+      -0.5574015479266166
+    ],
+    "formula": "served_weighted/norm - drop_penalty*dropped_tasks/norm - backlog_penalty*queue_total/norm - comp_penalty*P_comp/P_max (- terminal_backlog_penalty*queue_end/norm if done)"
+  },
+  "determinism": {
+    "episode_index": 0,
+    "rewards": [
+      -11.504332596948824,
+      -11.504332596948824,
+      -11.504332596948824
+    ],
+    "bitwise_identical": true,
+    "note": "同一 env 重跑 + 新实例同 seed，reward/任务计数/γ/注水功率逐位一致"
+  },
+  "api_checks": {
+    "set_idx_69": {
+      "set_idx": 69,
+      "active_set": [
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "tuple_normalized": {
+      "set_idx": 0,
+      "active_set": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "p_c_clip": {
+      "low": 0.05,
+      "mid": 0.5,
+      "high": 0.95
+    },
+    "rho_equivalence": {
+      "int_level_3": -10.495882034487844,
+      "rho_0.56": -10.495882034487844,
+      "rho_0.54": -10.495882034487844
+    },
+    "step_ctx_set": {
+      "reward": 0.30703387498192597,
+      "rho_level": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "act_dict": {
+      "set_idx": 0,
+      "p_c": 0.2
+    },
+    "waterfill_false": {
+      "powers": [
+        0.07000000000000002,
+        0.07000000000000002,
+        0.07000000000000002,
+        0.07000000000000002
+      ],
+      "max_cross_ratio": 1.9942715464245946e-32
+    },
+    "P_comp_lv6": 0.2575107406656969
+  },
+  "speed": {
+    "zf_build_ms_per_call": 0.2658867835998535,
+    "zf_step_ms_mean": 0.8260846138000488,
+    "mrtrz_step_ms_mean": 0.4401286443074544,
+    "episode_wall_s": [
+      0.015564918518066406,
+      0.017481327056884766,
+      0.016561031341552734,
+      0.01600050926208496,
+      0.017000675201416016
+    ],
+    "thresholds": {
+      "zf_build_ms": 5.0,
+      "episode_s": 0.15
+    },
+    "note": "zf_build_ms 为闭式 ZF 构造（不含评估器）单次耗时；episode 为 20 步全流程 wall time"
+  }
+}

@@ -1,0 +1,8 @@
+[accuracy] source=new_v2x_domain fallback=False
+[final(dev) fixed_zf        ] n=12 compl/ep=1278.3 drop=0.4543 wcr=0.3055 rew=-12.382±0.648 worstDrop=0.9210 g0dB=1.000 A_act=0.6086 t=0.016s/ep evals/slot=0.0
+[final(dev) queue_top4      ] n=12 compl/ep=2457.7 drop=0.0079 wcr=0.5865 rew=11.143±0.237 worstDrop=0.0280 g0dB=1.000 A_act=0.6071 t=0.016s/ep evals/slot=0.0
+[final(dev) myopic_rate_zf  ] n=12 compl/ep=1594.6 drop=0.3297 wcr=0.3824 rew=-5.856±1.676 worstDrop=0.8320 g0dB=1.000 A_act=0.6104 t=0.095s/ep evals/slot=8.4
+[final(dev) urgency_zf      ] n=12 compl/ep=2374.7 drop=0.0346 wcr=0.6668 rew=11.621±0.544 worstDrop=0.0886 g0dB=1.000 A_act=0.7158 t=0.105s/ep evals/slot=9.3
+[final(dev) random_zf       ] n=12 compl/ep=1791.0 drop=0.2483 wcr=0.4887 rew=-0.548±1.372 worstDrop=0.4493 g0dB=0.994 A_act=0.6984 t=0.015s/ep evals/slot=0.0
+[final(dev) done] wrote E:\Graduation_project\project-main\drl\results\task_zf_baseline_dev.json
+[done] stage(s)=['final'] elapsed=3.1s

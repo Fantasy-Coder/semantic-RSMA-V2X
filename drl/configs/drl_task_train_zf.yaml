@@ -1,0 +1,110 @@
+# task_drl_zf —— ZF 活跃集动作族 (TaskZFEnv + TaskZFHybridPolicy) 的 PPO 训练配置。
+#
+# ⚠ λ=24 为【占位值】（lead 校准后发最终值）：arrival_mean_mbps = 5*λ = 120.0
+#   （tasks/slot/user = arrival_mean_mbps × slot_s / task_sem_mbit = 120×0.005/0.025）。
+#   最终训练时用 --set dynamics.arrival_mean_mbps=<5*λ_final> 覆盖。
+#
+# 动作空间（与 MRT/RZF 旧族完全不同，见 hdrl/task_ppo_zf.py）：
+#   * set_idx 0..69：闭式 ZF 活跃集（C(8,4)=70，waterfill 注水）；
+#   * ρ：8×7 per-user categorical（同旧 task_ppo 约定）；
+#   * p_c∈[0.05,0.95]：1 维 Gaussian → sigmoid 仿射。
+#
+# 工程先验披露：train.init_pc_prior=0.25（初始确定性 p_c≈0.25，mu 权重置零+bias
+# 置 raw）。依据 TaskZFEnv 冒烟容量网格最优 p_c≈0.2（私有 ZF 流远比公共流值钱）；
+# 非 SCA、非启发式标签；训练照常由任务奖励学习。run_meta/train_summary/ckpt 均记录。
+#
+# 熵尺度注意：集合头初始熵 ln70≈4.25，ρ 头 8·ln7≈15.57，p_c 头 Gaussian≈1.9
+# （log_std=-1.5）。ent_coef_set 3e-3→3e-4（lead 建议），ent_coef_rho 同旧
+# （1e-3→1e-4，= drl_task_train_newtable.yaml 的 ent_coef_upper），ent_coef_pc=0。
+#
+# 纯任务环境奖励（无 reward shaping、无 SCA、无旧 MRT/RZF 热启动）。
+# 训练用法（在 drl/ 下）：
+#   ..\envs\rsma_sem\python.exe scripts\train_task_zf.py --cfg configs\drl_task_train_zf.yaml ^
+#       --out task_drl_zf_final_s0 --seed 0
+#   # lead 发来最终 λ 后：--set dynamics.arrival_mean_mbps=<5*λ>
+#   # 续训：--resume --iters N（N 为本次额外 iter；损坏 latest 自动回退 ckpt_iter_*）
+tag: task_drl_zf
+cell:
+  K: 8
+  M: 4
+  eta: 0.6
+  kappa: 0.0
+  s_bar: 5.0e+7
+  rho_c: 0.25
+dynamics:
+  T: 20
+  slot_ms: 5.0
+  channel_rho: 0.8
+  task_sem_mbit: 0.025
+  deadline_slots: 4
+  deadline_buckets: 4
+  queue_cap_tasks: 40
+  queue_scale_tasks: 8.0
+  # ⚠ 占位 λ=24（=5λ Mbps/用户）；lead 校准后覆盖
+  arrival_mean_mbps: 120.0
+  arrival_tasks_per_slot: null
+  drop_penalty: 2.0
+  backlog_penalty: 0.02
+  terminal_backlog_penalty: 0.0
+  infeasible_penalty: 0.0
+  comp_penalty: 0.0
+  gamma_mode: private
+  accuracy_path: null              # null → 自动使用 new_v2x_domain 表（缺失才 fallback）
+  archive_accuracy_path: null
+  allow_archive_fallback: true
+  zf:
+    active_set_size: 4             # 必须等于 M
+    waterfill: true                # 闭式注水（False 仅诊断用）
+ppo:
+  rollout: 40
+  iters: 400
+  epochs: 6
+  batch: 256
+  lr_policy: 3.0e-4
+  lr_policy_final: 3.0e-5
+  lr_critic: 1.0e-3
+  lr_critic_final: 1.0e-4
+  lr_schedule: cosine
+  lr_decay_iters: 400
+  lr_schedule_start_iter: 0
+  clip: 0.2
+  ent_coef_set: 3.0e-3            # 集合头（初始熵 ln70≈4.25）
+  ent_coef_set_final: 3.0e-4
+  ent_coef_rho: 1.0e-3             # ρ 头（同旧 ent_coef_upper）
+  ent_coef_rho_final: 1.0e-4
+  ent_coef_pc: 0.0                 # p_c 头无熵正则
+  ent_coef_pc_final: 0.0
+  ent_anneal_iters: 200
+  ent_anneal_start_iter: 0
+  vloss_coef: 0.5
+  gamma: 0.95
+  gae_lambda: 0.95
+  hidden: 128
+  pc_log_std_init: -1.5            # p_c 头探索噪声（raw 空间；≈0.2·dp_c/draw≈0.05 p_c 尺度）
+  set_temperature: 1.0
+  rho_temperature: 1.0
+  max_grad_norm: 0.5
+  target_kl: 0.05
+  val_every: 10
+  val_episodes: 24
+  save_every: 10
+  print_every: 5
+  early_stop_patience: 0
+  early_stop_min_iters: 200
+select:
+  metric: reward          # reward | constrained | weighted_completion | completion
+  drop_target: 0.015
+  drop_penalty: 200.0
+train:
+  speed_kmh: 50.0
+  obs_mode: v1
+  env_seed_base: 20000
+  h_seed_base: 2100000
+  arrival_seed_base: 3000000
+  val_env_seed_base: 9000000
+  val_h_seed_base: 9100000
+  val_arrival_seed_base: 9200000
+  auto_reload_accuracy: true
+  # 工程先验（披露）：初始确定性 p_c≈0.25（容量网格最优≈0.2）；null → 默认头
+  # 初始化（初始 p_c≈0.5）。训练照常由任务奖励学习偏离。
+  init_pc_prior: 0.25

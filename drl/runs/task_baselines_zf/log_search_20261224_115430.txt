@@ -1,0 +1,10 @@
+[accuracy] source=new_v2x_domain fallback=False
+[search] train-seed episodes [0, 1] at lambda=16 (seeds 20000/2100000/3000000)
+[search urgency_zf_cu4_ca0.5_els1           ] drop=0.0029 wcr=0.6378 rew=12.527
+[search urgency_zf_cu4_ca0.5_els3           ] drop=0.0301 wcr=0.6658 rew=11.927
+[search urgency_zf_cu8_ca1_els1             ] drop=0.0029 wcr=0.6378 rew=12.527
+[search urgency_zf_cu8_ca1_els3             ] drop=0.0289 wcr=0.6695 rew=12.052
+[search urgency_zf_cu16_ca2_els1            ] drop=0.0035 wcr=0.6359 rew=12.470
+[search urgency_zf_cu16_ca2_els3            ] drop=0.0336 wcr=0.6681 rew=11.838
+[search stage done] best=urgency_zf_cu8_ca1_els3 elapsed=1.4s; wrote E:\Graduation_project\project-main\drl\results\task_zf_calibration.json
+[done] stage(s)=['search'] elapsed=1.4s

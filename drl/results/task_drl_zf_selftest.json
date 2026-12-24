@@ -1,0 +1,475 @@
+{
+ "selftest": "task_ppo_zf",
+ "timestamp": "2026-12-24 11:49:39",
+ "elapsed_s": 3.056,
+ "n_checks": 64,
+ "n_failed": 0,
+ "passed": true,
+ "run_dir": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_zf_selftest\\t20261224_114935_29900\\train",
+ "accuracy_source": "new_v2x_domain",
+ "accuracy_meta": {
+  "source": "new_v2x_domain",
+  "fallback": false,
+  "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+  "mtime": "2026-12-24 01:40:51",
+  "mtime_ns": 1798047651866440500,
+  "size_bytes": 1562,
+  "n_entries": 35,
+  "n_rho": 7,
+  "n_snr": 5,
+  "value_name": "BLEU-1",
+  "rho_levels_asc": [
+   0.25,
+   0.3,
+   0.4,
+   0.55,
+   0.7,
+   0.85,
+   1.0
+  ],
+  "snr_grid_db": [
+   0.0,
+   5.0,
+   10.0,
+   15.0,
+   20.0
+  ],
+  "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+  "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\bleu_vs_rho_snr.json",
+  "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+  "new_table_exists": true,
+  "allow_fallback": true,
+  "note": "Using retrained v2x_domain accuracy table."
+ },
+ "pc_prior": {
+  "p_c": 0.25,
+  "raw_bias": -1.2527629684953676,
+  "init": "pc.mu weight=0, bias=raw_bias (engineering prior)",
+  "disclosure": "Engineering prior from TaskZFEnv smoke capacity grid (optimal p_c~0.2; private ZF streams dominate). Not SCA / not heuristic labels; policy free to learn state-dependent deviations from task reward."
+ },
+ "val0": {
+  "val_reward": -13.467295795422082,
+  "val_reward_std": 0.7532925395175749,
+  "val_weighted_completed": 1138.7942072789606,
+  "val_completion_rate": 0.49225721784776905,
+  "val_weighted_completion_rate": 0.29889611739605265,
+  "val_drop_ratio": 0.4820209973753281,
+  "val_worst_user_drop_ratio": 0.9645925431174509,
+  "val_feasible_rate": 1.0,
+  "val_mean_accuracy_completed": 0.6071949918842765,
+  "val_mean_rho": 0.25,
+  "val_mean_level": 0.0,
+  "val_level_fracs": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "val_mean_pc": 0.25000000852311455,
+  "val_frac_gamma_gt_0dB_active": 0.99375,
+  "val_mean_accuracy_step": 0.4909597864968456,
+  "val_set_entropy": -0.0,
+  "val_set_coverage": 1,
+  "val_set_top1_frac": 1.0,
+  "val_set_hist": [
+   80,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "val_mean_completed_tasks": 1875.5,
+  "val_accuracy_source": "new_v2x_domain",
+  "val_score": -13.467295795422082
+ },
+ "checks": [
+  {
+   "name": "dims.state_dim==77",
+   "ok": true,
+   "detail": "77"
+  },
+  {
+   "name": "dims.n_active_sets==70",
+   "ok": true,
+   "detail": "70"
+  },
+  {
+   "name": "dims.ACTIVE_SETS_first_last",
+   "ok": true,
+   "detail": "(0, 1, 2, 3)..(4, 5, 6, 7)"
+  },
+  {
+   "name": "dims.n_levels==7",
+   "ok": true,
+   "detail": "7"
+  },
+  {
+   "name": "set.logits.shape",
+   "ok": true,
+   "detail": "(6, 70)"
+  },
+  {
+   "name": "rho.logits.shape",
+   "ok": true,
+   "detail": "(6, 8, 7)"
+  },
+  {
+   "name": "pc.mu_sd.shape",
+   "ok": true,
+   "detail": "((6, 1), (1,))"
+  },
+  {
+   "name": "set.sample.dtype_long",
+   "ok": true,
+   "detail": "torch.int64"
+  },
+  {
+   "name": "set.sample.range",
+   "ok": true,
+   "detail": "[46, 61, 66, 14, 37, 5]"
+  },
+  {
+   "name": "rho.sample.dtype_long",
+   "ok": true,
+   "detail": "torch.int64"
+  },
+  {
+   "name": "rho.sample.range",
+   "ok": true,
+   "detail": "[[3, 3, 6, 5, 1, 3, 3, 6], [0, 4, 4, 2, 3, 0, 0, 0], [2, 3, 3, 2, 0, 5, 6, 0], [1, 1, 6, 6, 0, 6, 6, 6], [3, 2, 1, 0, 4, 5, 2, 0], [2, 5, 2, 4, 0, 3, 2, 2]]"
+  },
+  {
+   "name": "rho.rho_table_matches_env_snap",
+   "ok": true,
+   "detail": "rho0=[0.55, 0.55, 1.0, 0.85, 0.3, 0.55, 0.55, 1.0]"
+  },
+  {
+   "name": "pc.map_interior_no_clip",
+   "ok": true,
+   "detail": "pc0=0.5158"
+  },
+  {
+   "name": "pc.torch_np_map_equal",
+   "ok": true,
+   "detail": "4.7469451369686055e-08"
+  },
+  {
+   "name": "pc.raw_target_roundtrip",
+   "ok": true,
+   "detail": "0.05/0.2/0.25/0.5/0.95"
+  },
+  {
+   "name": "joint.logprob_equals_set_plus_rho_plus_pc",
+   "ok": true,
+   "detail": "maxdiff=1.91e-06"
+  },
+  {
+   "name": "joint.logprob.finite",
+   "ok": true,
+   "detail": "[-19.238405227661133, -19.760345458984375, -19.263080596923828, -20.100313186645508, -19.235126495361328, -19.300203323364258]"
+  },
+  {
+   "name": "set.entropy_init_is_ln70",
+   "ok": true,
+   "detail": "ent_s=4.2485 target=4.2485"
+  },
+  {
+   "name": "rho.entropy_init_is_K_ln7",
+   "ok": true,
+   "detail": "ent_r=15.5673 target=15.5673"
+  },
+  {
+   "name": "pc.entropy_matches_analytic_1d_gaussian",
+   "ok": true,
+   "detail": "ent_p=-0.0811 analytic=-0.0811"
+  },
+  {
+   "name": "deterministic.set_is_argmax",
+   "ok": true,
+   "detail": "[0, 0, 0, 0, 0, 0]"
+  },
+  {
+   "name": "deterministic.rho_is_argmax",
+   "ok": true,
+   "detail": "[0, 0, 0, 0, 0, 0, 0, 0]"
+  },
+  {
+   "name": "deterministic.pc_is_mean",
+   "ok": true,
+   "detail": "0.0"
+  },
+  {
+   "name": "backward.grads_finite",
+   "ok": true,
+   "detail": "n_grads=19"
+  },
+  {
+   "name": "backward.set_head_has_grad",
+   "ok": true,
+   "detail": "16.245990753173828"
+  },
+  {
+   "name": "backward.rho_head_has_grad",
+   "ok": true,
+   "detail": "49.31337356567383"
+  },
+  {
+   "name": "backward.pc_log_std_has_grad",
+   "ok": true,
+   "detail": "0.5036056041717529"
+  },
+  {
+   "name": "backward.set_trunk_grad_zero_at_zero_head_init",
+   "ok": true,
+   "detail": "0.0"
+  },
+  {
+   "name": "backward.rho_trunk_grad_zero_at_zero_head_init",
+   "ok": true,
+   "detail": "0.0"
+  },
+  {
+   "name": "step.params_finite",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "backward.set_trunk_has_grad_after_head_update",
+   "ok": true,
+   "detail": "0.0030368256848305464"
+  },
+  {
+   "name": "backward.rho_trunk_has_grad_after_head_update",
+   "ok": true,
+   "detail": "0.011087391525506973"
+  },
+  {
+   "name": "backward.pc_trunk_has_grad",
+   "ok": true,
+   "detail": "87.92828369140625"
+  },
+  {
+   "name": "backward.grads_finite_after_update",
+   "ok": true,
+   "detail": "n_grads=19"
+  },
+  {
+   "name": "joint.logprob_uses_sampled_set_after_head_perturb",
+   "ok": true,
+   "detail": "mean|dlogp|=0.0668"
+  },
+  {
+   "name": "joint.logprob_uses_sampled_level_after_head_perturb",
+   "ok": true,
+   "detail": "mean|dlogp|=0.3896"
+  },
+  {
+   "name": "backward.grads_finite_after_head_perturb",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "env.step_ctx_zf_episode_ok",
+   "ok": true,
+   "detail": "steps=20 reward=-8.424"
+  },
+  {
+   "name": "trainer.env_is_TaskZFEnv",
+   "ok": true,
+   "detail": "TaskZFEnv"
+  },
+  {
+   "name": "trainer.dims",
+   "ok": true,
+   "detail": "(77, 70, 8)"
+  },
+  {
+   "name": "trainer.val_seed_bases_no_overlap",
+   "ok": true,
+   "detail": "(9000000, 9100000, 9200000)"
+  },
+  {
+   "name": "trainer.critic",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "trainer.pc_prior_disclosed",
+   "ok": true,
+   "detail": "prior=0.25 det_pc=0.2500"
+  },
+  {
+   "name": "val0.finite_reward",
+   "ok": true,
+   "detail": "-13.467295795422082"
+  },
+  {
+   "name": "val0.accuracy_source_tagged",
+   "ok": true,
+   "detail": "new_v2x_domain"
+  },
+  {
+   "name": "train.iter1",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "name": "ckpt.iter1_saved",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ckpt.no_tmp_left",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "csv.header_plus_1_row",
+   "ok": true,
+   "detail": "2"
+  },
+  {
+   "name": "train.params_finite_after_iter1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resume.prefers_ckpt_latest",
+   "ok": true,
+   "detail": "E:\\Graduation_project\\project-main\\drl\\runs\\task_drl_zf_selftest\\t20261224_114935_29900\\train\\ckpt_latest.pt"
+  },
+  {
+   "name": "resume.iter_restored",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "name": "resume.weights_equal",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resume.best_restored",
+   "ok": true,
+   "detail": "best=-13.4673 best_iter=0"
+  },
+  {
+   "name": "resume.ep_counter_restored",
+   "ok": true,
+   "detail": "8"
+  },
+  {
+   "name": "resume.optimizer_state_loaded",
+   "ok": true,
+   "detail": "pi_state=19"
+  },
+  {
+   "name": "resume.pc_prior_in_ckpt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resume.trainer_tag_task_ppo_zf",
+   "ok": true,
+   "detail": "task_ppo_zf"
+  },
+  {
+   "name": "resume.continue_iter2",
+   "ok": true,
+   "detail": "2"
+  },
+  {
+   "name": "csv.append_no_duplicate_header",
+   "ok": true,
+   "detail": "n_header=1 n_lines=3"
+  },
+  {
+   "name": "csv.row2_iter_is_2",
+   "ok": true,
+   "detail": "2,0.21,0.215,-8.61199,1.35195,1458.5038,"
+  },
+  {
+   "name": "resume.corrupt_latest_falls_back_to_iter_ckpt",
+   "ok": true,
+   "detail": "ckpt_iter_0002.pt"
+  },
+  {
+   "name": "atomic.rewrite_latest_loadable",
+   "ok": true,
+   "detail": "ckpt_latest.pt"
+  },
+  {
+   "name": "ckpt.no_tmp_left_after_all_saves",
+   "ok": true,
+   "detail": "[]"
+  }
+ ]
+}

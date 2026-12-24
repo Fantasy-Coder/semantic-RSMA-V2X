@@ -2,11 +2,13 @@
 
 > **2026-12-24 最新结果入口（先读这个，下面旧章节均为历史）**
 >
-> 当前主线已改为 **任务级语义 + 离散压缩档位 + 动态 URLLC**，并已完成 V2X 领域 DeepSC 重训与 DRL 训练：
+> 当前主线为 **任务级语义 + 离散压缩档位 + 动态 URLLC + ZF 活跃集传输层**。共两个阶段结果，均完整保留：
 > - 最终报告：[`results/task_drl_FINAL_REPORT.md`](results/task_drl_FINAL_REPORT.md)
+> - **ZF 族最终报告（当前主结果）**：[`results/task_zf_FINAL_REPORT.md`](results/task_zf_FINAL_REPORT.md)
 > - 新精度面：[`../semantic/README.md`](../semantic/README.md)、`../semantic/results/v2x_domain/bleu_vs_rho_snr.json`
-> - 结果摘要（主确认用全新 held-out eval seeds 48–95，48 episodes；5 个训练 seed 0–4）：κ=0 普通 RSMA、λ=8 tasks/slot/user、离散 7 档 ρ、新 V2X 精度表。DRL p4（纯环境奖励、无 SCA 标签）reward **3.6607±0.1705** vs urgency 启发式 **3.5671**（+2.6%，p=.50 不显著）；任务丢包 **4.92% vs 5.68%**（显著更低，p=.007）；wcr **.3178 vs .3304**（显著更低，p=2e−10）；completed 1049.9 vs1044.0（p=.14 不显著）；worst-user drop mean .1246 vs .1270（p=.71）。**结论：DRL 稳定降低整任务丢包，但精度加权完成率/平均精度仍显著落后；reward/完成/最坏公平优势不稳健，不能宣称全面超过启发式或替代 SCA。** 开发集 eval0–47 的 reward3.914 vs3.700 属探索性（曾用于配方选择），不能当 held-out。
-> - 最终汇总：`results/task_drl_final_5seed_heldout48_95_summary.json`（主确认）、`results/task_drl_final_5seed_48ep_summary.json`（开发0–47）、`results/task_baseline_heldout48_95_48ep.json`；图：`results/task_final_*.png`。
+> - **阶段二（ZF 活跃集，当前主结果；held-out 96–143，48 episodes，5 seeds，λ=16=2× 负载）**：闭式 ZF 传输层 + DRL 学活跃集调度/压缩档/功率。DRL **reward 11.713±0.255（五个基线最高）**、**丢包 2.42%（显著低于最强启发式 3.54%，5/5 种子 p≤4e-4）**、wcr 0.646（vs 启发式 0.664 略低、vs queue_top4 0.586 显著高）、可行 100%。涌现行为：2-set 互补 TDMA 轮换、异质 ρ 分档、p_c 自发下探——全部纯奖励学出。跨族对照：同任务协议下丢包减半、wcr 翻倍、reward 3.2×（旧族 tag `task-mrtrz-final`）。
+> - 阶段一（MRT/RZF 族，held-out 48–95）：DRL reward 3.66 vs 启发式 3.57（p=.50 平局）、丢包 4.92% vs 5.68%（显著低）、wcr .318 vs .330（显著低）；业务加权敏感性 `results/task_business_weight_sensitivity.json`。开发集 eval0–47 曾用于配方选择，不能当 held-out。
+> - 汇总：`results/task_drl_zf_final_summary.json`（ZF 主）、`results/task_drl_final_5seed_heldout48_95_summary.json`（阶段一主确认）；图：`results/task_final_*.png`。
 >
 > 下面从“一句话”开始的内容是此前静态/连续速率/共享语义阶段的**历史记录**，仅作方法演进与负结果留档，不应作为当前主结论。
 
