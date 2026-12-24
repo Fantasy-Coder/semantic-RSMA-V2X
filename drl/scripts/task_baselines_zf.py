@@ -349,7 +349,15 @@ def make_queue_top4_factory(cfg: dict):
             q = np.array([sum(int(x[1]) for x in dq) for dq in ctx["queues"]])
             order = np.argsort(-q, kind="stable")
             S = tuple(int(k) for k in sorted(order[: env.active_set_size]))
-            return {"set_idx": S, "rho": np.full(env.K, lv0, dtype=np.int64), "p_c": pc}
+            qmax = float(q[order[0]]) if len(q) else 0.0
+            # 压缩档随积压自适应：积压越大压得越狠（容量优先），积压小则用高档保精度
+            if qmax >= int(cfg.get("hi_q", 30)):
+                lv = np.full(env.K, 0, dtype=np.int64)          # 全员 0.25：清积压
+            elif qmax >= int(cfg.get("mid_q", 12)):
+                lv = np.full(env.K, 1, dtype=np.int64)          # 全员 0.30
+            else:
+                lv = np.full(env.K, int(cfg.get("rho_hi_level", 3)), dtype=np.int64)  # 0.55：保精度
+            return {"set_idx": S, "rho": lv, "p_c": pc}
 
         policy.stats = {"evals": 0, "evals_per_slot": [0] * int(env.dyn.T), "slots": 0}
         return policy
