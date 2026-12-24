@@ -41,6 +41,8 @@ def episode(env, act, idx):
     assert not ep['conservation_gap'] and hist.sum()==ep['completed_tasks']
     assert all(x['feasible'] for x in steps)
     return dict(episode=idx,decision_ms=times,completed_by_slot=hist.tolist(),
+                compute_w=float(np.mean([s['P_comp_w'] for s in steps])),
+                transmit_w=float(np.mean([s['tx_power_w'] for s in steps])),
                 arrived=ep['arrived_tasks'],dropped=ep['dropped_tasks'],
                 pending=ep['pending_tasks_end'],reward=total,
                 wcr=ep['accuracy_weighted_completion_rate'])

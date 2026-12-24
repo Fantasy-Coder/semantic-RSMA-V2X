@@ -28,8 +28,8 @@ def environment(load):
     return env
 
 
-def policy(env, load, seed):
-    path = Path(f'runs/service{load}_s{seed}')
+def policy(env, load, seed, *, prefix="power"):
+    path = Path(f'runs/{prefix}{load}_s{seed}')
     meta = json.loads((path / 'train_summary.json').read_text(encoding='utf8'))
     ck = torch.load(path / 'ckpt_best.pt', map_location='cpu', weights_only=False)
     cfg = ck['cfg']

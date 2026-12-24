@@ -31,10 +31,11 @@ def main():
             diff = rewards['PPO'] - rewards[key]
             half = t.ppf(.975,47)*diff.std(ddof=1)/np.sqrt(48)
             name = '四候选启发式' if key == 'Heuristic' else key
-            notes.append(f'- λ={load}，相对{name}为 {diff.mean():+.4f}，区间 [{diff.mean()-half:+.4f}, {diff.mean()+half:+.4f}]。')
+            notes.append(f'- λ={load}，相对 {name} 为 {diff.mean():+.4f}，区间 [{diff.mean()-half:+.4f}, {diff.mean()+half:+.4f}]。')
     lines += ['', '## PPO 相对基线的奖励差', ''] + notes + [
         '', '先按同一回合平均三个训练种子的奖励，再计算配对差值的 95% t 区间。区间仅反映这些固定模型的回合波动。回合已用于历史分析，比较属复核。区间跨零时无法判定优胜。',
         '', '丢包率按丢弃任务总数除以到达任务总数计算，包含超时和缓冲溢出。最差用户指标先在单回合中取最高用户丢包率再求平均。精度加权完成率按每轮完成任务的语义精度总和除以到达任务数后取平均。',
+        '', '主表保留原基线的动作规则以便纵向核对。PPO 对仅使用公共流的用户固定 ρ=1。将相同处理应用于四候选启发式后，PPO 的奖励优势消失，详见[功率处理对照](power_check.md)。[在线决策时间与任务时延](latency.md)分开测量。',
         '', '[逐回合数据](comparison.json) 按负载、方法、种子、回合组织。每行依次为回合编号、奖励、到达数、丢弃数、精度加权完成率、最差用户丢包率。',
     ]
     Path('results/comparison.md').write_bytes(('\n'.join(lines)+'\n').encode())

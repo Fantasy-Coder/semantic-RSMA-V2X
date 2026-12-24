@@ -24,6 +24,12 @@ def main():
     dist,q,cap = actor.schedule(x)
     rho,mask = actor.compression(q,cap,indices)
     assert torch.all(mask.sum(1)==4)
+    assert torch.all(levels[mask==0] == 6)
+    assert torch.all(rho.entropy()[mask==0] == 0)
+    greedy_idx, greedy_levels, _ = actor.sample(x,True)
+    torch.testing.assert_close(greedy_idx,dist.mode)
+    expected, _ = actor.compression(q,cap,dist.mode)
+    torch.testing.assert_close(greedy_levels,expected.mode)
     assert torch.allclose(dist.probs.sum(1),torch.ones(4))
     changed = actor.compression(q,cap,(indices+1)%70)[1]
     assert (changed!=mask).any(1).all()
@@ -42,7 +48,18 @@ def main():
         torch.testing.assert_close(a,b)
     grad = actor.service_weights.grad
     assert torch.isfinite(grad).all() and grad.abs().sum() > 0
-    print('PPO checks passed')
+    # Same channel and active streams, only the four common-only levels change.
+    group = (0,1,2,3)
+    def step(level):
+        levels = np.array([0]*4+[level]*4)
+        return env.step_ctx_zf(env.make_episode(0),group,levels,.1)[1]
+    original, plain = step(0), step(6)
+    saving = original['P_comp_w']-plain['P_comp_w']
+    expected = 4*env.p.p0*(env.p.load(np.array([.25]))[0]-env.p.load(np.array([1.]))[0])
+    np.testing.assert_allclose(saving,expected)
+    np.testing.assert_allclose(plain['tx_power_w']-original['tx_power_w'],saving)
+    np.testing.assert_allclose(plain['power_used_w'],original['power_used_w'])
+    print(f'PPO checks passed, reallocated {saving:.5f} W')
 
 
 if __name__ == '__main__':

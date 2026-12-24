@@ -330,10 +330,13 @@ def make_maxweight_zf_factory(cfg: dict):
     return factory
 
 
-def match(env, ctx, group, q, pc):
+def match(env, ctx, group, q, pc, idle_plain=False):
     # At minimum rho the compute cost is maximal. Use private rates alone
     # to estimate the highest level that can clear each active queue.
     rho = np.full(env.K, .25)
+    if idle_plain:
+        rho.fill(1.)
+        rho[list(group)] = .25
     p = env.p
     tx = p.P_max - semantic_solver.pcomp_b(p, rho, 0., env.spec.rho_c)
     v = (np.sqrt(ctx['g0'])[:, None] * ctx['mrt']).sum(axis=0)
@@ -341,7 +344,10 @@ def match(env, ctx, group, q, pc):
                               tx, env.waterfill, v / max(np.linalg.norm(v), 1e-30))
     rates = evaluate(ctx['h'], w, rho, p, env.spec)['r_p']
     limit = rates * env.dyn.slot_s / (env.task_sem_bits * np.maximum(q, 1))
-    return np.maximum(0, np.searchsorted(RHO_LEVELS, limit, side='right') - 1)
+    levels = np.maximum(0, np.searchsorted(RHO_LEVELS, limit, side='right') - 1)
+    if idle_plain:
+        levels[rho == 1.] = len(RHO_LEVELS)-1
+    return levels
 
 def maxweight(env):
     # Frozen weights selected on training episodes 0 and 1.
@@ -350,7 +356,7 @@ def maxweight(env):
     return make_maxweight_zf_factory(cfg)(env)
 
 
-def heuristic(env):
+def heuristic(env, *, idle_plain=False):
     room = env.dyn.queue_cap_tasks - np.arange(env.dyn.queue_cap_tasks+1)
     lam = env.lam_tasks_per_user
     risk = lam * poisson.sf(room-1,lam) - room * poisson.sf(room,lam)
@@ -361,7 +367,7 @@ def heuristic(env):
         best = -np.inf
         for ids in ([0,1,2,3],[0,1,2,4],[0,1,3,4],[0,1,2,5]):
             group = tuple(sorted(order[ids]))
-            lv = match(env,ctx,group,q,.05)
+            lv = match(env,ctx,group,q,.05,idle_plain)
             terms = _zf_terms(env,ctx,group,lv,.05,q,urgent)
             score = terms['score']
             if ctx['t']+1 < env.dyn.T:

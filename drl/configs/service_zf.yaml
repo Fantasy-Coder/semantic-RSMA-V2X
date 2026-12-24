@@ -31,6 +31,7 @@ dynamics:
     waterfill: true
 ppo:
   conditional: true
+  idle_plain: true
   learn_service: true
   center_by_slot: true
   rollout: 16

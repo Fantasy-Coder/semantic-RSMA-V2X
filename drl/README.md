@@ -10,6 +10,8 @@
 
 两种基线共用 [baselines.py](hdrl/baselines.py)。PPO 使用 [条件策略](hdrl/conditional_zf.py) 和 [训练器](hdrl/task_ppo_zf.py)，通过语义收益、积压与未完成任务特征学习调度权重，并按时隙对优势值做中心化。策略使用当前信道估算 70 个集合的等功率 ZF 增益，实际传输统一使用注水功率分配。
 
+PPO 仅对当隙有私有流的四个用户学习压缩档。其余四个用户设为 ρ=1，仍参与公共流服务，按原公式计入计算功率。该动作限制只适用于本实验，未修改通信模型。单独的[功率分配复核](results/power_check.md)也将同一处理应用到启发式，以区分压缩规则和学习策略的影响。
+
 ## 统一实验设置
 
 同一 RSU、8 用户、4 天线、κ=0，保留公共流和私有流。每回合 20 个 5 ms 时隙，每用户缓冲 40 个任务，截止期 4 时隙。两档负载为每用户每时隙期望到达 16 或 18 个任务。三种方法共用 [任务模型](hdrl/task_env.py)、[ZF 层](hdrl/task_env_zf.py)、[语义精度表](../semantic/README.md) 及奖励函数。
@@ -18,14 +20,14 @@ MaxWeight 权重沿用历史训练回合 0–1 的选择，紧急任务系数为
 
 ## 复现
 
-在 drl 目录下运行。Git 保存配置、训练日志和结果，权重在本地 runs/service* 目录。缺少权重时先在独立工作副本中训练，避免覆盖已有运行。
+在 drl 目录下运行。Git 保存配置、训练日志和结果，权重在本地 runs/power* 目录。缺少权重时先在独立工作副本中训练，避免覆盖已有运行。
 
 ~~~powershell
 $python = '..\envs\rsma_sem\python.exe'
 & $python -B scripts/check_conditional.py
 foreach ($load in 16,18) {
     foreach ($seed in 0,1,2) {
-        & $python -B scripts/train_task_zf.py --cfg configs/service_zf.yaml --out "service${load}_s${seed}" --seed $seed --set "dynamics.arrival_mean_mbps=$($load * 5).0"
+        & $python -B scripts/train_task_zf.py --cfg configs/service_zf.yaml --out "power${load}_s${seed}" --seed $seed --set "dynamics.arrival_mean_mbps=$($load * 5).0"
     }
 }
 ~~~
