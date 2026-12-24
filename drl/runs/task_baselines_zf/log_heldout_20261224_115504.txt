@@ -1,9 +1,0 @@
-[accuracy] source=new_v2x_domain fallback=False
-[heldout(96-143) fixed_zf        ] n=48 compl/ep=1287.0 drop=0.4527 wcr=0.3059 rew=-12.380±0.663 worstDrop=0.9208 g0dB=0.999 A_act=0.6091 t=0.015s/ep evals/slot=0.0
-[heldout(96-143) queue_top4      ] n=48 compl/ep=2471.2 drop=0.0088 wcr=0.5863 rew=11.169±0.382 worstDrop=0.0261 g0dB=0.994 A_act=0.6057 t=0.015s/ep evals/slot=0.0
-[heldout(96-143) myopic_rate_zf  ] n=48 compl/ep=1633.0 drop=0.3181 wcr=0.3893 rew=-5.286±1.226 worstDrop=0.8661 g0dB=1.000 A_act=0.6104 t=0.094s/ep evals/slot=8.2
-[heldout(96-143) urgency_zf      ] n=48 compl/ep=2383.7 drop=0.0354 wcr=0.6642 rew=11.607±0.697 worstDrop=0.0845 g0dB=1.000 A_act=0.7148 t=0.104s/ep evals/slot=9.4
-[heldout(96-143) random_zf       ] n=48 compl/ep=1768.4 drop=0.2573 wcr=0.4817 rew=-1.052±1.380 worstDrop=0.4515 g0dB=0.996 A_act=0.7020 t=0.016s/ep evals/slot=0.0
-[heldout(96-143) done] wrote E:\Graduation_project\project-main\drl\results\task_zf_baseline_heldout96_143.json
-[heldout] ONE-SHOT run complete; episodes 96-143 were never used for any tuning.
-[done] stage(s)=['heldout'] elapsed=12.0s

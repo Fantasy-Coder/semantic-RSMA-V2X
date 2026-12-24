@@ -1,27 +1,4 @@
-# -*- coding: utf-8 -*-
-"""eval_task_zf.py —— TaskZFEnv 上评估 TaskZFHybridPolicy checkpoint（任务级指标 + ZF 专属）。
-
-用法（在 drl/ 下）：
-    ..\\envs\\rsma_sem\\python.exe scripts\\eval_task_zf.py ^
-        --ckpt runs\\task_drl_zf_smoke\\ckpt_best.pt --tag zf_smoke --seeds 0-23
-
-* 默认 split=eval（TaskZFEnv.for_evaluation：env 7000+i / h 2700000+i /
-  arrival 3700000+i，**最终口径，仅最终评估使用**）；--split val / train 使用
-  训练配置里的验证/训练种子，仅供诊断。冒烟阶段允许 eval 0-5 少量种子，但必须
-  在报告中标注哪些 eval seeds 被看过。
-* 默认确定性：集合头 argmax(logits)，ρ 头 argmax，p_c=μ 的 sigmoid 映射；
-  --stochastic 可采样。
-* ckpt 内自带 cfg（环境/动力学/网络超参），默认直接复用，保证评估与训练同分布；
-  --cfg / --set 可覆盖（如切换 dynamics.arrival_mean_mbps 做负载敏感性）。
-* 任务级输出（同旧 eval_task 风格）：completed_tasks / completion_rate /
-  weighted_completed / accuracy_weighted_completion_rate / drop_ratio /
-  worst_user_drop_ratio / reward / feasible / mean_rho / mean_level。
-* ZF 专属：set 分布（70 桶直方图 + 熵 + 覆盖数 + top set）、mean p_c、
-  γ>0dB（活跃用户）比例、mean γ_active_db、A 均值（accuracy_mean）、
-  level_fracs、注水功率和。
-* 逐 episode rows + summarize_episodes 汇总均写入 JSON。
-"""
-
+"""Evaluate one trained conditional PPO checkpoint."""
 from __future__ import annotations
 
 import argparse
@@ -106,7 +83,7 @@ def main():
     from hdrl.task_env import N_RHO_LEVELS, summarize_episodes
     from hdrl.task_env_zf import TaskZFConfig, TaskZFEnv, ZFConfig
     from hdrl.task_ppo import atomic_write_text
-    from hdrl.task_ppo_zf import TaskZFHybridPolicy, hist_entropy, pc_of_raw_np
+    from hdrl.task_ppo_zf import hist_entropy, pc_of_raw_np
 
     ckpt_path = os.path.abspath(args.ckpt)
     if not os.path.isfile(ckpt_path):
@@ -158,21 +135,14 @@ def main():
 
     n_sets = int(env.n_active_sets)
     from hdrl.conditional_zf import ConditionalPolicy, observation
-    model = ConditionalPolicy(env, pcfg) if pcfg.get("conditional") else TaskZFHybridPolicy(
-        env.state_dim, int(spec.K), n_sets,
-        n_levels=N_RHO_LEVELS,
-        hidden=int(pcfg.get("hidden", 128)),
-        pc_log_std_init=float(pcfg.get("pc_log_std_init", -1.5)),
-        set_temperature=float(pcfg.get("set_temperature", 1.0) or 1.0),
-        rho_temperature=float(pcfg.get("rho_temperature", 1.0) or 1.0),
-    )
+    model = ConditionalPolicy(env, pcfg)
     if not isinstance(ck, dict) or "model" not in ck:
         raise ValueError("checkpoint has no model state dict")
     try:
         model.load_state_dict(ck["model"], strict=True)
     except RuntimeError as e:
         raise RuntimeError(
-            "checkpoint model does not match TaskZFHybridPolicy(state_dim=%d, n_sets=%d, hidden=%d): %s"
+            "checkpoint model does not match ConditionalPolicy(state_dim=%d, n_sets=%d, hidden=%d): %s"
             % (env.state_dim, n_sets, int(pcfg.get("hidden", 128)), e)
         )
     model.eval()

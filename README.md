@@ -10,7 +10,7 @@
 - `code/scripts/`：κ、用户数、最大功率与零相关基线等实验入口。
 - `code/results/`：实验汇总结果（`baseline.json`、`kappa.json`、`k_sweep.json`、`pmax.json`）。
 - `code/configs/v2x_los.yaml`：V2X highway-LOS 主场景配置。
-- [drl/](drl/README.md) 研究动态语义任务调度。当前采用条件 PPO，保留独立动作头 PPO、队列规则和 MaxWeight 对照。
+- [drl/](drl/README.md) 研究动态语义任务调度。主线为改进条件 PPO，基线为 MaxWeight 和四候选启发式。
 - `semantic/`：V2X 领域真实文本语料（32 本汽车/驾驶/公路公版书）、DeepSC 领域重训脚本、新 `A(rho,SNR)` 表与旧表对照；说明见 [`semantic/README.md`](semantic/README.md)。
 - `envs/`：本地 Python 环境（由 `.gitignore` 排除，不入库）。
 

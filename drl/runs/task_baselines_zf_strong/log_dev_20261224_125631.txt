@@ -1,7 +1,0 @@
-[start] stage(s)=['dev'] lambda=16 policy=both
-[accuracy] source=new_v2x_domain fallback=False
-[dev(0-11) maxweight_zf  ] n=12 compl/ep=2437.9 drop=0.0160 wcr=0.6897 rew=12.873±0.316 worstDrop=0.0511 g0dB=1.000 A_act=0.7223 t=5.438s/ep evals/slot=1198.0
-[dev(0-11) mpc1_zf       ] n=12 compl/ep=2428.8 drop=0.0193 wcr=0.6878 rew=12.701±0.543 worstDrop=0.0795 g0dB=1.000 A_act=0.7230 t=5.300s/ep evals/slot=1198.8
-[dev(0-11) paired] vs_baselines=8 refs; vs_drl=2 policies
-[dev(0-11) done] wrote E:\Graduation_project\project-main\drl\results\task_zf_strong_dev.json
-[done] stage(s)=['dev'] elapsed=129.0s

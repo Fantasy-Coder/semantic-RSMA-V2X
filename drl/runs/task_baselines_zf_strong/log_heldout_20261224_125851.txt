@@ -1,7 +1,0 @@
-[start] stage(s)=['heldout'] lambda=16 policy=both
-[accuracy] source=new_v2x_domain fallback=False
-[heldout(96-143) maxweight_zf  ] n=48 compl/ep=2459.3 drop=0.0130 wcr=0.6902 rew=13.082±0.361 worstDrop=0.0390 g0dB=1.000 A_act=0.7209 t=5.356s/ep evals/slot=1198.0
-[heldout(96-143) mpc1_zf       ] n=48 compl/ep=2448.1 drop=0.0174 wcr=0.6886 rew=12.869±0.453 worstDrop=0.0670 g0dB=1.000 A_act=0.7226 t=6.321s/ep evals/slot=1199.5
-[heldout(96-143) paired] vs_baselines=8 refs; vs_drl=2 policies
-[heldout(96-143) done] wrote E:\Graduation_project\project-main\drl\results\task_zf_strong_heldout96_143.json
-[done] stage(s)=['heldout'] elapsed=560.8s

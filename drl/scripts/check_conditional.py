@@ -7,15 +7,15 @@ import torch
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.task_baselines_zf import load_cfg, make_env_zf
+from compare import environment
 from hdrl.conditional_zf import ConditionalPolicy, observation
 
 
 def main():
     torch.manual_seed(0)
     torch.set_num_threads(1)
-    env = make_env_zf(load_cfg(), 18)
-    cfg = yaml.safe_load(Path('configs/conditional_zf.yaml').read_text())['ppo']
+    env = environment(18)
+    cfg = yaml.safe_load(Path('configs/service_zf.yaml').read_text())['ppo']
     actor = ConditionalPolicy(env, cfg)
     contexts = [env.make_episode(i) for i in range(4)]
     x = torch.from_numpy(np.stack([observation(env,c,cfg) for c in contexts]))
@@ -40,16 +40,9 @@ def main():
         assert all(torch.isfinite(g).all() for g in grads) and any(g.abs().sum()>0 for g in grads)
     for a,b in zip(actor.sample(x,True),actor.sample(x,True)):
         torch.testing.assert_close(a,b)
-    service_cfg = yaml.safe_load(Path('configs/service_zf.yaml').read_text())['ppo']
-    torch.manual_seed(0)
-    service = ConditionalPolicy(env, service_cfg)
-    for a,b in zip(actor.sample(x,True),service.sample(x,True)):
-        torch.testing.assert_close(a,b)
-    torch.testing.assert_close(service.joint_log_prob(x,indices,levels,raw),lp)
-    (-service.joint_log_prob(x,indices,levels,raw).mean()).backward()
-    grad = service.service_weights.grad
+    grad = actor.service_weights.grad
     assert torch.isfinite(grad).all() and grad.abs().sum() > 0
-    print('conditional and service PPO checks passed')
+    print('PPO checks passed')
 
 
 if __name__ == '__main__':

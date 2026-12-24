@@ -1,37 +1,4 @@
-# -*- coding: utf-8 -*-
-"""hdrl.task_ppo_zf —— 闭式 ZF 活跃集动作族的任务级分层 PPO（适配 TaskZFEnv）。
-
-在 hdrl.task_ppo（MRT/RZF 下层动作族，task-mrtrz-final 口径，不可动）之上的 ZF
-升级版。GAE/PPO-clip/cosine LR/熵退火/原子 checkpoint/容错 resume/CSV 追加日志/
-val 选 best 机制**复制改造自 hdrl.task_ppo.TaskPPOTrainer**（来源注明；数学与
-工程结构保持一致），动作空间按 TaskZFEnv 重新设计：
-
-  * 集合头 set_net：70-way categorical（state→n_sets logits，零初始化头=均匀
-    先验）；训练采样、评估 argmax；
-  * ρ 头 rho_net：K×7 per-user categorical（与旧 task_ppo 约定一致，直接复用
-    hdrl.task_ppo.CategoricalUpper，零初始化头=均匀先验）；
-  * p_c 头 pc：1 维 Gaussian（GaussianPolicy(state,1)），raw 经 sigmoid 仿射
-    映射 p_c = PC_MIN + (PC_MAX-PC_MIN)·sigmoid(raw) ∈ (0.05, 0.95)。
-    sigmoid 仿射是固定参数无关映射，Jacobian 在 PPO 新旧策略比值中精确相消
-    （与 hdrl/agents.py 高斯策略同一论证），log_prob 在 raw 空间精确。
-
-joint log_prob = logP(set) + Σ_k logP(ρ_k) + logN(raw_p_c)；熵 = 三头之和
-（set 熵 / ρ 熵 / Gaussian 熵，各自独立 ent_coef 退火）。
-
-工程先验披露（红线条目）：train.init_pc_prior（默认 0.25）把 pc.mu 权重置零、
-bias 置 raw=logit((prior-PC_MIN)/(PC_MAX-PC_MIN))，使初始确定性 p_c≈prior。
-依据是 TaskZFEnv 冒烟容量网格最优 p_c≈0.2（私有 ZF 流远比公共流值钱）；这是
-工程先验（非 SCA、非启发式标签），写入 config/run_meta/train_summary/ckpt，训
-练照常由任务奖励学习状态依赖偏离。
-
-红线遵守：纯任务环境奖励训练（无 SCA 标签/解、无 reward shaping）；不从旧
-MRT/RZF checkpoint 热启动（动作空间不同，本文件不提供任何跨动作族 warmstart
-入口）；评估种子 7000+/2700000+/3700000+ 只在最终评估使用（训练内 val 用
-9000000+/9100000+/9200000+）。
-
-新增文件，不修改既有 hdrl 文件。
-"""
-
+"""Conditional PPO training and validation."""
 from __future__ import annotations
 
 import csv
@@ -44,15 +11,13 @@ import time
 
 import numpy as np
 import torch
-import torch.nn as nn
-import torch.nn.functional as F
 
 from .conditional_zf import ConditionalPolicy, observation
-from .agents import CentralCritic, GaussianPolicy
+from .agents import CentralCritic
 from .semantic_accuracy import RHO_LEVELS, load_accuracy_table
 from .task_env import N_RHO_LEVELS
 from .task_env_zf import PC_MAX, PC_MIN, ZFConfig, TaskZFConfig, TaskZFEnv
-from .task_ppo import CategoricalUpper, atomic_torch_save, atomic_write_text
+from .task_ppo import atomic_torch_save, atomic_write_text
 
 
 # ---------------------------------------------------------------------------
@@ -92,163 +57,6 @@ def hist_entropy(counts) -> float:
 
 # ---------------------------------------------------------------------------
 # 策略：集合 categorical + per-user ρ categorical + p_c Gaussian
-# ---------------------------------------------------------------------------
-class SetCategorical(nn.Module):
-    """state(77) → n_sets(70) logits（活跃集分类头；零初始化头=均匀先验）。"""
-
-    def __init__(self, state_dim: int, n_sets: int, hidden: int = 128):
-        super().__init__()
-        self.n_sets = int(n_sets)
-        self.trunk = nn.Sequential(
-            nn.Linear(int(state_dim), int(hidden)),
-            nn.ReLU(),
-            nn.Linear(int(hidden), int(hidden)),
-            nn.ReLU(),
-        )
-        self.head = nn.Linear(int(hidden), self.n_sets)
-        # 零初始化 → 初始均匀分类先验（H=ln n_sets），不偏向任何活跃集
-        nn.init.zeros_(self.head.weight)
-        nn.init.zeros_(self.head.bias)
-
-    def forward(self, x):
-        return self.head(self.trunk(x))  # [B, n_sets]
-
-
-class TaskZFHybridPolicy(nn.Module):
-    """ZF 活跃集任务级分层策略（三头）。
-
-    输入 state 布局与 TaskZFEnv.state_dim 一致（v1 obs_mode: 77 维）。
-      sample(state, deterministic) →
-        (set_idx Long[B], levels Long[B,K], pc_raw [B,1])
-      deterministic=True: set=argmax(set logits), level=argmax(ρ logits),
-        pc_raw=μ（→p_c=μ 的 sigmoid 映射）。
-    """
-
-    def __init__(
-        self,
-        state_dim: int,
-        K: int,
-        n_sets: int,
-        n_levels: int = N_RHO_LEVELS,
-        hidden: int = 128,
-        pc_log_std_init: float = -1.5,
-        rho_levels=RHO_LEVELS,
-        set_temperature: float = 1.0,
-        rho_temperature: float = 1.0,
-    ):
-        super().__init__()
-        self.state_dim = int(state_dim)
-        self.K = int(K)
-        self.n_sets = int(n_sets)
-        self.n_levels = int(n_levels)
-        if len(rho_levels) != self.n_levels:
-            raise ValueError("rho_levels length must equal n_levels")
-        self.register_buffer(
-            "rho_table",
-            torch.tensor([float(x) for x in rho_levels], dtype=torch.float32),
-        )
-        self.set_net = SetCategorical(self.state_dim, self.n_sets, hidden)
-        # ρ 头：与旧 task_ppo 完全同约定（复用 hdrl.task_ppo.CategoricalUpper）
-        self.rho_net = CategoricalUpper(self.state_dim, self.K, self.n_levels, hidden)
-        self.pc = GaussianPolicy(self.state_dim, 1, hidden, pc_log_std_init)
-        for name, t in (("set_temperature", set_temperature), ("rho_temperature", rho_temperature)):
-            if float(t) <= 0.0:
-                raise ValueError(f"{name} must be > 0")
-            setattr(self, name, float(t))
-
-    # ------------------------------------------------------------ set head
-    def set_logits(self, state):
-        """[B, n_sets] logits（含训练温度）。"""
-        return self.set_net(state) / self.set_temperature
-
-    def set_log_prob(self, state, set_idx):
-        """set_idx: LongTensor[B] → log π(set|state) [B]。"""
-        return -F.cross_entropy(
-            self.set_logits(state), set_idx.reshape(-1).long(), reduction="none"
-        )
-
-    def set_entropy(self, state):
-        """每样本 H(Categorical(logits_set))，[B]（可对 logits 求导）。"""
-        dist = torch.distributions.Categorical(logits=self.set_logits(state))
-        return dist.entropy()
-
-    # ------------------------------------------------------------ rho head
-    def rho_logits(self, state):
-        """[B, K, n_levels] logits（含训练温度；同旧 upper_logits 约定）。"""
-        return self.rho_net(state) / self.rho_temperature
-
-    def rho_log_prob(self, state, levels):
-        """levels: LongTensor[B,K]，返回 Σ_k log π(level_k | state) [B]。"""
-        lp = -F.cross_entropy(
-            self.rho_logits(state).reshape(-1, self.n_levels),
-            levels.reshape(-1).long(),
-            reduction="none",
-        ).reshape(-1, self.K)
-        return lp.sum(dim=-1)
-
-    def rho_entropy(self, state):
-        """每样本 Σ_k H(Categorical(logits_k))，[B]（可对 logits 求导）。"""
-        dist = torch.distributions.Categorical(
-            logits=self.rho_logits(state).reshape(-1, self.n_levels)
-        )
-        return dist.entropy().reshape(-1, self.K).sum(dim=-1)
-
-    # ------------------------------------------------------------- pc head
-    def pc_mean_std(self, state):
-        return self.pc.forward(state)  # (mu [B,1], sd [B,1])
-
-    def pc_log_prob(self, state, pc_raw):
-        """log N(pc_raw; μ(state), σ)（out_dim=1 → [B]）。"""
-        return self.pc.log_prob_raw(state, pc_raw)
-
-    def pc_entropy(self):
-        """Gaussian 熵（state 无关标量张量；可对 log_std 求导）。"""
-        return self.pc.entropy()
-
-    # -------------------------------------------------------------- joint
-    def sample(self, state, deterministic: bool = False):
-        """顺序采样三头。返回 (set_idx Long[B], levels Long[B,K], pc_raw [B,1])。"""
-        s_logits = self.set_logits(state)
-        r_logits = self.rho_logits(state)
-        if deterministic:
-            sets = s_logits.argmax(dim=-1)
-            levels = (
-                r_logits.reshape(-1, self.n_levels).argmax(dim=-1).reshape(-1, self.K)
-            )
-            pc_raw = self.pc.forward(state)[0]
-        else:
-            sets = torch.distributions.Categorical(logits=s_logits).sample()
-            levels = (
-                torch.distributions.Categorical(
-                    logits=r_logits.reshape(-1, self.n_levels)
-                )
-                .sample()
-                .reshape(-1, self.K)
-            )
-            mu, sd = self.pc.forward(state)
-            pc_raw = mu + sd * torch.randn_like(mu)
-        return sets.long(), levels.long(), pc_raw
-
-    def joint_log_prob(self, state, set_idx, levels, pc_raw):
-        """log π(set, levels, pc_raw | state)
-        = log Cat(set) + Σ_k log Cat_k(level_k) + log N(pc_raw)。"""
-        return (
-            self.set_log_prob(state, set_idx)
-            + self.rho_log_prob(state, levels)
-            + self.pc_log_prob(state, pc_raw)
-        )
-
-    def joint_entropy(self, state, set_idx=None):
-        """返回 (ent_set_mean, ent_rho_mean, ent_pc)：batch 均值标量 + 高斯熵标量。"""
-        ent_s = self.set_entropy(state).mean()
-        ent_r = self.rho_entropy(state).mean()
-        ent_p = self.pc_entropy()
-        return ent_s, ent_r, ent_p
-
-
-# ---------------------------------------------------------------------------
-# 训练器（GAE/PPO/调度/原子 ckpt/容错 resume/CSV/val 选 best：
-# 复制改造自 hdrl.task_ppo.TaskPPOTrainer，来源注明）
 # ---------------------------------------------------------------------------
 class TaskZFTrainer:
     """TaskZFEnv 上的三头 PPO 训练器（纯任务环境奖励；无 warmstart）。"""
@@ -306,16 +114,7 @@ class TaskZFTrainer:
             raise RuntimeError("env K/M mismatch with spec")
         self.val_ids = list(range(int(self.pcfg.get("val_episodes", 24))))
 
-        self.model = (ConditionalPolicy(self.env, self.pcfg) if self.pcfg.get("conditional") else TaskZFHybridPolicy(
-            self.state_dim,
-            self.K,
-            self.n_sets,
-            n_levels=N_RHO_LEVELS,
-            hidden=int(self.pcfg.get("hidden", 128)),
-            pc_log_std_init=float(self.pcfg.get("pc_log_std_init", -1.5)),
-            set_temperature=float(self.pcfg.get("set_temperature", 1.0) or 1.0),
-            rho_temperature=float(self.pcfg.get("rho_temperature", 1.0) or 1.0),
-        )).to(device)
+        self.model = ConditionalPolicy(self.env, self.pcfg).to(device)
         self.critic = CentralCritic(self.state_dim, hidden=int(self.pcfg.get("hidden", 128))).to(device)
 
         # ---- 工程先验：pc 头均值初始化（披露；非 SCA/非启发式标签）----
@@ -1033,7 +832,5 @@ __all__ = [
     "pc_of_raw_np",
     "pc_raw_of_target",
     "hist_entropy",
-    "SetCategorical",
-    "TaskZFHybridPolicy",
     "TaskZFTrainer",
 ]
