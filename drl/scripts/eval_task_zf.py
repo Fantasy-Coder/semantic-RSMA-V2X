@@ -157,7 +157,8 @@ def main():
         seed_bases = (eb, hb, ab)
 
     n_sets = int(env.n_active_sets)
-    model = TaskZFHybridPolicy(
+    from hdrl.conditional_zf import ConditionalPolicy, observation
+    model = ConditionalPolicy(env, pcfg) if pcfg.get("conditional") else TaskZFHybridPolicy(
         env.state_dim, int(spec.K), n_sets,
         n_levels=N_RHO_LEVELS,
         hidden=int(pcfg.get("hidden", 128)),
@@ -208,7 +209,7 @@ def main():
         level_hist = np.zeros(N_RHO_LEVELS, dtype=np.float64)
         set_hist = np.zeros(n_sets, dtype=np.float64)
         while True:
-            st = torch.as_tensor(np.asarray(ctx["state"], dtype=np.float32)[None, :], dtype=torch.float32)
+            st = torch.as_tensor(observation(env, ctx, pcfg)[None, :], dtype=torch.float32)
             with torch.no_grad():
                 sets_t, levels_t, pc_t = model.sample(st, deterministic=deterministic)
             set_i = int(sets_t.numpy()[0])
@@ -351,6 +352,7 @@ def main():
     out_path = args.out or os.path.join(_DRL, "results", f"task_drl_zf_eval_{tag}.json")
     report = {
         "eval": "task_drl_zf",
+        "effective_lambda": float(env.lam_tasks_per_user),
         "tag": tag,
         "ckpt": ckpt_path,
         "ckpt_iter": ck_iter,
@@ -360,7 +362,7 @@ def main():
         "seeds": seeds,
         "deterministic": deterministic,
         "policy": (
-            "TaskZFHybridPolicy: set argmax/70-way categorical, rho argmax/8x7 "
+            f"{type(model).__name__}: set/70-way categorical, rho/8x7 "
             "categorical, pc Gaussian mu->sigmoid [0.05,0.95]"
         ),
         "elapsed_s": round(elapsed, 3),

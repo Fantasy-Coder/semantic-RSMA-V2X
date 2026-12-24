@@ -522,6 +522,8 @@ def main():
             "n_active_sets": trainer.n_sets, "active_set_size": trainer.active_set_size,
             "n_rho_levels": 7,
         },
+        "policy_class": type(trainer.model).__name__,
+        "effective_lambda": float(trainer.env.lam_tasks_per_user),
         "action_space": "set_idx(0..69 categorical) + rho(8x7 categorical) + p_c(Gaussian->sigmoid [0.05,0.95])",
         "pc_prior": trainer.pc_prior_info,
         "reward": "pure task env reward (no shaping, no SCA)",

@@ -47,6 +47,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from .conditional_zf import ConditionalPolicy, observation
 from .agents import CentralCritic, GaussianPolicy
 from .semantic_accuracy import RHO_LEVELS, load_accuracy_table
 from .task_env import N_RHO_LEVELS
@@ -237,7 +238,7 @@ class TaskZFHybridPolicy(nn.Module):
             + self.pc_log_prob(state, pc_raw)
         )
 
-    def joint_entropy(self, state):
+    def joint_entropy(self, state, set_idx=None):
         """返回 (ent_set_mean, ent_rho_mean, ent_pc)：batch 均值标量 + 高斯熵标量。"""
         ent_s = self.set_entropy(state).mean()
         ent_r = self.rho_entropy(state).mean()
@@ -305,7 +306,7 @@ class TaskZFTrainer:
             raise RuntimeError("env K/M mismatch with spec")
         self.val_ids = list(range(int(self.pcfg.get("val_episodes", 24))))
 
-        self.model = TaskZFHybridPolicy(
+        self.model = (ConditionalPolicy(self.env, self.pcfg) if self.pcfg.get("conditional") else TaskZFHybridPolicy(
             self.state_dim,
             self.K,
             self.n_sets,
@@ -314,7 +315,7 @@ class TaskZFTrainer:
             pc_log_std_init=float(self.pcfg.get("pc_log_std_init", -1.5)),
             set_temperature=float(self.pcfg.get("set_temperature", 1.0) or 1.0),
             rho_temperature=float(self.pcfg.get("rho_temperature", 1.0) or 1.0),
-        ).to(device)
+        )).to(device)
         self.critic = CentralCritic(self.state_dim, hidden=int(self.pcfg.get("hidden", 128))).to(device)
 
         # ---- 工程先验：pc 头均值初始化（披露；非 SCA/非启发式标签）----
@@ -463,7 +464,7 @@ class TaskZFTrainer:
         level_hist = np.zeros(N_RHO_LEVELS, dtype=np.float64)
         set_hist = np.zeros(self.n_sets, dtype=np.float64)
         for t in range(T):
-            states = np.stack([c["state"] for c in ctxs]).astype(np.float32)
+            states = np.stack([observation(self.env, c, self.pcfg) for c in ctxs]).astype(np.float32)
             st = torch.as_tensor(states, dtype=torch.float32, device=self.device)
             sets_t, levels_t, pc_t = self.model.sample(st, deterministic=False)
             sets = sets_t.cpu().numpy().astype(np.int64)
@@ -500,7 +501,7 @@ class TaskZFTrainer:
         PC = torch.as_tensor(np.stack(PC_all).reshape(T * n, -1), dtype=torch.float32, device=self.device)
         with torch.no_grad():
             old_lp = self.model.joint_log_prob(S, SET, LV, PC)
-            vals = self.critic(S).reshape(T, n).cpu().numpy()
+            vals = self.critic(S[:, :self.state_dim]).reshape(T, n).cpu().numpy()
         gamma = float(self.pcfg.get("gamma", 0.95))
         gae_lam = float(self.pcfg.get("gae_lambda", 0.95))
         adv = np.zeros_like(vals, dtype=np.float32)
@@ -619,9 +620,9 @@ class TaskZFTrainer:
                 pi_loss = -torch.min(
                     ratio * a, torch.clamp(ratio, 1.0 - eps, 1.0 + eps) * a
                 ).mean()
-                v = self.critic(S[idx])
+                v = self.critic(S[idx, :self.state_dim])
                 v_loss = torch.mean((v - RET[idx]) ** 2)
-                ent_s, ent_r, ent_p = self.model.joint_entropy(S[idx])
+                ent_s, ent_r, ent_p = self.model.joint_entropy(S[idx], SET[idx])
                 loss = (
                     pi_loss
                     + vloss_coef * v_loss
@@ -697,7 +698,7 @@ class TaskZFTrainer:
                 rho_m = []
                 gam_m = []
                 while True:
-                    st = torch.as_tensor(ctx["state"][None], dtype=torch.float32, device=self.device)
+                    st = torch.as_tensor(observation(self.venv, ctx, self.pcfg)[None], dtype=torch.float32, device=self.device)
                     sets_t, levels_t, pc_t = self.model.sample(st, deterministic=True)
                     set_i = int(sets_t.cpu().numpy()[0])
                     levels = levels_t.cpu().numpy()[0].astype(np.int64)
