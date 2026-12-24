@@ -1,5 +1,6 @@
 # DRL：分层双智能体 PPO 求解 RSMA-B 问题
 
+> **⚠️ 2026-12-24 13:10 重要更正**：已补上真正强的队列感知传统优化基线（Lyapunov-MaxWeight `maxweight_zf`、全ZF动作滚动时域 `mpc1_zf`）。在全新 held-out 96–143（48ep，λ=16）上：**maxweight_zf reward 13.082/drop 1.30%/wcr 0.6902，mpc1_zf 12.869/1.74%/.6886，均显著优于 DRL 5-seed 11.713/2.42%/.6456（四指标 5/5 seed 胜）**。此前“DRL 五个基线最高/最强”的结论作废；DRL 仅保留在线推理约1.2ms/时隙的成本优势。详见 `results/task_zf_strong_notes.md` 与 `results/task_zf_FINAL_REPORT.md` 顶部更新。
 > **2026-12-24 最新结果入口（先读这个，下面旧章节均为历史）**
 >
 > 当前主线为 **任务级语义 + 离散压缩档位 + 动态 URLLC + ZF 活跃集传输层**。共两个阶段结果，均完整保留：

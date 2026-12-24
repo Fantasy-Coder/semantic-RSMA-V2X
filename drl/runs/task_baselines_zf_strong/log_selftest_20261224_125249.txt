@@ -1,0 +1,4 @@
+[start] stage(s)=['selftest'] lambda=16 policy=both
+[accuracy] source=new_v2x_domain fallback=False
+[selftest] passed=41/41 max_score_diff=0.000e+00 max_W_diff=5.722e-17 waterfill_fallbacks=0
+[done] stage(s)=['selftest'] elapsed=0.1s
