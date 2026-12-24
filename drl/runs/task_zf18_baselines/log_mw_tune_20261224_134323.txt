@@ -1,0 +1,21 @@
+[start] stage=mw_tune lambda=18 (goal: capacity boundary)
+[accuracy] source=new_v2x_domain fallback=False
+[mw_tune] lambda=18 on TRAIN seeds episodes [0, 1] (20000/2100000/3000000); n_configs=16
+[mw_tune maxweight_zf_cu2_ca0_cf0          ] drop=0.0227 wcr=0.6806 rew=12.327 t=5.86s/ep
+[mw_tune maxweight_zf_cu2_ca1_cf0          ] drop=0.0227 wcr=0.6806 rew=12.327 t=5.99s/ep
+[mw_tune maxweight_zf_cu2_ca0_cf1          ] drop=0.0285 wcr=0.6743 rew=11.972 t=6.52s/ep
+[mw_tune maxweight_zf_cu2_ca1_cf1          ] drop=0.0285 wcr=0.6743 rew=11.972 t=5.94s/ep
+[mw_tune maxweight_zf_cu4_ca0_cf0          ] drop=0.0227 wcr=0.6806 rew=12.327 t=5.99s/ep
+[mw_tune maxweight_zf_cu4_ca1_cf0          ] drop=0.0227 wcr=0.6806 rew=12.327 t=6.00s/ep
+[mw_tune maxweight_zf_cu4_ca0_cf1          ] drop=0.0285 wcr=0.6743 rew=11.972 t=6.36s/ep
+[mw_tune maxweight_zf_cu4_ca1_cf1          ] drop=0.0285 wcr=0.6743 rew=11.972 t=6.13s/ep
+[mw_tune maxweight_zf_cu8_ca0_cf0          ] drop=0.0227 wcr=0.6806 rew=12.327 t=6.36s/ep
+[mw_tune maxweight_zf_cu8_ca1_cf0          ] drop=0.0227 wcr=0.6806 rew=12.327 t=6.77s/ep
+[mw_tune maxweight_zf_cu8_ca0_cf1          ] drop=0.0285 wcr=0.6743 rew=11.972 t=6.52s/ep
+[mw_tune maxweight_zf_cu8_ca1_cf1          ] drop=0.0285 wcr=0.6743 rew=11.972 t=6.37s/ep
+[mw_tune maxweight_zf_cu16_ca0_cf0         ] drop=0.0227 wcr=0.6806 rew=12.327 t=6.30s/ep
+[mw_tune maxweight_zf_cu16_ca1_cf0         ] drop=0.0227 wcr=0.6806 rew=12.327 t=6.27s/ep
+[mw_tune maxweight_zf_cu16_ca0_cf1         ] drop=0.0285 wcr=0.6743 rew=11.972 t=6.05s/ep
+[mw_tune maxweight_zf_cu16_ca1_cf1         ] drop=0.0285 wcr=0.6743 rew=11.972 t=6.03s/ep
+[mw_tune done] best=maxweight_zf_cu2_ca0_cf0 elapsed=198.968s; wrote E:\Graduation_project\project-main\drl\results\task_zf18_maxweight_tuning.json
+[done] stage=mw_tune elapsed=199.0s

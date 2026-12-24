@@ -1,0 +1,13 @@
+[start] stage=calib lambda=18 (goal: capacity boundary)
+[accuracy] source=new_v2x_domain fallback=False
+[calib lam=18] queue_top4_adapt
+  [queue_top4_adapt  ] n=4 compl/ep=2729.8 drop=0.0268 wcr=0.5793 rew=10.277±0.228 worstDrop=0.0595 t=0.02s/ep evals/slot=0.0
+[calib lam=18] urgency_zf
+  [urgency_zf        ] n=4 compl/ep=2531.8 drop=0.0885 wcr=0.6261 rew=8.674±0.478 worstDrop=0.1771 t=0.10s/ep evals/slot=8.8
+[calib lam=18] maxweight_zf
+  [maxweight_zf      ] n=4 compl/ep=2676.0 drop=0.0426 wcr=0.6674 rew=11.400±0.634 worstDrop=0.0862 t=5.30s/ep evals/slot=1200.6
+[calib lam=18] mpc1_zf
+  [mpc1_zf           ] n=4 compl/ep=2669.2 drop=0.0451 wcr=0.6662 rew=11.273±0.317 worstDrop=0.1442 t=5.30s/ep evals/slot=1203.6
+[calib lam=18] boundary_check: mw_drop=0.0426 q4_drop=0.0268 gap=+1.122 -> OK (boundary region)
+[calib done] wrote E:\Graduation_project\project-main\drl\results\task_zf18_calibration_check.json
+[done] stage=calib elapsed=42.9s
