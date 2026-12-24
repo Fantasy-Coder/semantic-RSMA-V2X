@@ -1,6 +1,6 @@
 # RSMA-V2X 动态语义通信策略
 
-[三种方法的实验结果](results/comparison.md) · [逐回合数据](results/comparison.json) · [唯一训练配置](configs/service_zf.yaml)
+[在线决策耗时与任务完成时延](results/latency.md) · [三种方法的实验结果](results/comparison.md) · [逐回合数据](results/comparison.json) · [唯一训练配置](configs/service_zf.yaml)
 
 | 角色 | 方法 | 决策过程 |
 |---|---|---|
@@ -37,6 +37,13 @@ $python = '..\envs\rsma_sem\python.exe'
 & $python -B scripts/compare.py --verify
 & $python -B scripts/compare.py --workers 4 --out results/comparison.json
 & $python -B scripts/report.py
+~~~
+
+在线耗时单独串行测量。建议在机器空闲时运行，避免与训练、并行复评同时进行。保留主实验的逐回合数据用于自动核对。
+
+~~~powershell
+& $python -B scripts/latency.py
+& $python -B scripts/report_latency.py
 ~~~
 
 静态共享语义优化保留在 [code](../code/README.md)，与动态对照分开。旧实验可从 Git 提交 `a7d5134` 追溯。旧版 MaxWeight 可能跨时隙复用公共波束方向，动态实验以本目录重评结果为准。
