@@ -40,7 +40,13 @@ def episode(env, act, idx):
     ep = finalize_episode(env,ctx,steps,total)
     assert not ep['conservation_gap'] and hist.sum()==ep['completed_tasks']
     assert all(x['feasible'] for x in steps)
+    active = np.concatenate([s["rho"][list(s["active_set"])] for s in steps])
     return dict(episode=idx,decision_ms=times,completed_by_slot=hist.tolist(),
+                active_rho_counts=[int((active == r).sum()) for r in (.25,.30,.40,.55,.70,.85,1.)],
+                common_slots=sum(bool(s["a_bps"].any()) for s in steps),
+                common_power=float(np.mean([s["p_c"] for s in steps])),
+                overflow=sum(s["overflow_dropped_tasks"] for s in steps),
+                expired=sum(s["deadline_dropped_tasks"] for s in steps),
                 compute_w=float(np.mean([s['P_comp_w'] for s in steps])),
                 transmit_w=float(np.mean([s['tx_power_w'] for s in steps])),
                 arrived=ep['arrived_tasks'],dropped=ep['dropped_tasks'],

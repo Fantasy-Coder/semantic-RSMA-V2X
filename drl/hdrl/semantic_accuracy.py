@@ -33,14 +33,16 @@ import numpy as np
 # ---- 离散压缩档位（升序，index 0..6）----
 RHO_LEVELS = (0.25, 0.30, 0.40, 0.55, 0.70, 0.85, 1.00)
 SNR_GRID_DB = (0.0, 5.0, 10.0, 15.0, 20.0)
+CODEC_RATIOS = tuple(d / 16 for d in (4, 5, 7, 9, 12, 14, 16))
 
 # ---- 默认路径：新表优先，旧归档回退 ----
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _DRL_ROOT = os.path.dirname(_HERE)  # .../project-main/drl
 _PROJECT_ROOT = os.path.dirname(_DRL_ROOT)  # .../project-main
 DEFAULT_NEW_TABLE_PATH = os.path.join(
-    _PROJECT_ROOT, "semantic", "results", "v2x_domain", "bleu_vs_rho_snr.json"
+    _PROJECT_ROOT, "semantic", "results", "v2x_domain", "greedy_bleu1.json"
 )
+ROAD_TABLE_PATH = os.path.join(os.path.dirname(DEFAULT_NEW_TABLE_PATH), "road_bleu1.json")
 DEFAULT_ARCHIVE_TABLE_PATH = os.path.join(
     os.path.dirname(_PROJECT_ROOT),
     "_archive",
@@ -182,12 +184,13 @@ class SemanticAccuracyTable:
     def accuracy_levels(self, level, gamma_db) -> np.ndarray:
         """按离散 level index 直接查表（rho 维无需插值）。"""
         lv = np.asarray(level)
-        rho = level_to_rho(lv)
+        level_to_rho(lv)  # validate indices
+        rho = self.rho_grid[lv.astype(int)]
         return self.accuracy(rho, gamma_db)
 
     def row(self, rho) -> np.ndarray:
-        """返回某 rho（四舍五入到档位）在 SNR 网格上的 5 个 BLEU-1 值。"""
-        lv = int(rho_to_level(rho))
+        """返回某 rho（四舍五入到档位）在 SNR 网格上的 BLEU-1 值。"""
+        lv = int(np.argmin(np.abs(self.rho_grid - float(rho))))
         return self.values[lv].copy()
 
 
@@ -252,7 +255,7 @@ def _read_table_file(path: str, source: str, **extra) -> SemanticAccuracyTable:
         "value_name": "BLEU-1",
         "rho_levels_asc": [float(x) for x in rhos],
         "snr_grid_db": [float(x) for x in snrs],
-        "interp": "rho: piecewise-linear/bilinear (levels exact); snr_db: linear, clipped to [0,20]",
+        "interp": f"bilinear; snr_db clipped to [{snrs[0]}, {snrs[-1]}]",
     }
     meta.update(extra)
     return SemanticAccuracyTable(vals, rhos, snrs, meta)

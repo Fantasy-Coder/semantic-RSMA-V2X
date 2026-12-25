@@ -1,0 +1,79 @@
+[train_task_zf] initial val: reward=-3.1041 wc=0.3404 comp=0.6756 drop=0.2379 worst_user_drop=0.3994 rho=0.629 pc=0.000 feas=1.000 setH=4.10
+[train_task_zf] tag=calSDMA16_s2 seed=2 spec=K8M4eta0.6k0s50M state_dim=77 n_sets=70 K=8 T=20 rollout=16 arrival=80Mbps val_episodes=12 select=reward warmstart=none(scratch) accuracy=new_v2x_domain run=E:\Graduation_project\project-main\drl\runs\calSDMA16_s2
+[iter    1  1.59s] r=-2.660 comp=0.677 wc=0.347 drop=0.2222 wd=0.376 feas=1.000 rho=0.635 lvl=3.12 pc=0.000 g>0=0.932 setH=4.10 setCov=68 entS=1.74 entR=1.32 kl=0.0133 nan=0 | val_r=-0.760 val_wc=0.3677 val_drop=0.1917 val_wd=0.2957 val_rho=0.629 val_pc=0.000 val_setH=4.03 val_setCov=64
+[iter    6  0.91s] r=-1.813 comp=0.704 wc=0.367 drop=0.2143 wd=0.347 feas=1.000 rho=0.634 lvl=3.11 pc=0.000 g>0=0.973 setH=4.16 setCov=69 entS=1.55 entR=1.35 kl=0.0386 nan=0
+[iter   11  1.00s] r=5.563 comp=0.858 wc=0.456 drop=0.0762 wd=0.195 feas=1.000 rho=0.641 lvl=3.19 pc=0.000 g>0=0.993 setH=4.09 setCov=68 entS=1.17 entR=1.33 kl=0.0057 nan=0
+[iter   16  0.99s] r=3.324 comp=0.819 wc=0.438 drop=0.1252 wd=0.264 feas=1.000 rho=0.639 lvl=3.16 pc=0.000 g>0=0.999 setH=4.16 setCov=69 entS=0.96 entR=1.21 kl=0.0040 nan=0
+[iter   20  1.67s] r=2.708 comp=0.807 wc=0.428 drop=0.1357 wd=0.289 feas=1.000 rho=0.638 lvl=3.15 pc=0.000 g>0=0.998 setH=4.15 setCov=70 entS=0.94 entR=0.86 kl=0.0110 nan=0 | val_r=4.890 val_wc=0.4524 val_drop=0.0979 val_wd=0.1979 val_rho=0.643 val_pc=0.000 val_setH=4.10 val_setCov=67
+[iter   21  0.94s] r=6.538 comp=0.878 wc=0.472 drop=0.0621 wd=0.141 feas=1.000 rho=0.646 lvl=3.24 pc=0.000 g>0=0.998 setH=4.12 setCov=67 entS=0.86 entR=1.18 kl=0.0067 nan=0
+[iter   26  0.94s] r=3.125 comp=0.813 wc=0.432 drop=0.1272 wd=0.254 feas=1.000 rho=0.637 lvl=3.14 pc=0.000 g>0=0.998 setH=4.15 setCov=70 entS=0.76 entR=0.82 kl=0.0019 nan=0
+[iter   31  0.95s] r=7.075 comp=0.895 wc=0.482 drop=0.0544 wd=0.144 feas=1.000 rho=0.647 lvl=3.25 pc=0.000 g>0=1.000 setH=4.15 setCov=69 entS=0.73 entR=1.10 kl=0.0056 nan=0
+[iter   36  1.16s] r=3.731 comp=0.826 wc=0.441 drop=0.1162 wd=0.249 feas=1.000 rho=0.640 lvl=3.17 pc=0.000 g>0=1.000 setH=4.14 setCov=69 entS=0.68 entR=0.80 kl=0.0032 nan=0
+[iter   40  2.60s] r=3.729 comp=0.833 wc=0.445 drop=0.1194 wd=0.264 feas=1.000 rho=0.637 lvl=3.15 pc=0.000 g>0=0.999 setH=4.13 setCov=70 entS=0.68 entR=0.79 kl=0.0030 nan=0 | val_r=4.721 val_wc=0.4507 val_drop=0.1018 val_wd=0.2419 val_rho=0.640 val_pc=0.000 val_setH=4.04 val_setCov=65
+[iter   41  1.46s] r=7.191 comp=0.898 wc=0.484 drop=0.0511 wd=0.153 feas=1.000 rho=0.648 lvl=3.26 pc=0.000 g>0=0.998 setH=4.13 setCov=70 entS=0.71 entR=1.15 kl=0.0054 nan=0
+[iter   46  1.27s] r=3.497 comp=0.824 wc=0.441 drop=0.1233 wd=0.285 feas=1.000 rho=0.639 lvl=3.16 pc=0.000 g>0=1.000 setH=4.09 setCov=66 entS=0.69 entR=0.80 kl=0.0035 nan=0
+[iter   51  1.24s] r=7.050 comp=0.896 wc=0.484 drop=0.0576 wd=0.164 feas=1.000 rho=0.650 lvl=3.27 pc=0.000 g>0=0.998 setH=4.16 setCov=69 entS=0.74 entR=1.21 kl=0.0082 nan=0
+[iter   56  1.43s] r=4.332 comp=0.840 wc=0.447 drop=0.1046 wd=0.241 feas=1.000 rho=0.637 lvl=3.14 pc=0.000 g>0=1.000 setH=4.13 setCov=70 entS=0.72 entR=0.84 kl=0.0057 nan=0
+[iter   60  2.43s] r=4.307 comp=0.843 wc=0.448 drop=0.1063 wd=0.240 feas=1.000 rho=0.637 lvl=3.13 pc=0.000 g>0=1.000 setH=4.14 setCov=70 entS=0.66 entR=0.79 kl=0.0047 nan=0 | val_r=5.016 val_wc=0.4499 val_drop=0.0936 val_wd=0.2168 val_rho=0.639 val_pc=0.000 val_setH=4.06 val_setCov=68
+[iter   61  1.31s] r=7.308 comp=0.906 wc=0.482 drop=0.0480 wd=0.149 feas=1.000 rho=0.647 lvl=3.23 pc=0.000 g>0=0.998 setH=4.10 setCov=68 entS=0.61 entR=1.13 kl=0.0069 nan=0
+[iter   66  1.33s] r=4.317 comp=0.846 wc=0.449 drop=0.1070 wd=0.257 feas=1.000 rho=0.639 lvl=3.14 pc=0.000 g>0=0.999 setH=4.16 setCov=70 entS=0.63 entR=0.73 kl=0.0096 nan=0
+[iter   71  1.37s] r=7.713 comp=0.915 wc=0.490 drop=0.0416 wd=0.140 feas=1.000 rho=0.648 lvl=3.24 pc=0.000 g>0=0.999 setH=4.08 setCov=69 entS=0.65 entR=1.24 kl=0.0038 nan=0
+[iter   76  1.26s] r=4.228 comp=0.837 wc=0.450 drop=0.1094 wd=0.244 feas=1.000 rho=0.645 lvl=3.21 pc=0.000 g>0=1.000 setH=4.14 setCov=69 entS=0.65 entR=0.92 kl=0.0094 nan=0
+[iter   80  2.00s] r=5.088 comp=0.857 wc=0.457 drop=0.0922 wd=0.219 feas=1.000 rho=0.642 lvl=3.17 pc=0.000 g>0=1.000 setH=4.17 setCov=70 entS=0.57 entR=0.99 kl=0.0030 nan=0 | val_r=5.637 val_wc=0.4581 val_drop=0.0828 val_wd=0.1971 val_rho=0.645 val_pc=0.000 val_setH=4.07 val_setCov=66
+[iter   81  1.18s] r=7.530 comp=0.905 wc=0.489 drop=0.0467 wd=0.147 feas=1.000 rho=0.654 lvl=3.29 pc=0.000 g>0=0.998 setH=4.18 setCov=70 entS=0.65 entR=1.34 kl=0.0155 nan=0
+[iter   86  1.29s] r=3.841 comp=0.835 wc=0.446 drop=0.1177 wd=0.267 feas=1.000 rho=0.639 lvl=3.16 pc=0.000 g>0=0.999 setH=4.12 setCov=70 entS=0.54 entR=0.99 kl=0.0041 nan=0
+[iter   91  1.30s] r=7.509 comp=0.912 wc=0.489 drop=0.0454 wd=0.152 feas=1.000 rho=0.649 lvl=3.25 pc=0.000 g>0=1.000 setH=4.13 setCov=70 entS=0.58 entR=1.40 kl=0.0071 nan=0
+[iter   96  1.42s] r=2.813 comp=0.814 wc=0.429 drop=0.1343 wd=0.279 feas=1.000 rho=0.635 lvl=3.11 pc=0.000 g>0=0.998 setH=4.13 setCov=70 entS=0.52 entR=0.81 kl=0.0029 nan=0
+[iter  100  2.49s] r=3.984 comp=0.835 wc=0.438 drop=0.1095 wd=0.252 feas=1.000 rho=0.633 lvl=3.08 pc=0.000 g>0=1.000 setH=4.13 setCov=68 entS=0.55 entR=0.84 kl=0.0093 nan=0 | val_r=5.065 val_wc=0.4469 val_drop=0.0910 val_wd=0.2106 val_rho=0.634 val_pc=0.000 val_setH=4.02 val_setCov=66
+[iter  101  1.36s] r=7.420 comp=0.907 wc=0.480 drop=0.0461 wd=0.123 feas=1.000 rho=0.641 lvl=3.17 pc=0.000 g>0=0.999 setH=4.14 setCov=70 entS=0.55 entR=1.26 kl=0.0113 nan=0
+[iter  106  1.45s] r=3.469 comp=0.823 wc=0.434 drop=0.1206 wd=0.263 feas=1.000 rho=0.636 lvl=3.12 pc=0.000 g>0=0.999 setH=4.08 setCov=69 entS=0.50 entR=0.90 kl=0.0060 nan=0
+[iter  111  1.12s] r=6.951 comp=0.894 wc=0.477 drop=0.0562 wd=0.158 feas=1.000 rho=0.644 lvl=3.21 pc=0.000 g>0=1.000 setH=4.16 setCov=70 entS=0.54 entR=1.39 kl=0.0033 nan=0
+[iter  116  1.04s] r=3.934 comp=0.836 wc=0.443 drop=0.1140 wd=0.248 feas=1.000 rho=0.636 lvl=3.13 pc=0.000 g>0=0.999 setH=4.16 setCov=70 entS=0.52 entR=0.95 kl=0.0076 nan=0
+[iter  120  1.80s] r=4.243 comp=0.842 wc=0.447 drop=0.1080 wd=0.263 feas=1.000 rho=0.638 lvl=3.14 pc=0.000 g>0=0.997 setH=4.11 setCov=69 entS=0.49 entR=0.87 kl=0.0089 nan=0 | val_r=5.777 val_wc=0.4565 val_drop=0.0780 val_wd=0.1861 val_rho=0.638 val_pc=0.000 val_setH=4.09 val_setCov=68
+[iter  121  1.02s] r=7.401 comp=0.906 wc=0.481 drop=0.0446 wd=0.137 feas=1.000 rho=0.648 lvl=3.23 pc=0.000 g>0=0.999 setH=4.15 setCov=70 entS=0.59 entR=1.26 kl=0.0033 nan=0
+[iter  126  1.02s] r=3.806 comp=0.831 wc=0.441 drop=0.1164 wd=0.253 feas=1.000 rho=0.638 lvl=3.14 pc=0.000 g>0=0.999 setH=4.14 setCov=70 entS=0.50 entR=0.88 kl=0.0021 nan=0
+[iter  131  0.94s] r=7.255 comp=0.903 wc=0.481 drop=0.0495 wd=0.159 feas=1.000 rho=0.649 lvl=3.24 pc=0.000 g>0=0.999 setH=4.09 setCov=67 entS=0.47 entR=1.34 kl=0.0037 nan=0
+[iter  136  1.04s] r=2.694 comp=0.813 wc=0.428 drop=0.1363 wd=0.296 feas=1.000 rho=0.635 lvl=3.10 pc=0.000 g>0=0.999 setH=4.15 setCov=70 entS=0.55 entR=0.69 kl=0.0005 nan=0
+[iter  140  1.72s] r=4.022 comp=0.838 wc=0.443 drop=0.1117 wd=0.273 feas=1.000 rho=0.638 lvl=3.12 pc=0.000 g>0=0.999 setH=4.14 setCov=70 entS=0.48 entR=0.75 kl=0.0006 nan=0 | val_r=5.788 val_wc=0.4573 val_drop=0.0785 val_wd=0.1922 val_rho=0.642 val_pc=0.000 val_setH=4.07 val_setCov=67
+[iter  141  0.99s] r=7.672 comp=0.907 wc=0.483 drop=0.0418 wd=0.131 feas=1.000 rho=0.650 lvl=3.24 pc=0.000 g>0=1.000 setH=4.16 setCov=70 entS=0.53 entR=1.23 kl=0.0087 nan=0
+[iter  146  1.05s] r=3.769 comp=0.836 wc=0.440 drop=0.1157 wd=0.250 feas=1.000 rho=0.636 lvl=3.11 pc=0.000 g>0=0.999 setH=4.07 setCov=68 entS=0.48 entR=0.69 kl=0.0031 nan=0
+[iter  151  1.11s] r=6.932 comp=0.895 wc=0.472 drop=0.0536 wd=0.169 feas=1.000 rho=0.646 lvl=3.19 pc=0.000 g>0=1.000 setH=4.14 setCov=70 entS=0.51 entR=0.97 kl=0.0027 nan=0
+[iter  156  1.04s] r=4.458 comp=0.849 wc=0.448 drop=0.1033 wd=0.249 feas=1.000 rho=0.638 lvl=3.13 pc=0.000 g>0=1.000 setH=4.12 setCov=68 entS=0.47 entR=0.82 kl=0.0029 nan=0
+[iter  160  2.11s] r=3.768 comp=0.834 wc=0.441 drop=0.1168 wd=0.262 feas=1.000 rho=0.638 lvl=3.13 pc=0.000 g>0=1.000 setH=4.13 setCov=70 entS=0.50 entR=0.79 kl=0.0045 nan=0 | val_r=5.798 val_wc=0.4577 val_drop=0.0787 val_wd=0.2076 val_rho=0.641 val_pc=0.000 val_setH=4.05 val_setCov=67
+[iter  161  1.18s] r=7.261 comp=0.901 wc=0.477 drop=0.0478 wd=0.142 feas=1.000 rho=0.648 lvl=3.22 pc=0.000 g>0=0.998 setH=4.16 setCov=70 entS=0.52 entR=1.05 kl=0.0030 nan=0
+[iter  166  1.20s] r=4.297 comp=0.843 wc=0.446 drop=0.1069 wd=0.264 feas=1.000 rho=0.639 lvl=3.13 pc=0.000 g>0=1.000 setH=4.09 setCov=69 entS=0.48 entR=0.78 kl=0.0043 nan=0
+[iter  171  1.03s] r=7.512 comp=0.907 wc=0.481 drop=0.0455 wd=0.137 feas=1.000 rho=0.646 lvl=3.20 pc=0.000 g>0=0.999 setH=4.14 setCov=70 entS=0.48 entR=1.27 kl=0.0070 nan=0
+[iter  176  1.16s] r=4.560 comp=0.847 wc=0.447 drop=0.0998 wd=0.239 feas=1.000 rho=0.636 lvl=3.11 pc=0.000 g>0=0.999 setH=4.13 setCov=70 entS=0.42 entR=0.73 kl=0.0024 nan=0
+[iter  180  1.87s] r=4.085 comp=0.842 wc=0.444 drop=0.1104 wd=0.237 feas=1.000 rho=0.635 lvl=3.10 pc=0.000 g>0=0.999 setH=4.14 setCov=69 entS=0.49 entR=0.80 kl=0.0061 nan=0 | val_r=5.725 val_wc=0.4558 val_drop=0.0795 val_wd=0.1829 val_rho=0.639 val_pc=0.000 val_setH=4.09 val_setCov=69
+[iter  181  1.04s] r=6.935 comp=0.896 wc=0.475 drop=0.0558 wd=0.166 feas=1.000 rho=0.648 lvl=3.22 pc=0.000 g>0=1.000 setH=4.11 setCov=69 entS=0.51 entR=1.14 kl=0.0008 nan=0
+[iter  186  0.99s] r=4.846 comp=0.851 wc=0.449 drop=0.0950 wd=0.220 feas=1.000 rho=0.637 lvl=3.12 pc=0.000 g>0=0.998 setH=4.16 setCov=70 entS=0.45 entR=0.71 kl=0.0043 nan=0
+[iter  191  1.04s] r=7.254 comp=0.904 wc=0.474 drop=0.0482 wd=0.136 feas=1.000 rho=0.641 lvl=3.14 pc=0.000 g>0=1.000 setH=4.14 setCov=70 entS=0.49 entR=0.88 kl=0.0020 nan=0
+[iter  196  1.18s] r=4.703 comp=0.853 wc=0.447 drop=0.0958 wd=0.209 feas=1.000 rho=0.635 lvl=3.09 pc=0.000 g>0=0.998 setH=4.14 setCov=69 entS=0.47 entR=0.49 kl=0.0017 nan=0
+[iter  200  1.86s] r=3.953 comp=0.840 wc=0.441 drop=0.1127 wd=0.248 feas=1.000 rho=0.634 lvl=3.08 pc=0.000 g>0=1.000 setH=4.13 setCov=70 entS=0.46 entR=0.50 kl=0.0007 nan=0 | val_r=5.605 val_wc=0.4538 val_drop=0.0807 val_wd=0.1823 val_rho=0.640 val_pc=0.000 val_setH=4.12 val_setCov=69
+[iter  201  1.02s] r=7.737 comp=0.915 wc=0.481 drop=0.0379 wd=0.114 feas=1.000 rho=0.643 lvl=3.17 pc=0.000 g>0=0.998 setH=4.12 setCov=68 entS=0.47 entR=0.79 kl=0.0013 nan=0
+[iter  206  0.96s] r=4.164 comp=0.839 wc=0.442 drop=0.1065 wd=0.243 feas=1.000 rho=0.637 lvl=3.11 pc=0.000 g>0=1.000 setH=4.11 setCov=69 entS=0.45 entR=0.49 kl=0.0003 nan=0
+[iter  211  0.97s] r=7.111 comp=0.904 wc=0.477 drop=0.0501 wd=0.139 feas=1.000 rho=0.643 lvl=3.17 pc=0.000 g>0=1.000 setH=4.13 setCov=70 entS=0.48 entR=0.80 kl=0.0010 nan=0
+[iter  216  1.03s] r=4.731 comp=0.854 wc=0.452 drop=0.0989 wd=0.245 feas=1.000 rho=0.640 lvl=3.14 pc=0.000 g>0=1.000 setH=4.12 setCov=69 entS=0.43 entR=0.68 kl=0.0002 nan=0
+[iter  220  1.75s] r=4.144 comp=0.846 wc=0.447 drop=0.1092 wd=0.232 feas=1.000 rho=0.637 lvl=3.11 pc=0.000 g>0=1.000 setH=4.12 setCov=69 entS=0.46 entR=0.66 kl=0.0006 nan=0 | val_r=5.834 val_wc=0.4573 val_drop=0.0772 val_wd=0.1863 val_rho=0.642 val_pc=0.000 val_setH=4.12 val_setCov=67
+[iter  221  0.91s] r=7.754 comp=0.911 wc=0.483 drop=0.0394 wd=0.144 feas=1.000 rho=0.647 lvl=3.20 pc=0.000 g>0=0.998 setH=4.12 setCov=70 entS=0.51 entR=0.93 kl=0.0014 nan=0
+[iter  226  1.03s] r=4.174 comp=0.844 wc=0.444 drop=0.1100 wd=0.261 feas=1.000 rho=0.636 lvl=3.10 pc=0.000 g>0=1.000 setH=4.15 setCov=70 entS=0.45 entR=0.52 kl=0.0001 nan=0
+[iter  231  0.96s] r=7.235 comp=0.906 wc=0.479 drop=0.0496 wd=0.147 feas=1.000 rho=0.647 lvl=3.20 pc=0.000 g>0=0.999 setH=4.14 setCov=69 entS=0.45 entR=0.85 kl=0.0002 nan=0
+[iter  236  1.00s] r=5.275 comp=0.865 wc=0.457 drop=0.0852 wd=0.216 feas=1.000 rho=0.638 lvl=3.12 pc=0.000 g>0=1.000 setH=4.16 setCov=70 entS=0.39 entR=0.60 kl=0.0004 nan=0
+[iter  240  1.94s] r=4.560 comp=0.850 wc=0.447 drop=0.1002 wd=0.217 feas=1.000 rho=0.635 lvl=3.09 pc=0.000 g>0=0.998 setH=4.14 setCov=70 entS=0.42 entR=0.48 kl=0.0001 nan=0 | val_r=5.708 val_wc=0.4560 val_drop=0.0794 val_wd=0.1839 val_rho=0.639 val_pc=0.000 val_setH=4.05 val_setCov=68
+[iter  241  1.05s] r=7.720 comp=0.919 wc=0.485 drop=0.0394 wd=0.117 feas=1.000 rho=0.646 lvl=3.19 pc=0.000 g>0=1.000 setH=4.11 setCov=68 entS=0.47 entR=0.78 kl=0.0001 nan=0
+[iter  246  1.13s] r=3.730 comp=0.836 wc=0.438 drop=0.1154 wd=0.274 feas=1.000 rho=0.635 lvl=3.09 pc=0.000 g>0=1.000 setH=4.15 setCov=70 entS=0.44 entR=0.50 kl=0.0002 nan=0
+[iter  251  1.01s] r=7.321 comp=0.908 wc=0.479 drop=0.0464 wd=0.160 feas=1.000 rho=0.644 lvl=3.17 pc=0.000 g>0=0.999 setH=4.13 setCov=69 entS=0.51 entR=0.77 kl=0.0001 nan=0
+[iter  256  1.01s] r=4.412 comp=0.843 wc=0.444 drop=0.1029 wd=0.251 feas=1.000 rho=0.636 lvl=3.10 pc=0.000 g>0=1.000 setH=4.15 setCov=69 entS=0.44 entR=0.51 kl=0.0002 nan=0
+[iter  260  1.90s] r=4.887 comp=0.853 wc=0.448 drop=0.0933 wd=0.203 feas=1.000 rho=0.633 lvl=3.08 pc=0.000 g>0=1.000 setH=4.13 setCov=69 entS=0.39 entR=0.54 kl=0.0000 nan=0 | val_r=5.658 val_wc=0.4559 val_drop=0.0806 val_wd=0.1796 val_rho=0.639 val_pc=0.000 val_setH=4.08 val_setCov=69
+[iter  261  1.04s] r=7.734 comp=0.911 wc=0.482 drop=0.0395 wd=0.130 feas=1.000 rho=0.647 lvl=3.21 pc=0.000 g>0=1.000 setH=4.16 setCov=70 entS=0.49 entR=0.86 kl=0.0000 nan=0
+[iter  266  1.00s] r=3.828 comp=0.838 wc=0.440 drop=0.1150 wd=0.253 feas=1.000 rho=0.634 lvl=3.09 pc=0.000 g>0=0.998 setH=4.11 setCov=69 entS=0.42 entR=0.51 kl=0.0000 nan=0
+[iter  271  0.97s] r=7.649 comp=0.911 wc=0.481 drop=0.0407 wd=0.123 feas=1.000 rho=0.644 lvl=3.17 pc=0.000 g>0=0.999 setH=4.14 setCov=69 entS=0.45 entR=0.83 kl=0.0000 nan=0
+[iter  276  0.98s] r=4.513 comp=0.847 wc=0.445 drop=0.0999 wd=0.234 feas=1.000 rho=0.633 lvl=3.08 pc=0.000 g>0=1.000 setH=4.14 setCov=69 entS=0.42 entR=0.48 kl=0.0000 nan=0
+[iter  280  1.77s] r=4.173 comp=0.847 wc=0.445 drop=0.1087 wd=0.258 feas=1.000 rho=0.635 lvl=3.09 pc=0.000 g>0=0.999 setH=4.14 setCov=70 entS=0.43 entR=0.45 kl=0.0000 nan=0 | val_r=5.658 val_wc=0.4559 val_drop=0.0806 val_wd=0.1796 val_rho=0.639 val_pc=0.000 val_setH=4.08 val_setCov=69
+[iter  281  1.04s] r=7.300 comp=0.910 wc=0.479 drop=0.0480 wd=0.152 feas=1.000 rho=0.644 lvl=3.17 pc=0.000 g>0=0.998 setH=4.15 setCov=70 entS=0.48 entR=0.74 kl=0.0000 nan=0
+[iter  286  1.01s] r=3.792 comp=0.836 wc=0.438 drop=0.1150 wd=0.250 feas=1.000 rho=0.633 lvl=3.07 pc=0.000 g>0=1.000 setH=4.10 setCov=68 entS=0.45 entR=0.46 kl=0.0000 nan=0
+[iter  291  0.96s] r=7.535 comp=0.909 wc=0.480 drop=0.0413 wd=0.133 feas=1.000 rho=0.645 lvl=3.18 pc=0.000 g>0=1.000 setH=4.14 setCov=68 entS=0.46 entR=0.81 kl=0.0000 nan=0
+[iter  296  1.03s] r=4.066 comp=0.842 wc=0.443 drop=0.1107 wd=0.234 feas=1.000 rho=0.634 lvl=3.09 pc=0.000 g>0=1.000 setH=4.17 setCov=70 entS=0.44 entR=0.46 kl=0.0000 nan=0
+[iter  300  1.59s] r=4.606 comp=0.851 wc=0.448 drop=0.1000 wd=0.225 feas=1.000 rho=0.638 lvl=3.12 pc=0.000 g>0=1.000 setH=4.11 setCov=69 entS=0.45 entR=0.49 kl=0.0000 nan=0 | val_r=5.658 val_wc=0.4559 val_drop=0.0806 val_wd=0.1796 val_rho=0.639 val_pc=0.000 val_setH=4.08 val_setCov=69
+[train_task_zf] final val (iter 300): reward=5.6580 wc=0.4559 comp=0.8690 drop=0.0806 worst_user_drop=0.1796 rho=0.639 pc=0.000 feas=1.000 setH=4.08 setCov=69
+[train_task_zf] done 300 iters (total 300) in 345.5s (1.15s/iter) best_iter=220 best_val=5.8344 best_val_reward=5.8344

@@ -130,7 +130,10 @@ def main():
         },
         "policy_class": type(trainer.model).__name__,
         "effective_lambda": float(trainer.env.lam_tasks_per_user),
-        "action_space": "set_idx(0..69 categorical) + rho(8x7 categorical) + p_c(Gaussian->sigmoid [0.05,0.95])",
+        "training_loads": list(trainer.loads),
+        "action_space": ("conditional set + compression + discrete common power"
+                         if trainer.pcfg.get("discrete_power") else "set + compression + continuous power"),
+        "power_levels": list(getattr(trainer.model, "power_levels", ())),
         "pc_prior": trainer.pc_prior_info,
         "reward": "pure task env reward (no shaping, no SCA)",
         "warmstart": None,

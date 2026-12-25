@@ -53,6 +53,8 @@ from .common import (
 )
 from .env import build_W, feats_of, lower_transform
 from .semantic_accuracy import (
+    CODEC_RATIOS,
+    ROAD_TABLE_PATH,
     RHO_LEVELS,
     SNR_GRID_DB,
     level_to_rho,
@@ -132,8 +134,8 @@ class TaskDynamicConfig:
             raise ValueError("arrival_tasks_per_slot must be >= 0")
         if not (0 <= int(self.warmup_slots) < int(self.T)):
             raise ValueError("warmup_slots must satisfy 0 <= warmup_slots < T")
-        if self.gamma_mode not in ("private", "effective"):
-            raise ValueError("gamma_mode must be 'private' or 'effective'")
+        if self.gamma_mode not in ("private", "effective", "split"):
+            raise ValueError("unknown gamma_mode")
         if self.arrival_norm_tasks is not None and float(self.arrival_norm_tasks) <= 0:
             raise ValueError("arrival_norm_tasks must be > 0 when given")
 
@@ -208,6 +210,10 @@ class TaskDynamicEnv:
             if archive_accuracy_path is not None
             else self.dyn.archive_accuracy_path
         )
+        self.calibrated = getattr(self.dyn, 'calibrated_road', False)
+        if self.calibrated and not self.accuracy_path:
+            self.accuracy_path = ROAD_TABLE_PATH
+        self.rho_grid = np.asarray(CODEC_RATIOS if self.calibrated else RHO_LEVELS)
         self._load_accuracy(force=force_reload_accuracy)
 
         # ---- 到达率 / 奖励归一化 ----
@@ -245,13 +251,14 @@ class TaskDynamicEnv:
             force_reload=force,
         )
         # 档位/SNR 网格需与动作空间/表口径一致
-        if not np.allclose(table.rho_grid, np.asarray(RHO_LEVELS), atol=1e-6):
+        if not np.allclose(table.rho_grid, self.rho_grid, atol=1e-6):
             raise ValueError(
-                f"accuracy table rho levels {table.rho_grid.tolist()} != {list(RHO_LEVELS)}"
+                f"accuracy table rho levels {table.rho_grid.tolist()} != {self.rho_grid}"
             )
-        if not np.allclose(table.snr_grid, np.asarray(SNR_GRID_DB), atol=1e-6):
+        grid = np.arange(-10, 31, 5) if self.calibrated else np.asarray(SNR_GRID_DB)
+        if not np.array_equal(table.snr_grid, grid):
             raise ValueError(
-                f"accuracy table SNR grid {table.snr_grid.tolist()} != {list(SNR_GRID_DB)}"
+                f"accuracy table SNR grid {table.snr_grid.tolist()} != {grid}"
             )
         self.accuracy_table = table
         self.accuracy_meta = dict(table.meta)
@@ -286,6 +293,16 @@ class TaskDynamicEnv:
         counts = ctx["rng"].poisson(self.lam_tasks_per_user, size=self.K).astype(np.int64)
         counts = np.maximum(counts, 0)
         t = int(ctx["t"])
+        # Release expired buffer space before admitting this slot's arrivals.
+        expired = np.zeros(self.K, dtype=np.int64)
+        events = 0
+        for k, queue in enumerate(ctx["queues"]):
+            while queue and t - queue[0][0] >= d.deadline_slots:
+                _, count = queue.popleft()
+                expired[k] += count
+                ctx["queue_total"] -= int(count)
+                events += 1
+        ctx["pending_expired"] = expired, events
         ctx["arrived_vec"] = counts.copy()
         ctx["arrived_user"] = ctx["arrived_user"] + counts
         ctx["arrived_tasks_total"] = int(ctx["arrived_tasks_total"]) + int(counts.sum())
@@ -445,10 +462,10 @@ class TaskDynamicEnv:
                 raise ValueError("rho action contains non-finite values")
             if np.any(arr <= 0.0):
                 raise ValueError("continuous rho action must be in (0, 1]")
-            lv = rho_to_level(arr.astype(float))
+            lv = np.argmin(abs(arr[:, None] - self.rho_grid), axis=1)
         else:
             raise ValueError(f"unsupported rho action dtype {arr.dtype}")
-        return lv.astype(np.int64), level_to_rho(lv)
+        return lv.astype(np.int64), self.rho_grid[lv]
 
     def snap_rho_action(self, rho_action) -> np.ndarray:
         """动作 → 实际执行的离散 rho 值（K,）。"""
@@ -527,6 +544,13 @@ class TaskDynamicEnv:
         return self.step_ctx(ctx, rho_action, p_c, beta, alpha, mix)
 
     # ------------------------------------------------------------------- step
+    def split_quality(self, rho, private_db, common_db, private_rate, common_rate):
+        """Bit-share weighted quality proxy, identical for prediction and delivery."""
+        total = private_rate + common_rate
+        share = common_rate / np.maximum(total, 1e-30)
+        private, common = self.accuracy_table.accuracy(rho, np.stack((private_db, common_db)))
+        return private + share * (common - private)
+
     def _finish_ctx(
         self, ctx, rho_level, rho_vals, Pcomp, W, ev, p_c_action=None
     ):
@@ -545,36 +569,27 @@ class TaskDynamicEnv:
         serve_enabled = bool(power_ok and a_feasible)
 
         # ---- gamma：私有 SINR 或含公共流的 effective SINR（线性→dB）----
-        sinr_priv = np.maximum(np.exp2(r_p / B) - 1.0, 0.0)
+        sinr_priv = np.maximum(np.exp2(ev.get("physical_private", r_p) / B) - 1.0, 0.0)
         sinr_eff = np.maximum(np.exp2((r_p + a_vec) / B) - 1.0, 0.0)
         gamma_priv_db = sinr_to_db(sinr_priv)
         gamma_eff_db = sinr_to_db(sinr_eff)
-        if d.gamma_mode == "private":
-            gamma_db = gamma_priv_db
+        if d.gamma_mode in ("private", "split"):
+            gamma_db = np.where((r_p == 0) & (a_vec > 0), ev.get("common_db", gamma_priv_db), gamma_priv_db)
         else:
             gamma_db = gamma_eff_db
         # ---- 真实语义精度 A(rho_k, gamma_k) ----
-        acc_vec = np.clip(
-            np.asarray(
-                self.accuracy_table.accuracy(rho_vals, gamma_db), dtype=float
-            ).reshape(-1),
-            0.0,
-            1.0,
-        )
+        if d.gamma_mode == "split":
+            common_db = ev.get("common_db")
+            if common_db is None:
+                common_db = sinr_to_db(np.expm1(np.log(2.0) * ev["r_c"] / self.p.B_hz))
+            acc_vec = self.split_quality(rho_vals, gamma_priv_db, common_db, r_p, a_vec)
+        else:
+            acc_vec = self.accuracy_table.accuracy(rho_vals, gamma_db)
         if acc_vec.size != K:
             raise RuntimeError("accuracy vector size mismatch")
 
         # ---- 1) 超时：到达于 t0 的任务只能在 t0..t0+D-1 内服务 ----
-        deadline_drop_vec = np.zeros(K, dtype=np.int64)
-        miss_events = 0
-        for k in range(K):
-            dq = ctx["queues"][k]
-            while dq and (t - int(dq[0][0])) >= int(d.deadline_slots):
-                _, cnt = dq.popleft()
-                cnt = int(cnt)
-                deadline_drop_vec[k] += cnt
-                ctx["queue_total"] = int(ctx["queue_total"]) - cnt
-                miss_events += 1
+        deadline_drop_vec, miss_events = ctx.pop("pending_expired")
 
         # ---- 2) 本时隙到达任务的队尾溢出（丢新任务）----
         overflow_vec = np.asarray(
@@ -770,7 +785,7 @@ class TaskDynamicEnv:
             "lower_dim": int(self.lower_dim),
             "n_res_dims": int(self.n_res_dims),
             "beam_residual_scale": float(self.beam_residual_scale),
-            "rho_levels_asc": list(RHO_LEVELS),
+            "rho_levels_asc": self.rho_grid.tolist(),
             "rho_action": "int level index 0..6 per user (0=.25 ... 6=1.0) or float rho (snapped to nearest level)",
             "lower_action": "p_c, beta(K), alpha_mix(K), mix(K) from lower_transform; MRT/RZF hybrid; no residual",
             "gamma_mode": self.dyn.gamma_mode,

@@ -1,3 +1,7 @@
+# 校准后的语义质量表
+
+道路调度使用 [road_bleu1.json](results/v2x_domain/road_bleu1.json)。校准使用冻结权重、修正后的实坐标 AWGN 方差和实际发送维度。运行命令见[正式结果复现说明](../drl/results/calibrated/README.md)。以下保留旧表及历史设置。
+
 # V2X 领域语义精度面重训（2026-12-24）
 
 ## 目的

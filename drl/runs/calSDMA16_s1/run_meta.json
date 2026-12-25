@@ -1,0 +1,74 @@
+{
+ "tag": "calSDMA16_s1",
+ "seed": 1,
+ "iter_start": 0,
+ "resumed_from": null,
+ "cfg_path": "E:\\Graduation_project\\project-main\\drl\\configs\\road_calibrated.yaml",
+ "overrides": [
+  "ppo.sdma_only=true"
+ ],
+ "threads": 1,
+ "torch": "2.14.1+cpu",
+ "dims": {
+  "state_dim": 77,
+  "K": 8,
+  "M": 4,
+  "n_active_sets": 70,
+  "active_set_size": 4,
+  "n_rho_levels": 7
+ },
+ "policy_class": "ConditionalPolicy",
+ "effective_lambda": 16.0,
+ "training_loads": [
+  12,
+  14
+ ],
+ "action_space": "conditional set + compression + discrete common power",
+ "power_levels": [
+  0.0
+ ],
+ "pc_prior": null,
+ "reward": "pure task env reward (no shaping, no SCA)",
+ "warmstart": null,
+ "accuracy_source": "new_v2x_domain",
+ "accuracy_meta": {
+  "source": "new_v2x_domain",
+  "fallback": false,
+  "path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\road_bleu1.json",
+  "mtime": "2026-12-25 15:54:29",
+  "mtime_ns": 1798185269499300800,
+  "size_bytes": 2346,
+  "n_entries": 63,
+  "n_rho": 7,
+  "n_snr": 9,
+  "value_name": "BLEU-1",
+  "rho_levels_asc": [
+   0.25,
+   0.3125,
+   0.4375,
+   0.5625,
+   0.75,
+   0.875,
+   1.0
+  ],
+  "snr_grid_db": [
+   -10.0,
+   -5.0,
+   0.0,
+   5.0,
+   10.0,
+   15.0,
+   20.0,
+   25.0,
+   30.0
+  ],
+  "interp": "bilinear; snr_db clipped to [-10.0, 30.0]",
+  "requested_new_path": "E:\\Graduation_project\\project-main\\semantic\\results\\v2x_domain\\road_bleu1.json",
+  "archive_path": "E:\\Graduation_project\\_archive\\project-main-code-before-engineering-20261222\\results\\sem_deepsc_big\\bleu_vs_rho_snr.json",
+  "new_table_exists": true,
+  "allow_fallback": false,
+  "note": "Using retrained v2x_domain accuracy table."
+ },
+ "lambda_placeholder_note": null,
+ "started_at": "2026-12-25 15:55:19"
+}

@@ -12,10 +12,9 @@ A(ρ,γ) 被裁剪在精度表 0 dB 行；ZF 把活跃用户 SINR 抬到 0 dB �
     env.ACTIVE_SETS（list of tuple）与 env.set_index(set_tuple) 暴露；
     set_idx 也接受 tuple/list 形式的活跃集（自动排序归一）。
   * rho：与 TaskDynamicEnv 完全同约定（整数 dtype=档位 0..6，浮点=取整
-    最近档），作用于**全部 K 个用户**：非活跃用户仍按 c_k=(a_k+r_p_k)/ρ_k
-    从公共流获得速率（r_p_k=0），其计算负载计入 P_comp —— 真实权衡，
-    不硬编码非活跃用户 ρ。
-  * p_c ∈ [0.05, 0.95]：公共流功率占比（浮点，clip）。
+    最近档），全部用户的计算负载计入 P_comp。默认只有调度组参与公共流
+    解码与分配。scheduled_common=False 可复现全体用户解码的旧模式。
+  * p_c ∈ [0, 0.95]：公共流功率占比（浮点，clip）。
 
 波束构造（闭式层，纯 numpy，无学习、无 cvxpy；见 build_zf_beams）：
   1. 活跃集 S（|S|=M），h_S=h[list(S)]（M×M）；W_priv_S = inv(h_S.conj()).T，
@@ -23,10 +22,11 @@ A(ρ,γ) 被裁剪在精度表 0 dB 行；ZF 把活跃用户 SINR 抬到 0 dB �
   2. ZF 增益 g_k = |h_k^H w_k|²（σ²=1）；私有总功率 (1-p_c)·Ptx 闭式注水
      p_k = max(0, μ-1/g_k)，二分求 μ 使 Σp_k=(1-p_c)·Ptx（注水为 0 的用户
      保留 0；zf.waterfill=False 时均匀分配，仅诊断用）；
-  3. 公共波束 v0 = Σ_k sqrt(g0_k)·mrt_k（g0 加权 MRT 和）归一，功率 p_c·Ptx；
+  3. plan_rates 在解码组的加权 MRT 和、等权和及单用户方向中选取
+     最弱用户预测 SINR 最大的方向，无公共任务时将功率还给私有流；
   4. 非活跃用户私有波束行 = 全零；W 形状 (K+1, M)=(9,4)，行序
      [common; user_1..user_8]；
-  5. P_comp = p0·Σ_k load(ρ_k)（全部 K 用户，沿用 p.load），
+  5. P_comp = p0·Σ_k load(ρ_k)（校准版仅计调度集合，历史版计全部 K 用户），
      Ptx = P_max - P_comp（与 TaskDynamicEnv 同口径）；
   6. 用 hdrl.common.evaluate（κ=0 → evaluate_rsma）精确评估，**评估器零修改**；
      服务/队列/奖励/守恒逻辑全部复用 TaskDynamicEnv（子类化，仅替换动作→W）。
@@ -47,7 +47,7 @@ from itertools import combinations
 
 import numpy as np
 
-from .common import CellSpec, evaluate, semantic_solver
+from .common import CellSpec, SemanticEnvironment, evaluate, load_v2_config, semantic_solver, unit_directions
 from .task_env import (
     EVAL_ARRIVAL_SEED_BASE,
     EVAL_ENV_SEED_BASE,
@@ -75,7 +75,7 @@ __all__ = [
     "evaluate_fixed_action_zf",
 ]
 
-PC_MIN = 0.05  # p_c 下限（clip）
+PC_MIN = 0.0  # 允许策略选择纯私有流
 PC_MAX = 0.95  # p_c 上限（clip）
 
 
@@ -98,6 +98,12 @@ class ZFConfig:
 class TaskZFConfig(TaskDynamicConfig):
     """TaskDynamicConfig 全部字段 + zf 子配置。"""
 
+    csi_delay_ms: float = 0.1
+    carrier_ghz: float = 5.9
+    scheduled_common: bool = True
+    road_los_db: float | None = None
+    calibrated_road: bool = False
+    rzf_regularization: float = 0.0
     zf: ZFConfig = field(default_factory=ZFConfig)
 
 
@@ -151,6 +157,7 @@ def build_zf_beams(
     p_c: float,
     Ptx: float,
     waterfill: bool = True,
+    regularization: float = 0.0,
 ):
     """闭式 ZF 活跃集波束 → (W, extras)。
 
@@ -172,7 +179,14 @@ def build_zf_beams(
         )
     # 1) ZF 波束：inv(h_S.conj()).T 逐行归一 → 活跃集内 h_j^H w_k = 0 (j≠k)
     h_S = h[list(S)]
-    Wz = np.linalg.inv(h_S.conj()).T
+    if regularization:
+        if not np.isfinite(regularization) or regularization < 0:
+            raise ValueError("RZF regularization must be finite and nonnegative")
+        gram = h_S.conj() @ h_S.T
+        penalty = regularization * np.trace(gram).real / M
+        Wz = np.linalg.solve(gram + penalty * np.eye(M), h_S.conj()).conj()
+    else:
+        Wz = np.linalg.inv(h_S.conj()).T
     Wz = Wz / np.maximum(np.linalg.norm(Wz, axis=1, keepdims=True), 1e-30)
     # 2) ZF 增益与注水
     A_S = h_S.conj() @ Wz.T  # 理想 = diag(1/||row_k||)，非对角 ~0
@@ -276,6 +290,9 @@ class TaskZFEnv(TaskDynamicEnv):
                 f"got {zf.active_set_size}"
             )
         self.active_set_size = int(zf.active_set_size)
+        if self.calibrated and (self.spec.kappa != 0 or not self.dyn.scheduled_common
+                                or self.dyn.road_los_db is None or self.dyn.gamma_mode != "split"):
+            raise ValueError("Calibrated road requires scheduled RSMA, kappa=0 and split quality")
         self.waterfill = bool(zf.waterfill)
         self.ACTIVE_SETS = active_sets(self.K, self.active_set_size)
         self.n_active_sets = len(self.ACTIVE_SETS)
@@ -362,23 +379,185 @@ class TaskZFEnv(TaskDynamicEnv):
         return cls(spec=spec, dyn=dyn, **kw)
 
     # ------------------------------------------------------------- step
+    def correlation(self):
+        from scipy.special import j0
+        delay = self.dyn.csi_delay_ms
+        if not 0 <= delay <= self.dyn.slot_ms or not self.dyn.carrier_ghz > 0:
+            raise ValueError("Invalid CSI delay or carrier")
+        doppler = self.speed / 3.6 * self.dyn.carrier_ghz * 1e9 / 299792458
+        return float(j0(2 * np.pi * doppler * delay * 1e-3))
+
+    def make_episode(self, idx):
+        ctx = super().make_episode(idx)
+        ctx["aging_rng"] = np.random.default_rng([self.h_seed_base + int(idx), 913])
+        ctx["corr"] = self.correlation()
+        if self.dyn.road_los_db is not None:
+            geometry = SemanticEnvironment(load_v2_config(), seed=self.env_seed_base + int(idx))
+            geometry.channel.reset(self.K, self.speed)
+            ring = geometry.channel.pos
+            distance = np.linalg.norm(ring, axis=1)
+            lane_rng = np.random.default_rng([self.env_seed_base + int(idx), 93])
+            lateral = lane_rng.choice((10., 13.5), size=self.K)
+            longitudinal = np.copysign(np.sqrt(distance**2 - lateral**2 - 6.**2), ring[:, 0])
+            direction = longitudinal / distance
+            # Four-antenna default uses a half-wavelength ULA parallel to the road.
+            phase = np.pi * direction[:, None] * np.arange(self.M)
+            phase -= (2 * np.pi * self.dyn.carrier_ghz * 1e9 / 299792458) * distance[:, None]
+            ctx["road_los"] = np.exp(1j * phase) / np.sqrt(self.M)
+            if self.calibrated:
+                # Stationary latent CN(0,I/M) scatter, independent of Poisson arrivals.
+                ctx["scatter_rng"] = np.random.default_rng([self.h_seed_base + int(idx), 716])
+                self._update_scatter(ctx, initial=True)
+            self._apply_road_direction(ctx)
+            ctx["state"] = self.state_of(ctx)
+        return ctx
+
+    def _apply_road_direction(self, ctx):
+        ctx["scatter_h"] = ctx["h"]
+        scatter = ctx["scatter_h"] / np.sqrt(ctx["g0"])[:, None]
+        mixed = scatter + 10**(self.dyn.road_los_db / 20) * ctx["road_los"]
+        norm = np.maximum(np.linalg.norm(mixed, axis=1, keepdims=True), 1e-30)
+        ctx["h"] = np.sqrt(ctx["g0"])[:, None] * mixed / norm
+        ctx["mrt"], ctx["rzf"] = unit_directions(ctx["h"])
+
+    def _update_scatter(self, ctx, initial=False):
+        rng = ctx["scatter_rng"]
+        shape = (self.K, self.M)
+        z = (rng.normal(size=shape) + 1j*rng.normal(size=shape)) / np.sqrt(2*self.M)
+        if not initial:
+            alpha = self.dyn.channel_rho
+            z = alpha * ctx["latent_scatter"] + np.sqrt(1-alpha**2) * z
+        ctx["latent_scatter"] = z
+        ctx["h"] = z * np.sqrt(ctx["g0"])[:, None]
+
+    def _evolve_channel(self, ctx):
+        if self.calibrated:
+            self._update_scatter(ctx)
+            self._apply_road_direction(ctx)
+            return
+        if "road_los" in ctx:
+            ctx["h"] = ctx["scatter_h"]
+        super()._evolve_channel(ctx)
+        if "road_los" in ctx:
+            self._apply_road_direction(ctx)
+
+    def processing_power(self, rho, active_set):
+        if self.calibrated:
+            return self.p.p0 * float(self.p.load(rho[list(active_set)]).sum())
+        return semantic_solver.pcomp_b(self.p, rho, self.spec.kappa, self.spec.rho_c)
+
+    def plan_rates(self, ctx, W, rho, active_set):
+        """Finalize W's common beam in place and plan tasks from CSIT alone."""
+        corr = ctx["corr"]
+        error_variance = (1 - corr**2) * ctx["g0"] / self.M
+        powers = np.sum(np.abs(W)**2, axis=1)
+        predicted = corr * ctx["h"]
+        common_noise = 1 + error_variance * powers.sum()
+        private_noise = 1 + error_variance * powers[1:].sum()
+        group = np.asarray(active_set, dtype=int) if self.dyn.scheduled_common else np.arange(self.K)
+        members = np.zeros(self.K, dtype=bool)
+        members[group] = True
+        # Private beams and the reserved common power are identical for all.
+        power = np.linalg.norm(W[0])
+        if power > 0:
+            mrt = ctx["mrt"][group]
+            weighted = (np.sqrt(ctx["g0"][group])[:, None] * mrt).sum(axis=0)
+            candidates = np.vstack((weighted, mrt.sum(axis=0), mrt))
+            candidates /= np.maximum(np.linalg.norm(candidates, axis=1, keepdims=True), 1e-30)
+            interference = common_noise + (np.abs(predicted.conj() @ W[1:].T)**2).sum(axis=1)
+            gain = np.abs(predicted.conj() @ candidates.T)**2 / interference[:, None]
+            W[0] = power * candidates[gain[group].min(axis=0).argmax()]
+        gains = np.abs(predicted.conj() @ W.T)**2
+        private_sum = gains[:, 1:].sum(axis=1)
+        own = np.diag(gains[:, 1:])
+        common_rates = self.p.B_hz * np.log2(1 + gains[:, 0] / (common_noise + private_sum))
+        private_interference = np.maximum(private_sum - own, 0.)
+        private = self.p.B_hz * np.log2(1 + own / (private_noise + private_interference))
+        unit = rho * self.task_sem_bits / self.dyn.slot_s
+        budget = float(common_rates[group].min())
+        common = np.zeros(self.K)
+        demand = np.zeros(self.K, dtype=int)
+        urgent = np.zeros_like(demand)
+        for k, queue in enumerate(ctx["queues"]):
+            for arrival, count in queue:
+                left = self.dyn.deadline_slots - (ctx["t"] - arrival)
+                if left > 0:
+                    demand[k] += count
+                    if left == 1:
+                        urgent[k] += count
+        complete = np.floor(private / unit + 1e-9).astype(int)
+        while budget > 0:
+            gap = (complete + 1) * unit - private - common
+            eligible = members & (complete < demand) & (gap <= budget)
+            if not eligible.any():
+                break
+            priority = demand - complete + 2 * np.maximum(urgent - complete, 0)
+            k = np.argmax(np.where(eligible, priority / gap, -1))
+            common[k] += gap[k]
+            budget -= gap[k]
+            complete[k] += 1
+        if power > 0 and not common.any():
+            W[:], _ = build_zf_beams(
+                ctx["h"], ctx["g0"], ctx["mrt"], active_set, 0.,
+                float(powers.sum()), waterfill=self.waterfill,
+                regularization=self.dyn.rzf_regularization,
+            )
+            return self.plan_rates(ctx, W, rho, active_set)
+        # Encode only the private bits needed by the scheduled complete tasks.
+        planned_private = np.maximum(np.minimum(complete, demand) * unit - common, 0.)
+        ev = dict(a=common, r_p=planned_private, predicted_private=private,
+                  r_c=common_rates, r_0c=float(common_rates[group].min()), members=members,
+                  c=(planned_private + common) / rho)
+        # Planning metadata used by the candidate scoring path.
+        power_ok = powers.sum() + self.processing_power(rho, active_set) <= self.p.P_max + 1e-9
+        ev.update(power_ok=bool(power_ok), a_feasible=True, feasible=bool(power_ok),
+                  sum_c_mbps=float(ev["c"].sum() / 1e6))
+        return ev
+
+    def deliver(self, ctx, W, rho, active_set):
+        plan = self.plan_rates(ctx, W, rho, active_set)
+        corr = ctx["corr"]
+        rng = ctx["aging_rng"]
+        noise = rng.normal(size=W[1:].shape) + 1j * rng.normal(size=W[1:].shape)
+        scale = np.sqrt((1 - corr**2) * ctx["g0"] / (2 * self.M))
+        actual = corr * ctx["h"] + scale[:, None] * noise
+        ev = evaluate(actual, W, rho, self.p, self.spec)
+        if self.calibrated:
+            # The static evaluator charges all users; only scheduled codecs run here.
+            comp = self.processing_power(rho, active_set)
+            total = comp + ev["tx_power"]
+            ok = total <= self.p.P_max + 1e-9
+            ev.update(P_comp=comp, power_used=total, power_ok=ok, feasible=ok and ev["a_feasible"])
+        ev["physical_private"] = ev["r_p"]
+        ev["common_db"] = 10 * np.log10(np.maximum(np.exp2(ev["r_c"] / self.p.B_hz) - 1, 1e-12))
+        # Common codeword must be decoded locally before SIC.
+        planned = plan["a"].sum()
+        members = plan["members"]
+        ev["r_0c"] = float(ev["r_c"][members].min())
+        sic = ~members | (ev["r_c"] + 1e-6 >= planned)
+        ev["plan"] = plan
+        ev["sic"] = sic
+        ok = sic & (ev["r_p"] + 1e-6 >= plan["r_p"])
+        ev["r_p"] = np.where(ok, plan["r_p"], 0.)
+        ev["a"] = np.where(sic, plan["a"], 0.)
+        ev["c"] = (ev["r_p"] + ev["a"]) / rho
+        return ev
+
     def step_ctx_zf(self, ctx: dict, set_idx, rho, p_c):
         """执行一步（核心动作接口）。
 
         set_idx：int 0..n_active_sets-1 或 tuple/list 活跃集；
         rho：整数档位 0..6（K,）或连续 rho（K,，自动取整档），作用于全部
              K 个用户（同 TaskDynamicEnv 约定）；
-        p_c：公共流功率占比，clip 到 [0.05, 0.95]。
+        p_c：公共流功率占比，clip 到 [0, 0.95]。
         """
         spec, p = self.spec, self.p
         S = self.ACTIVE_SETS[self._resolve_set_idx(set_idx)]
         rho_level, rho_vals = self.resolve_rho_levels(rho)
-        Pcomp = semantic_solver.pcomp_b(
-            p, rho_vals, float(spec.kappa), float(spec.rho_c)
-        )
+        Pcomp = self.processing_power(rho_vals, S)
         Ptx = max(float(p.P_max) - float(Pcomp), 1e-9)
         p_c_used = self._clip_p_c(p_c)
-        W, zf = build_zf_beams(
+        W, _ = build_zf_beams(
             ctx["h"],
             ctx["g0"],
             ctx["mrt"],
@@ -386,8 +565,9 @@ class TaskZFEnv(TaskDynamicEnv):
             p_c_used,
             Ptx,
             waterfill=self.waterfill,
+            regularization=self.dyn.rzf_regularization,
         )
-        ev = evaluate(ctx["h"], W, rho_vals, p, spec)
+        ev = self.deliver(ctx, W, rho_vals, S)
         r, info, ctx, done = self._finish_ctx(
             ctx, rho_level, rho_vals, float(Pcomp), W, ev, p_c_action=p_c_used
         )
@@ -400,14 +580,12 @@ class TaskZFEnv(TaskDynamicEnv):
             {
                 "active_set": tuple(S),
                 "set_idx": self._set_index_map[tuple(S)],
-                "p_c": float(p_c_used),
+                "p_c": float(info["pcf_actual"]),
                 "gamma_active_db": gamma_active_db,
                 "frac_gamma_gt_0dB_active": float(
                     np.mean(gamma_active_db > 0.0)
                 ),
-                "waterfill_powers": np.asarray(
-                    zf["waterfill_powers"], dtype=float
-                ).copy(),
+                "waterfill_powers": np.sum(np.abs(W[1 + np.asarray(S)])**2, axis=1),
             }
         )
         return r, info, ctx, done
@@ -474,7 +652,7 @@ class TaskZFEnv(TaskDynamicEnv):
                 "env_type": "TaskZFEnv",
                 "lower_action": (
                     "closed-form ZF active set: set_idx (0..n_active_sets-1) "
-                    "+ p_c in [0.05, 0.95]; rho shared with TaskDynamicEnv "
+                    "+ p_c in [0, 0.95]; rho shared with TaskDynamicEnv "
                     "(int level 0..6 or continuous snapped), applied to all "
                     "K users"
                 ),

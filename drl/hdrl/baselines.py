@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 from scipy.stats import poisson
-from .common import evaluate, semantic_solver
+from .candidate_batch import CandidateBatch
 from .semantic_accuracy import RHO_LEVELS, sinr_to_db
 from .task_env_zf import TaskZFEnv, strongest_g0_set, waterfill_powers
 
@@ -71,7 +71,7 @@ def _zf_terms(env, ctx, S, lv, pc, q, urgent, cache=None, w=None):
     p, spec = env.p, env.spec
     zeros = np.zeros(env.K, dtype=float)
     rho_level, rho_vals = env.resolve_rho_levels(lv)
-    key = tuple(int(x) for x in np.asarray(rho_level).reshape(-1))
+    key = (tuple(S) if env.calibrated else (), tuple(rho_level))
     h = ctx["h"]
     g0 = ctx["g0"]
     mrt = ctx["mrt"]
@@ -92,13 +92,11 @@ def _zf_terms(env, ctx, S, lv, pc, q, urgent, cache=None, w=None):
         if key in mem:
             rho_vals, Ptx = mem[key]
         else:
-            Pcomp = semantic_solver.pcomp_b(
-                p, rho_vals, float(spec.kappa), float(spec.rho_c)
-            )
+            Pcomp = env.processing_power(rho_vals, S)
             Ptx = max(float(p.P_max) - float(Pcomp), 1e-9)
             mem[key] = (rho_vals, Ptx)
     else:
-        Pcomp = semantic_solver.pcomp_b(p, rho_vals, float(spec.kappa), float(spec.rho_c))
+        Pcomp = env.processing_power(rho_vals, S)
         Ptx = max(float(p.P_max) - float(Pcomp), 1e-9)
         v0 = np.sum(
             np.sqrt(np.maximum(np.asarray(g0, dtype=float), 0.0))[:, None]
@@ -109,7 +107,7 @@ def _zf_terms(env, ctx, S, lv, pc, q, urgent, cache=None, w=None):
     W, _pw, _fb = _fast_zf_beams(
         h, g0, mrt, S, float(pc), Ptx, bool(env.waterfill), v0
     )
-    ev = evaluate(h, W, rho_vals, p, spec)
+    ev = env.plan_rates(ctx, W, rho_vals, S)
     serve_enabled = bool(ev.get("power_ok", False) and ev.get("a_feasible", False))
     c_bps = np.maximum(np.asarray(ev.get("c", zeros), dtype=float), 0.0)
     cap = np.maximum(
@@ -125,13 +123,14 @@ def _zf_terms(env, ctx, S, lv, pc, q, urgent, cache=None, w=None):
         a_vec = np.asarray(ev.get("a", zeros), dtype=float)
         sinr = np.maximum(np.exp2((r_p + a_vec) / B) - 1.0, 0.0)
     else:
-        sinr = np.maximum(np.exp2(r_p / B) - 1.0, 0.0)
+        rate = np.where((r_p == 0) & (ev["a"] > 0), ev["r_c"], ev["predicted_private"])
+        sinr = np.maximum(np.exp2(rate / B) - 1.0, 0.0)
     gamma_db = sinr_to_db(sinr)
-    acc = np.clip(
-        np.asarray(env.accuracy_table.accuracy(rho_vals, gamma_db), dtype=float),
-        0.0,
-        1.0,
-    )
+    if d.gamma_mode == "split":
+        acc = env.split_quality(rho_vals, sinr_to_db(np.exp2(ev['predicted_private']/B)-1),
+                                sinr_to_db(np.exp2(ev['r_c']/B)-1), r_p, ev['a'])
+    else:
+        acc = env.accuracy_table.accuracy(rho_vals, gamma_db)
     served_w = float(np.dot(served, acc))
     norm = float(env.reward_norm_tasks)
     last = (int(ctx["t"]) + 1) >= int(d.T)
@@ -285,7 +284,8 @@ def make_maxweight_zf_factory(cfg: dict):
         cf = float(cfg.get("cf", 0.0))
         rho_u = int(cfg.get("rho_urgent_level", 0))
         rho_e = int(cfg.get("rho_else_level", 3))
-        pc_grid = [float(x) for x in cfg.get("pc_grid", [0.05, 0.1, 0.2, 0.35, 0.5])]
+        from .conditional_zf import POWER_LEVELS
+        pc_grid = [float(x) for x in cfg.get("pc_grid", POWER_LEVELS if env.calibrated else POWER_LEVELS[:6])]
         outer = int(cfg.get("outer_rounds", 2))
         rho_rounds = int(cfg.get("rho_ascent_rounds", 2))
         final_re = bool(cfg.get("final_reenumerate", True))
@@ -310,11 +310,15 @@ def make_maxweight_zf_factory(cfg: dict):
             cache = {}
             w = q + cu * urgent + ca * age + cf * vq
             rho_init = np.where(urgent > 0, rho_u, rho_e).astype(np.int64)
-            S, rho, pc, terms, counts = _search_action(
-                env, ctx, rho_init, q, urgent, pc_grid, "maxweight", w, cache,
-                outer_rounds=outer, rho_ascent_rounds=rho_rounds,
-                final_reenumerate=final_re,
-            )
+            if env.calibrated and final_re and cfg.get('batch_search', True):
+                batch = CandidateBatch(env, ctx, env.ACTIVE_SETS, q, urgent)
+                S, rho, pc, terms, counts = batch.maxweight(rho_init, pc_grid, w, max(outer,1), rho_rounds)
+            else:
+                S, rho, pc, terms, counts = _search_action(
+                    env, ctx, rho_init, q, urgent, pc_grid, "maxweight", w, cache,
+                    outer_rounds=outer, rho_ascent_rounds=rho_rounds,
+                    final_reenumerate=final_re,
+                )
             # 饥饿 virtual queue 更新（用所选动作的确定性 served）
             vq[:] = np.maximum(0.0, vq + target - terms["served"])
             _record_action(env, stats, pc_grid, pc, rho, S, counts)
@@ -338,13 +342,13 @@ def match(env, ctx, group, q, pc, idle_plain=False):
         rho.fill(1.)
         rho[list(group)] = .25
     p = env.p
-    tx = p.P_max - semantic_solver.pcomp_b(p, rho, 0., env.spec.rho_c)
+    tx = p.P_max - env.processing_power(rho, group)
     v = (np.sqrt(ctx['g0'])[:, None] * ctx['mrt']).sum(axis=0)
     w, _, _ = _fast_zf_beams(ctx['h'], ctx['g0'], ctx['mrt'], group, pc,
                               tx, env.waterfill, v / max(np.linalg.norm(v), 1e-30))
-    rates = evaluate(ctx['h'], w, rho, p, env.spec)['r_p']
+    rates = env.plan_rates(ctx, w, rho, group)['predicted_private']
     limit = rates * env.dyn.slot_s / (env.task_sem_bits * np.maximum(q, 1))
-    levels = np.maximum(0, np.searchsorted(RHO_LEVELS, limit, side='right') - 1)
+    levels = np.maximum(0, np.searchsorted(env.rho_grid, limit, side='right') - 1)
     if idle_plain:
         levels[rho == 1.] = len(RHO_LEVELS)-1
     return levels
@@ -356,7 +360,8 @@ def maxweight(env):
     return make_maxweight_zf_factory(cfg)(env)
 
 
-def heuristic(env, *, idle_plain=False):
+def heuristic(env, *, idle_plain=True, pc=.05, power_levels=None, batch_search=True):
+    powers = (pc,) if power_levels is None else tuple(power_levels)
     room = env.dyn.queue_cap_tasks - np.arange(env.dyn.queue_cap_tasks+1)
     lam = env.lam_tasks_per_user
     risk = lam * poisson.sf(room-1,lam) - room * poisson.sf(room,lam)
@@ -365,16 +370,21 @@ def heuristic(env, *, idle_plain=False):
         q, urgent, _ = queue_fields(env,ctx)
         order = np.argsort(-q,kind='stable')
         best = -np.inf
-        for ids in ([0,1,2,3],[0,1,2,4],[0,1,3,4],[0,1,2,5]):
-            group = tuple(sorted(order[ids]))
-            lv = match(env,ctx,group,q,.05,idle_plain)
-            terms = _zf_terms(env,ctx,group,lv,.05,q,urgent)
-            score = terms['score']
-            if ctx['t']+1 < env.dyn.T:
-                left = (q-terms['served']).astype(int)
-                score -= env.dyn.drop_penalty*risk[left].sum()/env.reward_norm_tasks
-            if score > best:
-                best = score
-                action = dict(set_idx=group,rho=lv,p_c=.05)
+        choices = ([0,1,2,3],[0,1,2,4],[0,1,3,4],[0,1,2,5])
+        groups = [tuple(sorted(order[ids])) for ids in choices]
+        if env.calibrated and batch_search and idle_plain:
+            batch = CandidateBatch(env, ctx, groups, q, urgent)
+            return batch.heuristic(powers, risk, ctx['t']+1 >= env.dyn.T)
+        for group in groups:
+            for pc in powers:
+                lv = match(env,ctx,group,q,pc,idle_plain)
+                terms = _zf_terms(env,ctx,group,lv,pc,q,urgent)
+                score = terms['score']
+                if ctx['t']+1 < env.dyn.T:
+                    left = (q-terms['served']).astype(int)
+                    score -= env.dyn.drop_penalty*risk[left].sum()/env.reward_norm_tasks
+                if score > best:
+                    best = score
+                    action = dict(set_idx=group,rho=lv,p_c=pc)
         return action
     return act

@@ -1,6 +1,8 @@
 """Conditional PPO training and validation."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import csv
 import glob
 import math
@@ -24,22 +26,26 @@ from .task_ppo import atomic_torch_save, atomic_write_text
 # p_c 映射（Gaussian raw → [PC_MIN, PC_MAX]）
 # ---------------------------------------------------------------------------
 def pc_of_raw(raw):
-    """raw（torch 标量/张量）→ p_c∈(PC_MIN, PC_MAX)：sigmoid 仿射（可微）。"""
-    return PC_MIN + (PC_MAX - PC_MIN) * torch.sigmoid(raw)
+    """raw（torch 标量/张量）→ p_c∈[PC_MIN, PC_MAX)：平移 sigmoid 后截断。"""
+    return torch.clamp(torch.sigmoid(raw) - 0.05, min=0.)
 
 
 def pc_of_raw_np(raw) -> float:
     """numpy/float 版（数值稳定 sigmoid；用于把采样 raw 映射给 env）。"""
     x = float(raw)
     if x >= 0.0:
-        return PC_MIN + (PC_MAX - PC_MIN) / (1.0 + math.exp(-x))
+        return 1.0 / (1.0 + math.exp(-x)) - 0.05
     e = math.exp(x)
-    return PC_MIN + (PC_MAX - PC_MIN) * (e / (1.0 + e))
+    return max(0., e / (1.0 + e) - 0.05)
+
+
+def decode_power(model, action):
+    return model.discrete_power_value(action) if model.discrete_power else pc_of_raw_np(action)
 
 
 def pc_raw_of_target(p_c) -> float:
     """目标 p_c → raw（logit 仿射逆）；工程先验偏置初始化用。"""
-    t = (float(p_c) - PC_MIN) / (PC_MAX - PC_MIN)
+    t = float(p_c) + 0.05
     t = min(max(t, 1e-6), 1.0 - 1e-6)
     return float(np.log(t / (1.0 - t)))
 
@@ -105,6 +111,9 @@ class TaskZFTrainer:
             archive_accuracy_path=self.val_dyn.archive_accuracy_path,
             **common,
         )
+        self.loads = tuple(self.pcfg.get("training_loads", ()))
+        self.train_envs = {load: self._at_load(self.env, load) for load in self.loads}
+        self.val_envs = {load: self._at_load(self.venv, load) for load in self.loads}
         self.K = int(self.env.K)
         self.M = int(self.env.M)
         self.state_dim = int(self.env.state_dim)
@@ -116,13 +125,19 @@ class TaskZFTrainer:
 
         self.model = ConditionalPolicy(self.env, self.pcfg).to(device)
         self.critic = CentralCritic(self.state_dim, hidden=int(self.pcfg.get("hidden", 128))).to(device)
+        self.separate_power = self.pcfg.get("separate_power", False)
+        if self.separate_power:
+            if not self.model.discrete_power:
+                raise ValueError("separate_power requires discrete_power")
+            features = self.model.pc[0].in_features
+            self.critic.power_value = CentralCritic(features, hidden=int(self.pcfg["hidden"])).to(device)
 
         # ---- 工程先验：pc 头均值初始化（披露；非 SCA/非启发式标签）----
         # train.init_pc_prior: p_c 目标（默认 0.25）→ mu 权重=0、bias=raw，
         # 初始确定性 p_c≈prior；之后照常由任务奖励学习状态依赖。
         self.pc_prior_info = None
         prior = self.tcfg.get("init_pc_prior")
-        if prior is not None:
+        if prior is not None and not self.model.discrete_power:
             if isinstance(prior, (int, float)):
                 p_t = float(np.clip(float(prior), PC_MIN, PC_MAX))
             else:
@@ -233,20 +248,34 @@ class TaskZFTrainer:
             return None
         if tbl is self.env.accuracy_table and tbl is self.venv.accuracy_table:
             return None
-        for e in (self.env, self.venv):
+        for e in (self.env, self.venv, *self.train_envs.values(), *self.val_envs.values()):
             e.accuracy_table = tbl
             e.accuracy_meta = dict(tbl.meta)
         return dict(tbl.meta)
+
+    @staticmethod
+    def _at_load(template, load):
+        return TaskZFEnv(
+            template.spec, replace(template.dyn, arrival_tasks_per_slot=float(load)),
+            speed_kmh=template.speed, obs_mode=template.obs_mode,
+            env_seed_base=template.env_seed_base, h_seed_base=template.h_seed_base,
+            arrival_seed_base=template.arrival_seed_base,
+            accuracy_path=template.accuracy_path, archive_accuracy_path=template.archive_accuracy_path,
+        )
 
     # ------------------------------------------------------------- sampling
     @torch.no_grad()
     def collect(self, n: int):
         """纯任务环境奖励 rollout（无 reward shaping；红线条目）。"""
+        env = self.env
+        if self.loads:
+            batch_index = self.train_ep_counter // n
+            env = self.train_envs[self.loads[batch_index % len(self.loads)]]
         ctxs = []
         for _ in range(int(n)):
             idx = int(self.train_ep_counter)
             self.train_ep_counter += 1
-            ctxs.append(self.env.make_episode(idx))
+            ctxs.append(env.make_episode(idx))
         T = int(self.env.dyn.T)
         S_all, SET_all, LV_all, PC_all = [], [], [], []
         rew = np.zeros((T, n), dtype=np.float32)
@@ -263,7 +292,7 @@ class TaskZFTrainer:
         level_hist = np.zeros(N_RHO_LEVELS, dtype=np.float64)
         set_hist = np.zeros(self.n_sets, dtype=np.float64)
         for t in range(T):
-            states = np.stack([observation(self.env, c, self.pcfg) for c in ctxs]).astype(np.float32)
+            states = np.stack([observation(env, c, self.pcfg) for c in ctxs]).astype(np.float32)
             st = torch.as_tensor(states, dtype=torch.float32, device=self.device)
             sets_t, levels_t, pc_t = self.model.sample(st, deterministic=False)
             sets = sets_t.cpu().numpy().astype(np.int64)
@@ -274,8 +303,8 @@ class TaskZFTrainer:
             LV_all.append(levels.astype(np.float32))
             PC_all.append(pc_raw.astype(np.float32))
             for i, c in enumerate(ctxs):
-                p_c = pc_of_raw_np(pc_raw[i, 0])
-                r, info, c2, done = self.env.step_ctx_zf(
+                p_c = decode_power(self.model, pc_raw[i, 0])
+                r, info, c2, done = env.step_ctx_zf(
                     c, int(sets[i]), levels[i], p_c
                 )
                 ctxs[i] = c2
@@ -299,8 +328,12 @@ class TaskZFTrainer:
         LV = torch.as_tensor(np.stack(LV_all).reshape(T * n, -1), dtype=torch.float32, device=self.device).long()
         PC = torch.as_tensor(np.stack(PC_all).reshape(T * n, -1), dtype=torch.float32, device=self.device)
         with torch.no_grad():
-            old_lp = self.model.joint_log_prob(S, SET, LV, PC)
+            old_lp = (self.model.log_prob_parts(S, SET, LV, PC) if self.separate_power
+                      else self.model.joint_log_prob(S, SET, LV, PC))
             vals = self.critic(S[:, :self.state_dim]).reshape(T, n).cpu().numpy()
+            if self.separate_power:
+                power_vals = self.critic.power_value(
+                    self.model.power_condition(S, SET, LV)).reshape(T, n).cpu().numpy()
         gamma = float(self.pcfg.get("gamma", 0.95))
         gae_lam = float(self.pcfg.get("gae_lambda", 0.95))
         adv = np.zeros_like(vals, dtype=np.float32)
@@ -312,11 +345,15 @@ class TaskZFTrainer:
             last = delta + gamma * gae_lam * nonterm * last
             adv[t] = last
         ret = adv + vals
+        if self.separate_power:
+            power_adv = ret - power_vals
         if self.pcfg.get("center_by_slot", False):
             # Remove the shared finite-horizon trend with a leave-one-out baseline.
             if n < 2:
                 raise ValueError("center_by_slot requires at least two episodes")
             adv = (adv - adv.mean(axis=1, keepdims=True)) * (n / (n-1))
+            if self.separate_power:
+                power_adv = (power_adv - power_adv.mean(axis=1, keepdims=True)) * (n / (n-1))
         roll = {
             "S": S.cpu().numpy(),
             "set_idx": SET.cpu().numpy(),
@@ -328,6 +365,8 @@ class TaskZFTrainer:
             "adv": adv.reshape(-1).astype(np.float32),
         }
         roll["logp_old_ok"] = bool(np.all(np.isfinite(roll["old_lp"])))
+        if self.separate_power:
+            roll["power_adv"] = power_adv.reshape(-1)
 
         # ---- 任务级统计（来自 episode 终态 ctx）+ ZF 专属 ----
         ep_reward = rew.sum(axis=0).astype(np.float64)
@@ -398,6 +437,10 @@ class TaskZFTrainer:
         OLD = torch.as_tensor(roll["old_lp"], dtype=torch.float32, device=self.device)
         RET = torch.as_tensor(roll["ret"], dtype=torch.float32, device=self.device)
         ADV = torch.as_tensor(adv, dtype=torch.float32, device=self.device)
+        if self.separate_power:
+            power_adv = torch.as_tensor(roll["power_adv"], dtype=torch.float32, device=self.device)
+            power_adv = (power_adv - power_adv.mean()) / (power_adv.std(unbiased=False) + 1e-8)
+            ADV = torch.stack((ADV, power_adv), -1)
         n = S.shape[0]
         bs = min(int(pcfg.get("batch", 256)), n)
         eps = float(pcfg.get("clip", 0.2))
@@ -417,7 +460,8 @@ class TaskZFTrainer:
             ep_nb = 0
             for i0 in range(0, n, bs):
                 idx = perm[i0 : i0 + bs]
-                lp_new = self.model.joint_log_prob(S[idx], SET[idx], LV[idx], PC[idx])
+                log_prob = self.model.log_prob_parts if self.separate_power else self.model.joint_log_prob
+                lp_new = log_prob(S[idx], SET[idx], LV[idx], PC[idx])
                 log_ratio = lp_new - OLD[idx]
                 ratio = torch.exp(log_ratio.clamp(-20.0, 20.0))
                 a = ADV[idx]
@@ -426,7 +470,11 @@ class TaskZFTrainer:
                 ).mean()
                 v = self.critic(S[idx, :self.state_dim])
                 v_loss = torch.mean((v - RET[idx]) ** 2)
-                ent_s, ent_r, ent_p = self.model.joint_entropy(S[idx], SET[idx])
+                if self.separate_power:
+                    condition = self.model.power_condition(S[idx], SET[idx], LV[idx])
+                    v_power = self.critic.power_value(condition)
+                    v_loss = v_loss + torch.mean((v_power - RET[idx]) ** 2)
+                ent_s, ent_r, ent_p = self.model.joint_entropy(S[idx], SET[idx], LV[idx])
                 loss = (
                     pi_loss
                     + vloss_coef * v_loss
@@ -494,7 +542,8 @@ class TaskZFTrainer:
         pc_means, gam_means, acc_means = [], [], []
         try:
             for idx in self.val_ids:
-                ctx = self.venv.make_episode(int(idx))
+                env = self.val_envs[self.loads[idx % len(self.loads)]] if self.loads else self.venv
+                ctx = env.make_episode(int(idx))
                 total = 0.0
                 feas = 0
                 n_steps = 0
@@ -502,12 +551,12 @@ class TaskZFTrainer:
                 rho_m = []
                 gam_m = []
                 while True:
-                    st = torch.as_tensor(observation(self.venv, ctx, self.pcfg)[None], dtype=torch.float32, device=self.device)
+                    st = torch.as_tensor(observation(env, ctx, self.pcfg)[None], dtype=torch.float32, device=self.device)
                     sets_t, levels_t, pc_t = self.model.sample(st, deterministic=True)
                     set_i = int(sets_t.cpu().numpy()[0])
                     levels = levels_t.cpu().numpy()[0].astype(np.int64)
-                    p_c = pc_of_raw_np(float(pc_t.cpu().numpy()[0, 0]))
-                    r, info, ctx, done = self.venv.step_ctx_zf(ctx, set_i, levels, p_c)
+                    p_c = decode_power(self.model, pc_t.item())
+                    r, info, ctx, done = env.step_ctx_zf(ctx, set_i, levels, p_c)
                     total += r
                     feas += int(bool(info["feasible"]))
                     n_steps += 1

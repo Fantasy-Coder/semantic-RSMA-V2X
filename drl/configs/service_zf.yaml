@@ -9,6 +9,8 @@ cell:
 dynamics:
   T: 20
   slot_ms: 5.0
+  csi_delay_ms: 0.1
+  carrier_ghz: 5.9
   channel_rho: 0.8
   task_sem_mbit: 0.025
   deadline_slots: 4
@@ -25,7 +27,7 @@ dynamics:
   gamma_mode: private
   accuracy_path: null
   archive_accuracy_path: null
-  allow_archive_fallback: true
+  allow_archive_fallback: false
   zf:
     active_set_size: 4
     waterfill: true

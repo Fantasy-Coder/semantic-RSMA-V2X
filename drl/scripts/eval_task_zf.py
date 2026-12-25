@@ -83,7 +83,7 @@ def main():
     from hdrl.task_env import N_RHO_LEVELS, summarize_episodes
     from hdrl.task_env_zf import TaskZFConfig, TaskZFEnv, ZFConfig
     from hdrl.task_ppo import atomic_write_text
-    from hdrl.task_ppo_zf import hist_entropy, pc_of_raw_np
+    from hdrl.task_ppo_zf import hist_entropy, decode_power
 
     ckpt_path = os.path.abspath(args.ckpt)
     if not os.path.isfile(ckpt_path):
@@ -184,7 +184,7 @@ def main():
                 sets_t, levels_t, pc_t = model.sample(st, deterministic=deterministic)
             set_i = int(sets_t.numpy()[0])
             levels = levels_t.numpy()[0].astype(np.int64)
-            p_c = pc_of_raw_np(float(pc_t.numpy()[0, 0]))
+            p_c = decode_power(model, pc_t.item())
             r, info, ctx, done = env.step_ctx_zf(ctx, set_i, levels, p_c)
             total_r += float(r)
             served_w += float(info["served_weighted"])

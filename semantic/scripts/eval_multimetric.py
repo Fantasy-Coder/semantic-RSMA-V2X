@@ -73,8 +73,7 @@ def main():
                 b1s, b2s, b4s, ems = [], [], [], []
                 for batch in test_loader:
                     batch = batch.to(device)
-                    pred = model(batch, batch[:, :-1], rho, snr, vocab["<PAD>"])
-                    pred_words = pred.argmax(dim=-1)
+                    pred_words = model.greedy(batch, rho, snr, vocab)
                     for i in range(batch.size(0)):
                         ref = [idx_to_word.get(int(v), "") for v in batch[i].cpu().numpy()]
                         hyp = [idx_to_word.get(int(v), "") for v in pred_words[i].cpu().numpy()]
@@ -96,7 +95,7 @@ def main():
                 print(f"{key}: bleu1={out[key]['bleu1']:.4f} bleu2={out[key]['bleu2']:.4f} "
                       f"bleu4={out[key]['bleu4']:.4f} exact={out[key]['exact']:.4f}", flush=True)
 
-    with open(os.path.join(OUT, "multimetric.json"), "w") as f:
+    with open(os.path.join(OUT, "greedy_multimetric.json"), "w") as f:
         json.dump(out, f, indent=2)
 
     # 按 rho 汇总（SNR 平均）

@@ -23,8 +23,8 @@ Zhao 模型里的标量速率乘子 ρ。输出 = 真实的 BLEU-压缩比曲线
   3. 回退：复杂合成 V2X 生成器（数百句式组合，>500 词汇量）
 
 输出：
-  results/sem_deepsc/bleu_vs_rho_snr.json —— (rho, SNR) → 词级准确率矩阵
-  results/sem_deepsc/accuracy_curve.json  —— A(ρ) 实测点 + power-law / logistic 拟合
+  results/sem_deepsc/greedy_bleu1.json —— (rho, SNR) → 词级准确率矩阵
+  results/sem_deepsc/greedy_curve.json  —— A(ρ) 实测点 + power-law / logistic 拟合
 """
 from __future__ import annotations
 
@@ -453,7 +453,7 @@ class DeepSCVariable(nn.Module):
             self.channel_encoders[key] = VariableChannelCodec(d_model, k_v).build_encoder(rho)
             self.channel_decoders[key] = VariableChannelCodec(d_model, k_v).build_decoder(rho)
 
-    def forward(self, src, trg_inp, rho, snr_db, pad_idx):
+    def receive(self, src, rho, snr_db, pad_idx):
         """前向：编码 → 信道（AWGN）→ 解码。"""
         key = f"rho_{str(rho).replace('.', '_')}"
         if key not in self.channel_encoders:
@@ -462,15 +462,6 @@ class DeepSCVariable(nn.Module):
             key = f"rho_{str(closest).replace('.', '_')}"
 
         src_mask = (src == pad_idx).unsqueeze(-2).float()
-        trg_mask = (trg_inp == pad_idx).unsqueeze(-2).float()
-
-        # 下三角掩码
-        seq_len = trg_inp.size(1)
-        subsequent = np.triu(np.ones((1, seq_len, seq_len)), k=1).astype("uint8")
-        look_ahead = torch.from_numpy(subsequent).float()
-        combined = torch.max(trg_mask, look_ahead)
-
-        # 语义编码
         enc_out = self.encoder(src, src_mask)
         # 信道编码（压缩）
         channel_enc = self.channel_encoders[key](enc_out)
@@ -480,13 +471,38 @@ class DeepSCVariable(nn.Module):
         channel_enc = channel_enc / (power + 1e-8)
         # AWGN 信道
         snr = 10 ** (snr_db / 10)
-        noise_std = 1 / math.sqrt(2 * snr)
+        # Real-valued coordinates, normalized to unit mean square per coordinate.
+        noise_std = 1 / math.sqrt(snr)
         rx_sig = channel_enc + torch.randn_like(channel_enc) * noise_std
         # 信道解码
         channel_dec = self.channel_decoders[key](rx_sig)
         # 语义解码
-        dec_out = self.decoder(trg_inp, channel_dec, combined, src_mask)
-        return dec_out
+        return channel_dec, src_mask
+
+    def decode(self, tokens, memory, src_mask, pad_idx):
+        n = tokens.size(1)
+        causal = torch.ones(n, n, device=tokens.device).triu(1)
+        mask = torch.maximum((tokens == pad_idx).unsqueeze(1).float(), causal)
+        return self.decoder(tokens, memory, mask, src_mask)
+
+    def forward(self, src, trg_inp, rho, snr_db, pad_idx):
+        memory, mask = self.receive(src, rho, snr_db, pad_idx)
+        return self.decode(trg_inp, memory, mask, pad_idx)
+
+    @torch.no_grad()
+    def greedy(self, src, rho, snr_db, vocab):
+        pad = vocab["<PAD>"]
+        memory, mask = self.receive(src, rho, snr_db, pad)
+        prefix = src.new_full((len(src), 1), vocab["<START>"])
+        done = torch.zeros(len(src), dtype=torch.bool, device=src.device)
+        for _ in range(self.max_len - 1):
+            logits = self.decode(prefix, memory, mask, pad)[:, -1]
+            token = logits.argmax(-1).masked_fill(done, pad)
+            prefix = torch.cat((prefix, token[:, None]), dim=1)
+            done |= (token == vocab["<END>"]) | (token == pad)
+            if done.all():
+                break
+        return prefix[:, 1:]
 
 
 # ======================================================================
@@ -558,7 +574,7 @@ def train(model, train_loader, vocab, device, epochs=30, lr=3e-4, prefix_dropout
 
 
 def evaluate_bleu(model, test_loader, vocab, device, rho_list, snr_list):
-    """评估不同 (ρ, SNR) 组合下的词级准确率（BLEU-1 简化版，不依赖 nltk）。"""
+    """评估不同 (ρ, SNR) 组合下的词级准确率（句级 BLEU-1，不依赖 nltk）。"""
     pad_idx = vocab["<PAD>"]
     start_idx = vocab["<START>"]
     end_idx = vocab["<END>"]
@@ -566,14 +582,14 @@ def evaluate_bleu(model, test_loader, vocab, device, rho_list, snr_list):
     model.eval()
 
     def word_accuracy(ref_words, hyp_words):
-        """简化 BLEU-1：匹配的一元词比例。"""
+        """BLEU-1：裁剪精确率乘以长度惩罚。"""
         if not ref_words or not hyp_words:
             return 0.0
         from collections import Counter
         ref_cnt = Counter(ref_words)
         hyp_cnt = Counter(hyp_words)
         match = sum((ref_cnt & hyp_cnt).values())
-        return match / max(len(ref_words), 1)
+        return match / len(hyp_words) * math.exp(min(0, 1 - len(ref_words) / len(hyp_words)))
 
     results = {}
     with torch.no_grad():
@@ -582,9 +598,7 @@ def evaluate_bleu(model, test_loader, vocab, device, rho_list, snr_list):
                 accs = []
                 for batch in test_loader:
                     batch = batch.to(device)
-                    trg_inp = batch[:, :-1]
-                    pred = model(batch, trg_inp, rho, snr, pad_idx)
-                    pred_words = pred.argmax(dim=-1)
+                    pred_words = model.greedy(batch, rho, snr, vocab)
 
                     for i in range(batch.size(0)):
                         ref = []
@@ -620,7 +634,7 @@ def fit_accuracy_curve(results, rho_list, snr_list, out_path):
     两种候选形式：
       power_law: A(ρ) = α₁·ρ^α₂ + α₃
       logistic : A(ρ) = 1/(1+exp(-β₁(ρ-β₂)))
-    输出 accuracy_curve.json，含实测点、两种拟合参数与 R²。
+    输出 greedy_curve.json，含实测点、两种拟合参数与 R²。
     """
     from scipy.optimize import curve_fit
 
@@ -741,6 +755,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--train", action="store_true")
     ap.add_argument("--eval", action="store_true")
+    ap.add_argument("--calibrate-road", action="store_true",
+                    help="Evaluate the frozen traffic codec at physical SNRs and export exact dimensions")
     ap.add_argument("--checkpoint", default=os.path.join(CODE, "results", "sem_deepsc", "best.pth"))
     ap.add_argument("--n-samples", type=int, default=3000)
     ap.add_argument("--epochs", type=int, default=50)
@@ -816,6 +832,26 @@ def main():
         print(f"[sem] saved → {args.checkpoint}")
         args.eval = True
 
+    if args.calibrate_road:
+        if args.train or args.k_v != 16 or sorted(rho_list) != [.25,.30,.40,.55,.70,.85,1.]:
+            ap.error("Road calibration requires the frozen seven-head, 16-dimensional codec")
+        if set(train_sents).intersection(test_sents):
+            raise ValueError("Duplicate sentences across calibration split")
+        model.load_state_dict(torch.load(args.checkpoint, map_location=device, weights_only=True))
+        heads = sorted(rho_list)
+        dims = [model.channel_encoders[f"rho_{str(r).replace('.', '_')}"][-1].out_features
+                for r in heads]
+        snrs = list(range(-10, 31, 5))
+        scores = evaluate_bleu(model, test_loader, vocab, device, heads, snrs)
+        result = dict(rho_levels_asc=[d / args.k_v for d in dims], snr_grid_db=snrs,
+                      values_bleu1=[[scores[f"rho={r:.3f}_snr={db}dB"] for db in snrs] for r in heads],
+                      nominal_heads=heads, dimensions=dims, calibration_sentences=len(test_ds),
+                      noise="real unit power, variance 10^(-SNR_dB/10)", seed=args.seed)
+        target = os.path.join(os.path.dirname(args.checkpoint), "road_bleu1.json")
+        with open(target + ".tmp", "w", encoding="utf8") as f:
+            json.dump(result, f, indent=2)
+        os.replace(target + ".tmp", target)
+        return
     if args.eval:
         if not args.train:
             model.load_state_dict(torch.load(args.checkpoint, map_location=device))
@@ -826,13 +862,13 @@ def main():
 
         # 保存结果
         out_dir = os.path.dirname(args.checkpoint)
-        with open(os.path.join(out_dir, "bleu_vs_rho_snr.json"), "w") as f:
+        with open(os.path.join(out_dir, "greedy_bleu1.json"), "w") as f:
             json.dump(results, f, indent=2)
-        print(f"[sem] results → {os.path.join(out_dir, 'bleu_vs_rho_snr.json')}")
+        print(f"[sem] results → {os.path.join(out_dir, 'greedy_bleu1.json')}")
 
         # 拟合 A(rho) 曲线
         fit_accuracy_curve(results, rho_list, snr_list,
-                           os.path.join(out_dir, "accuracy_curve.json"))
+                           os.path.join(out_dir, "greedy_curve.json"))
 
         # 打印矩阵
         print("\n=== BLEU-1 矩阵 ===")
